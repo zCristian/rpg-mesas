@@ -15,7 +15,7 @@ Key notes in the vault (`~/Documents/projetos/cristian/RPG Mesas/`):
 - `05 - Cuidados e decisões.md`: decisions log. Append new decisions with a date.
 - `07 - Modelos de estabelecimento.md`: how stores charge (by hour/table, entry fee, consumption). This drives the cost-per-person rule.
 
-Current status (2026-12-04): M1 in progress. Base structure done (env-based settings, whitenoise, custom User, templates, `services.py` convention); next: the models.
+Current status (2026-12-04): M1 in progress. Done: base structure, models, cost per person, store-occupancy services (`pico_de_ocupacao`, `validar_evento`, `validar_lugares_da_loja`) and the admin. Next M1 tasks: `seed_demo`, production prep (gunicorn, psycopg), hosting and deploy.
 
 ## Working with the user
 
@@ -35,7 +35,9 @@ python manage.py test mesas.tests.test_paginas.HomeTests.test_home_responde   # 
 DEBUG=False ALLOWED_HOSTS=exemplo.com python manage.py check --deploy         # production checklist
 ```
 
-New dependencies: `pip install <pkg>`, then `pip freeze > requirements.txt`. No linter or formatter is configured. Commits are one per plan task, with messages in Portuguese.
+New dependencies: `pip install <pkg>`, then `pip freeze > requirements.txt`. No linter or formatter is configured.
+
+Commits: one per plan task, in Conventional Commits format with the description in Portuguese: `tipo(área): descrição`. Types are `feat`, `fix`, `test`, `docs`, `refactor` and `chore`; areas include `mesas`, `admin`, `contas` and `config`. The body includes a line `Plano: M<n> — <tarefa da nota 09>`. Keep unrelated changes in separate commits so each one is identifiable.
 
 ## Architecture
 
