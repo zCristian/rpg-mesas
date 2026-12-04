@@ -103,3 +103,20 @@ class SeedDemoDeNovoTests(TestCase):
                                   inicio=timezone.now(), fim=timezone.now() + timedelta(hours=2))
         rodar('--recriar')
         self.assertTrue(EventoLoja.objects.filter(loja=outra).exists())
+
+    def test_se_vazio_cria_tudo_no_primeiro_deploy(self):
+        rodar('--se-vazio')
+        self.assertTrue(Mesa.objects.filter(loja__slug='dalaran').exists())
+
+    def test_se_vazio_nao_mexe_em_nada_se_ja_tem_dados(self):
+        # A cada reinício do servidor: nem a agenda nem a loja (mudada no admin) mudam.
+        rodar()
+        Loja.objects.filter(slug='dalaran').update(lugares=30)
+        mesas_antes = list(Mesa.objects.order_by('pk').values_list('pk', 'inicio'))
+        rodar('--se-vazio')
+        self.assertEqual(list(Mesa.objects.order_by('pk').values_list('pk', 'inicio')), mesas_antes)
+        self.assertEqual(Loja.objects.get(slug='dalaran').lugares, 30)
+
+    def test_se_vazio_e_recriar_juntos_sao_recusados(self):
+        with self.assertRaises(CommandError):
+            rodar('--se-vazio', '--recriar')

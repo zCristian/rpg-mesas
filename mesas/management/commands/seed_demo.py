@@ -1,7 +1,9 @@
 """Cria os dados da demo: a loja Dalaran com agenda, jogadores e histórico.
 
-    python manage.py seed_demo            # primeira vez
-    python manage.py seed_demo --recriar  # gera a agenda de novo (datas de hoje)
+    python manage.py seed_demo             # primeira vez
+    python manage.py seed_demo --recriar   # gera a agenda de novo (datas de hoje)
+    python manage.py seed_demo --se-vazio  # só cria se a loja demo estiver vazia
+                                           # (usado a cada início do servidor; ver bin/iniciar.sh)
 
 As datas são relativas a hoje: rode com --recriar perto da apresentação para
 a agenda ficar "desta semana". A programação segue a história da nota
@@ -175,13 +177,25 @@ class Command(BaseCommand):
     help = 'Cria a loja demo (Dalaran) com agenda da semana, jogadores e histórico.'
 
     def add_arguments(self, parser):
-        parser.add_argument(
+        modo = parser.add_mutually_exclusive_group()
+        modo.add_argument(
             '--recriar', action='store_true',
             help='Apaga as mesas e eventos da loja demo e gera tudo de novo, com datas de hoje.',
         )
+        modo.add_argument(
+            '--se-vazio', action='store_true',
+            help='Só cria se a loja demo ainda não tiver mesas nem eventos; senão, não mexe em nada.',
+        )
 
     @transaction.atomic
-    def handle(self, *args, recriar=False, **options):
+    def handle(self, *args, recriar=False, se_vazio=False, **options):
+        if se_vazio:
+            loja = Loja.objects.filter(slug=LOJA['slug']).first()
+            if loja and (loja.mesas.exists() or loja.eventos.exists()):
+                # Não toca nem na loja: a equipe pode ter mudado lugares ou preço no admin.
+                self.stdout.write('Loja demo já tem dados; nada a fazer.')
+                return
+
         self.agora = timezone.now()
         self.hoje = timezone.localdate()
         self.sorteio = random.Random(2026)  # sempre os mesmos "sorteios"
