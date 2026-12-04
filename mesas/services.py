@@ -46,7 +46,7 @@ class Ocupante:
 
     def __str__(self):
         tipo = 'Mesa' if isinstance(self.objeto, Mesa) else 'Evento'
-        return f'{tipo} "{self.objeto}" ({_hora(self.inicio)}–{_hora(self.fim)}, {self.lugares} lugares)'
+        return f'{tipo} "{self.objeto}" ({_hora(self.inicio)}–{_hora(self.fim)}, {_lugares(self.lugares)})'
 
 
 @dataclass(frozen=True)
@@ -144,8 +144,8 @@ def validar_lugares_da_loja(loja, novos_lugares, agora=None):
     pico = pico_de_ocupacao(loja, agora)
     if pico.lugares > novos_lugares:
         raise CapacidadeExcedida(
-            f'Não dá para reduzir para {novos_lugares} lugares: {_data_hora(pico.instante)} '
-            f'já há {pico.lugares} lugares ocupados. Ocupando esse horário: '
+            f'Não dá para reduzir para {_lugares(novos_lugares)}: {_data_hora(pico.instante)} '
+            f'a ocupação já chega a {pico.lugares}. Ocupando esse horário: '
             f'{_listar(pico.ocupantes)}.',
             code='capacidade_excedida',
         )
@@ -163,3 +163,7 @@ def _data_hora(momento):
 
 def _listar(lista):
     return '; '.join(str(o) for o in lista)
+
+
+def _lugares(n):
+    return '1 lugar' if n == 1 else f'{n} lugares'
