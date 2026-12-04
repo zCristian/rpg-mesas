@@ -83,8 +83,12 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'contas',
     'mesas',
 ]
+
+# Modelo de usuário próprio (ver contas/models.py).
+AUTH_USER_MODEL = 'contas.User'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
