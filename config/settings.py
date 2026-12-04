@@ -64,10 +64,18 @@ ALLOWED_HOSTS = env_lista('ALLOWED_HOSTS')
 # Origens HTTPS confiáveis para formulários (ex.: https://rpgmesas.com.br).
 CSRF_TRUSTED_ORIGINS = env_lista('CSRF_TRUSTED_ORIGINS')
 
+# No Railway, o domínio gerado (ex.: rpg-mesas.up.railway.app) chega nesta
+# variável; aceitá-lo aqui evita configurar o mesmo domínio duas vezes.
+# Um domínio próprio continua indo em ALLOWED_HOSTS/CSRF_TRUSTED_ORIGINS.
+if dominio_railway := os.environ.get('RAILWAY_PUBLIC_DOMAIN'):
+    ALLOWED_HOSTS.append(dominio_railway)
+    CSRF_TRUSTED_ORIGINS.append(f'https://{dominio_railway}')
+
 if not DEBUG:
-    # As hospedagens (Render, Railway, Fly...) recebem o HTTPS num proxy e
-    # repassam a requisição ao Django por HTTP, avisando no cabeçalho
-    # X-Forwarded-Proto. Rever quando a hospedagem for escolhida.
+    # O Railway recebe o HTTPS no proxy dele e repassa a requisição ao Django
+    # por HTTP, com o cabeçalho X-Forwarded-Proto (sempre "https", segundo a
+    # documentação). Sem esta linha, o Django acharia que é HTTP e o
+    # SECURE_SSL_REDIRECT redirecionaria para sempre.
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
     SECURE_SSL_REDIRECT = env_bool('SECURE_SSL_REDIRECT', True)
     SESSION_COOKIE_SECURE = True
