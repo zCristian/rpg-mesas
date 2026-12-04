@@ -37,6 +37,7 @@ python manage.py seed_demo --recriar      # regenerate (dates are relative to to
 python manage.py test                     # all tests
 python manage.py test mesas.tests.test_paginas.HomeTests.test_home_responde   # a single test
 DEBUG=False ALLOWED_HOSTS=exemplo.com python manage.py check --deploy         # production checklist
+python manage.py collectstatic --noinput && gunicorn config.wsgi              # production server (binds 0.0.0.0:$PORT when PORT is set)
 ```
 
 New dependencies: `pip install <pkg>`, then `pip freeze > requirements.txt`. No linter or formatter is configured.
