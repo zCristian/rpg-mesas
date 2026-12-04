@@ -35,13 +35,17 @@ CENTAVO = Decimal('0.01')
 class IntervaloQuerySet(models.QuerySet):
     """Consultas comuns a quem tem `inicio` e `fim` (Mesa e EventoLoja)."""
 
-    def no_intervalo(self, inicio, fim):
+    def no_intervalo(self, inicio, fim=None):
         """Itens que se cruzam com o intervalo semiaberto [inicio, fim).
 
         Quem acaba exatamente em `inicio` (ou começa exatamente em `fim`)
         não conta: a mesa das 19h–21h não cruza com a das 21h–23h.
+        Sem `fim`, o intervalo não tem limite: tudo que termina depois de `inicio`.
         """
-        return self.filter(inicio__lt=fim, fim__gt=inicio)
+        consulta = self.filter(fim__gt=inicio)
+        if fim is not None:
+            consulta = consulta.filter(inicio__lt=fim)
+        return consulta
 
 
 class MesaQuerySet(IntervaloQuerySet):
