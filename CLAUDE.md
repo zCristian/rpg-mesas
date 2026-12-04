@@ -15,7 +15,7 @@ Key notes in the vault (`~/Documents/projetos/cristian/RPG Mesas/`):
 - `05 - Cuidados e decisões.md`: decisions log. Append new decisions with a date.
 - `07 - Modelos de estabelecimento.md`: how stores charge (by hour/table, entry fee, consumption). This drives the cost-per-person rule.
 
-Current status (2026-12-04): M1 in progress. Done: base structure, models, cost per person, store-occupancy services (`pico_de_ocupacao`, `validar_evento`, `validar_lugares_da_loja`), the admin, `seed_demo` and production prep. Hosting: Railway, chosen 2026-12-04 in two phases (Free plan until M5, Hobby $5/mo in the demo month so it never sleeps). Code is on GitHub (`origin` = github.com/zCristian/rpg-mesas, Railway deploys from `main`). Next: the first deploy (M1 "Escolher a hospedagem e publicar").
+Current status (2026-12-04): **M1 done.** Models, services, admin and `seed_demo` are live on Railway (Free plan; Hobby in the demo month) with the demo data in production PostgreSQL; every push to `main` on GitHub (`origin`) redeploys. Next: M2, public pages (see note 09).
 
 `seed_demo` (`mesas/management/commands/seed_demo.py`) encodes the demo story from vault note 08. The `PROGRAMACAO` list there is the schedule: the Tormenta table on Thursday 19h with 2 open seats and R$16/person, a full table with a waitlist, and past weeks with check-ins and no-shows. It must respect every rule: capacity, one seat per person, check-in window. `test_seed_demo.py` checks those rules against the database. Demo users have unusable passwords, so the command is safe to run in production.
 
