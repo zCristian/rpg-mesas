@@ -12,8 +12,10 @@ Desenho completo (glossário, regras e quem garante cada uma) na nota
   estado (entrar, sair, lista de espera, check-in) ficam em services.py.
 """
 
+import math
 import secrets
 from datetime import timedelta
+from decimal import ROUND_HALF_UP, Decimal
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -26,6 +28,8 @@ from django.utils import timezone
 # aulas da academia). Se cada loja quiser as suas, viram campos da Loja.
 JANELA_CHECKIN = timedelta(hours=1, minutes=30)  # check-in abre 1h30 antes
 TRAVA_SAIDA = timedelta(minutes=30)  # 30 min antes, confirmado não sai mais
+
+CENTAVO = Decimal('0.01')
 
 
 class IntervaloQuerySet(models.QuerySet):
@@ -249,14 +253,30 @@ class Mesa(models.Model):
         """Custo estimado por pessoa, com a mesa cheia (organizador + vagas).
 
         Depende do modelo de cobrança da loja:
-        - hora_mesa: preco_hora × horas ÷ (vagas + 1). Ex.: R$20 × 4h ÷ 5 = R$16,00
+        - hora_mesa: preco_hora × horas cobradas ÷ (vagas + 1).
+          Ex.: R$20 × 4h ÷ 5 = R$16,00
+          Horas cobradas = horas *iniciadas*, contadas do início da mesa: a
+          hora é paga assim que começa. Começou 3h30: a 1ª hora vai até 4h30
+          (terminar às 4h30 paga 1h); às 4h31 a 2ª hora começou e é paga.
+          Em duração: 1h00 → 1h; 1h01 → 2h; 3h30 → 4h.
         - entrada:   preco_entrada (cada pessoa paga a sua)
         - consumo:   None (não há valor fixo; a página mostra "só consumo")
 
-        Retorna um Decimal com 2 casas (centavos) ou None.
+        Retorna um Decimal com 2 casas (centavos, ROUND_HALF_UP) ou None.
+        Testes: mesas/tests/test_custo.py
         """
-        # TODO: implementar (regra de negócio; ver a conversa sobre as escolhas).
-        raise NotImplementedError
+        modelo = self.loja.modelo_cobranca
+        if modelo == Loja.ModeloCobranca.CONSUMO:
+            return None
+        if modelo == Loja.ModeloCobranca.ENTRADA:
+            valor = self.loja.preco_entrada
+        else:
+            # Hora iniciada é hora paga. Dividir timedelta por timedelta dá
+            # um número (1h01 → 1.016…), e o ceil arredonda para cima (→ 2).
+            # Por ser int, multiplica com Decimal sem erro (float não multiplicaria).
+            horas_cobradas = math.ceil(self.duracao / timedelta(hours=1))
+            valor = self.loja.preco_hora * horas_cobradas / (self.vagas + 1)
+        return valor.quantize(CENTAVO, rounding=ROUND_HALF_UP)
 
     # --- Estados que dependem do relógio ---
     # Recebem `agora` para os testes poderem fixar o horário.

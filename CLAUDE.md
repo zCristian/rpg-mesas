@@ -19,7 +19,7 @@ Current status (2026-12-04): M1 in progress. Base structure done (env-based sett
 
 ## Working with the user
 
-The user knows Python but is **learning Django through this project**. Explain Django concepts as they come up, and let them write the meaningful business-logic pieces (vagas, lista de espera, check-in rules). Talk to the user in Brazilian Portuguese.
+The user **coordinates and does not write code**. They make the product and business-rule decisions, and Claude writes all the code, business rules included. Never hand implementation back as a TODO or exercise. The user knows Python and is learning Django, so explain Django concepts briefly as they come up. Before implementing a rule, pin it down with the user using concrete examples, edges included (e.g. "started 3h30 → 2nd hour charged from 4h31"), and encode those examples as tests. Talk to the user in Brazilian Portuguese.
 
 ## Commands
 
