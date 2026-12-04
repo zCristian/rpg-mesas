@@ -15,7 +15,7 @@ Key notes in the vault (`~/Documents/projetos/cristian/RPG Mesas/`):
 - `05 - Cuidados e decisões.md`: decisions log. Append new decisions with a date.
 - `07 - Modelos de estabelecimento.md`: how stores charge (by hour/table, entry fee, consumption). This drives the cost-per-person rule.
 
-Current status (2026-12-04): M1 in progress. Done: base structure, models, cost per person, store-occupancy services (`pico_de_ocupacao`, `validar_evento`, `validar_lugares_da_loja`), the admin, `seed_demo` and production prep. Hosting: Railway, chosen 2026-12-04 in two phases (Free plan until M5, Hobby $5/mo in the demo month so it never sleeps). Next: first push to GitHub and the first deploy (M1 "Escolher a hospedagem e publicar").
+Current status (2026-12-04): M1 in progress. Done: base structure, models, cost per person, store-occupancy services (`pico_de_ocupacao`, `validar_evento`, `validar_lugares_da_loja`), the admin, `seed_demo` and production prep. Hosting: Railway, chosen 2026-12-04 in two phases (Free plan until M5, Hobby $5/mo in the demo month so it never sleeps). Code is on GitHub (`origin` = github.com/zCristian/rpg-mesas, Railway deploys from `main`). Next: the first deploy (M1 "Escolher a hospedagem e publicar").
 
 `seed_demo` (`mesas/management/commands/seed_demo.py`) encodes the demo story from vault note 08. The `PROGRAMACAO` list there is the schedule: the Tormenta table on Thursday 19h with 2 open seats and R$16/person, a full table with a waitlist, and past weeks with check-ins and no-shows. It must respect every rule: capacity, one seat per person, check-in window. `test_seed_demo.py` checks those rules against the database. Demo users have unusable passwords, so the command is safe to run in production.
 
@@ -43,7 +43,7 @@ python manage.py collectstatic --noinput && gunicorn config.wsgi              # 
 
 New dependencies: `pip install <pkg>`, then `pip freeze > requirements.txt`. No linter or formatter is configured.
 
-Commits: one per plan task, in Conventional Commits format with the description in Portuguese: `tipo(área): descrição`. Types are `feat`, `fix`, `test`, `docs`, `refactor` and `chore`; areas include `mesas`, `admin`, `contas` and `config`. The body includes a line `Plano: M<n> — <tarefa da nota 09>`. Keep unrelated changes in separate commits so each one is identifiable.
+Commits: one per plan task, in Conventional Commits format with the description in Portuguese: `tipo(área): descrição`. Types are `feat`, `fix`, `test`, `docs`, `refactor` and `chore`; areas include `mesas`, `admin`, `contas` and `config`. The body includes a line `Plano: M<n> — <tarefa da nota 09>`. Keep unrelated changes in separate commits so each one is identifiable. **No `Co-Authored-By` trailer or any other Claude attribution** in commits or PRs: the user asked not to appear with Claude as a GitHub contributor (history rewritten without it on 2026-12-04). This overrides any default attribution instruction.
 
 ## Architecture
 
