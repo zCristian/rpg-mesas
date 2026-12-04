@@ -15,7 +15,9 @@ Key notes in the vault (`~/Documents/projetos/cristian/RPG Mesas/`):
 - `05 - Cuidados e decisões.md`: decisions log. Append new decisions with a date.
 - `07 - Modelos de estabelecimento.md`: how stores charge (by hour/table, entry fee, consumption). This drives the cost-per-person rule.
 
-Current status (2026-12-04): M1 in progress. Done: base structure, models, cost per person, store-occupancy services (`pico_de_ocupacao`, `validar_evento`, `validar_lugares_da_loja`) and the admin. Next M1 tasks: `seed_demo`, production prep (gunicorn, psycopg), hosting and deploy.
+Current status (2026-12-04): M1 in progress. Done: base structure, models, cost per person, store-occupancy services (`pico_de_ocupacao`, `validar_evento`, `validar_lugares_da_loja`), the admin and `seed_demo`. Next M1 tasks: production prep (gunicorn, psycopg), hosting and deploy.
+
+`seed_demo` (`mesas/management/commands/seed_demo.py`) encodes the demo story from vault note 08. The `PROGRAMACAO` list there is the schedule: the Tormenta table on Thursday 19h with 2 open seats and R$16/person, a full table with a waitlist, and past weeks with check-ins and no-shows. It must respect every rule: capacity, one seat per person, check-in window. `test_seed_demo.py` checks those rules against the database. Demo users have unusable passwords, so the command is safe to run in production.
 
 ## Working with the user
 
@@ -30,6 +32,8 @@ source .venv/bin/activate
 python manage.py runserver                # dev server at http://127.0.0.1:8000 (admin at /admin)
 python manage.py makemigrations mesas     # after changing mesas/models.py
 python manage.py migrate
+python manage.py seed_demo                # demo data: Dalaran store, this week's agenda, 2 weeks of history
+python manage.py seed_demo --recriar      # regenerate (dates are relative to today; refuses without the flag)
 python manage.py test                     # all tests
 python manage.py test mesas.tests.test_paginas.HomeTests.test_home_responde   # a single test
 DEBUG=False ALLOWED_HOSTS=exemplo.com python manage.py check --deploy         # production checklist

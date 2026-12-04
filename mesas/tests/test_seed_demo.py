@@ -1,0 +1,105 @@
+"""Testes do comando seed_demo: os dados da demo seguem as regras do sistema.
+
+Conferem as regras olhando o banco, sem confiar no que o comando diz de si.
+"""
+
+from datetime import timedelta
+from decimal import Decimal
+from io import StringIO
+
+from django.contrib.auth import get_user_model
+from django.core.management import CommandError, call_command
+from django.test import TestCase
+from django.utils import timezone
+
+from mesas.models import EventoLoja, Inscricao, Loja, Mesa
+from mesas.services import pico_de_ocupacao
+
+
+def rodar(*args):
+    call_command('seed_demo', *args, stdout=StringIO())
+
+
+class SeedDemoTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        rodar()
+        cls.loja = Loja.objects.get(slug='dalaran')
+        cls.agora = timezone.now()
+
+    def test_mesa_da_historia_tormenta_na_quinta_com_2_vagas_e_16_reais(self):
+        mesa = Mesa.objects.get(loja=self.loja, jogo__slug='tormenta20', inicio__gt=self.agora)
+        inicio = timezone.localtime(mesa.inicio)
+        self.assertEqual((inicio.weekday(), inicio.hour), (3, 19))  # quinta, 19h
+        self.assertEqual(mesa.vagas_restantes, 2)
+        self.assertEqual(mesa.custo_por_pessoa(), Decimal('16.00'))
+
+    def test_agenda_tem_mesas_nos_proximos_7_dias_e_uma_lotada_com_espera(self):
+        futuras = Mesa.objects.filter(loja=self.loja, inicio__gt=self.agora)
+        self.assertTrue(futuras.exists())
+        self.assertLessEqual(max(m.inicio for m in futuras) - self.agora, timedelta(days=8))
+        lotada = futuras.get(jogo__slug='ordem-paranormal')
+        self.assertTrue(lotada.lotada)
+        self.assertEqual(lotada.inscricoes.filter(status=Inscricao.Status.ESPERA).count(), 2)
+
+    def test_historico_tem_mesas_realizadas_e_faltas(self):
+        passadas = Mesa.objects.filter(loja=self.loja, fim__lt=self.agora)
+        realizadas = [m for m in passadas if m.realizada(self.agora)]
+        self.assertGreater(len(realizadas), 0)
+        self.assertLess(len(realizadas), passadas.count())  # tem mesa vazia e cancelada
+        confirmados = Inscricao.objects.filter(mesa__in=passadas, mesa__status='aberta', status='confirmado')
+        presentes = confirmados.filter(checkin_em__isnull=False).count()
+        self.assertTrue(0.7 < presentes / confirmados.count() < 1.0)  # presença realista, com faltas
+
+    def test_capacidade_da_loja_nunca_e_ultrapassada(self):
+        inicio = Mesa.objects.filter(loja=self.loja).order_by('inicio').first().inicio
+        self.assertLessEqual(pico_de_ocupacao(self.loja, inicio).lugares, self.loja.lugares)
+
+    def test_uma_pessoa_ocupa_um_lugar_so_por_horario(self):
+        compromissos = {}  # usuário -> [(inicio, fim)], como organizador ou inscrito ativo
+        for mesa in Mesa.objects.filter(loja=self.loja, status=Mesa.Status.ABERTA):
+            pessoas = [mesa.organizador_id] + list(
+                mesa.inscricoes.exclude(status=Inscricao.Status.CANCELADO).values_list('usuario_id', flat=True)
+            )
+            for pessoa in pessoas:
+                for inicio, fim in compromissos.get(pessoa, []):
+                    self.assertFalse(mesa.inicio < fim and inicio < mesa.fim,
+                                     f'usuário {pessoa} em duas mesas ao mesmo tempo')
+                compromissos.setdefault(pessoa, []).append((mesa.inicio, mesa.fim))
+
+    def test_check_in_so_de_confirmados_e_dentro_da_janela(self):
+        for inscricao in Inscricao.objects.filter(checkin_em__isnull=False).select_related('mesa'):
+            self.assertEqual(inscricao.status, Inscricao.Status.CONFIRMADO)
+            self.assertTrue(inscricao.mesa.checkin_aberto(inscricao.checkin_em))
+
+    def test_ninguem_entra_com_usuario_de_demo(self):
+        User = get_user_model()
+        self.assertFalse(any(u.has_usable_password() for u in User.objects.all()))
+
+    def test_tem_evento_que_ocupa_lugares_e_evento_informativo(self):
+        lugares = sorted(EventoLoja.objects.filter(loja=self.loja).values_list('lugares', flat=True))
+        self.assertEqual(lugares[0], 0)
+        self.assertGreater(lugares[-1], 0)
+
+
+class SeedDemoDeNovoTests(TestCase):
+    def test_rodar_de_novo_sem_recriar_e_recusado(self):
+        rodar()
+        with self.assertRaisesMessage(CommandError, '--recriar'):
+            rodar()
+
+    def test_recriar_gera_a_mesma_quantidade_sem_duplicar(self):
+        rodar()
+        antes = (Mesa.objects.count(), Inscricao.objects.count(), get_user_model().objects.count())
+        rodar('--recriar')
+        depois = (Mesa.objects.count(), Inscricao.objects.count(), get_user_model().objects.count())
+        self.assertEqual(antes, depois)
+
+    def test_recriar_nao_mexe_em_outras_lojas(self):
+        outra = Loja.objects.create(nome='Yona', slug='yona', endereco='Rua', cidade='Joinville',
+                                    lugares=10, modelo_cobranca=Loja.ModeloCobranca.CONSUMO)
+        rodar()
+        EventoLoja.objects.create(loja=outra, titulo='Noite casual', lugares=0,
+                                  inicio=timezone.now(), fim=timezone.now() + timedelta(hours=2))
+        rodar('--recriar')
+        self.assertTrue(EventoLoja.objects.filter(loja=outra).exists())

@@ -24,6 +24,15 @@ python -c "from django.core.management.utils import get_random_secret_key; print
 
 Painel administrativo: http://127.0.0.1:8000/admin
 
+## Dados da demo
+
+```bash
+python manage.py seed_demo            # loja Dalaran, agenda da semana, jogadores e histórico
+python manage.py seed_demo --recriar  # gera de novo com as datas de hoje (rodar perto da apresentação)
+```
+
+As datas são relativas ao dia em que o comando roda. Os usuários da demo não têm senha; para entrar no admin, use o seu `createsuperuser`.
+
 ## Configuração
 
 Tudo que muda entre o computador local e a produção vem de variáveis de ambiente (`SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `DATABASE_URL`). Localmente elas ficam no `.env`, que não vai para o git; o `.env.example` explica cada uma.
