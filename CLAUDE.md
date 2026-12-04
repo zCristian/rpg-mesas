@@ -10,6 +10,7 @@ RPG Mesas: a web app that lets game stores organize in-person RPG and board game
 
 Key notes in the vault (`~/Documents/projetos/cristian/RPG Mesas/`):
 - `09 - Plano de execução.md`: **the implementation plan**. Milestones M0–M6, models and fields, business rules, routes, dependencies per milestone, and the "Depois da demo" list (things NOT to build now). Check off tasks there as they are completed.
+- `10 - Modelos de dados.md`: **the agreed model design**: glossary, fields, the store-occupancy rule, the time windows (check-in, exit lock), the operations in `services.py` and which layer enforces each rule. Follow it when writing models and services, and record changes there.
 - `08 - Demo para apresentação.md`: the demo story that defines the scope. If a task doesn't serve this story, it waits.
 - `05 - Cuidados e decisões.md`: decisions log. Append new decisions with a date.
 - `07 - Modelos de estabelecimento.md`: how stores charge (by hour/table, entry fee, consumption). This drives the cost-per-person rule.
@@ -42,7 +43,7 @@ New dependencies: `pip install <pkg>`, then `pip freeze > requirements.txt`. No 
 - **Static files:** whitenoise serves them in production from `STATIC_ROOT=staticfiles/` (filled by `collectstatic`). The `staticfiles` storage and `WHITENOISE_AUTOREFRESH` are chosen from `DEBUG` *at import time*, so dev and local tests use the plain storage. A run with `DEBUG=False` (production, CI without `.env`) uses the compressed manifest storage, which needs `collectstatic` first.
 - **Apps:**
   - `contas` holds the custom user (`AUTH_USER_MODEL = 'contas.User'`, an `AbstractUser` with no extra fields yet). Reference it as `settings.AUTH_USER_MODEL` in FKs or `get_user_model()`, never `auth.User`.
-  - `mesas` is the domain app (lojas, mesas, inscrições). All 8 models from the plan go in one `models.py`.
+  - `mesas` is the domain app: `Loja`, `LojaMembro`, `Jogo`, `Mesa`, `Inscricao` and `EventoLoja`, all in one `models.py` (design in vault note 10). `Perfil` is deferred to M3 and goes in `contas`. A "Mesa" is a game session, not furniture. Capacity belongs to the store (`Loja.lugares`); there is no Espaço model.
 - **Business rules go in `mesas/services.py`:** plain functions for state-changing operations (entrar, sair/promover da espera, conflito de horário, check-in) that raise exceptions on rule violations. Views stay thin; side-effect-free calculations (custo por pessoa, vagas restantes) can be model methods. Tests live in the `mesas/tests/` package (`test_*.py`) and target the services, not screens.
 - **Templates:** project-level `templates/` holds `base.html` (and, from M3, allauth overrides). App pages go in `mesas/templates/mesas/` and extend `base.html`. URLs are namespaced (`app_name = 'mesas'`, so use `{% url 'mesas:home' %}`). `mesas/urls.py` is included at the root of `config/urls.py`.
 - **Email** uses the console backend via Django 6.1's `MAILERS` setting. Because of it, `check --deploy` reports `mail.E001`, which is expected until a real provider is chosen (M3, magic-link login). `SECURE_HSTS_SECONDS` (W004) is to be decided with the hosting.
