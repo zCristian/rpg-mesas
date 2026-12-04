@@ -14,7 +14,7 @@ Key notes in the vault (`~/Documents/projetos/cristian/RPG Mesas/`):
 - `05 - Cuidados e decisões.md`: decisions log. Append new decisions with a date.
 - `07 - Modelos de estabelecimento.md`: how stores charge (by hour/table, entry fee, consumption). This drives the cost-per-person rule.
 
-Current status (2026-12-04): environment ready (M0 partly done); starting M1 (models + admin + deploy).
+Current status (2026-12-04): M1 in progress. Base structure done (env-based settings, whitenoise, custom User, templates, `services.py` convention); next: the models.
 
 ## Working with the user
 
@@ -22,7 +22,7 @@ The user knows Python but is **learning Django through this project**. Explain D
 
 ## Commands
 
-All commands run inside the virtualenv at `.venv/`:
+All commands run inside the virtualenv at `.venv/` and need a `.env` (`cp .env.example .env`, then fill `SECRET_KEY`); settings refuse to load without `SECRET_KEY`.
 
 ```bash
 source .venv/bin/activate
@@ -30,15 +30,20 @@ python manage.py runserver                # dev server at http://127.0.0.1:8000 
 python manage.py makemigrations mesas     # after changing mesas/models.py
 python manage.py migrate
 python manage.py test                     # all tests
-python manage.py test mesas.tests.SomeTestCase.test_method   # a single test
+python manage.py test mesas.tests.test_paginas.HomeTests.test_home_responde   # a single test
+DEBUG=False ALLOWED_HOSTS=exemplo.com python manage.py check --deploy         # production checklist
 ```
 
-New dependencies: `pip install <pkg>`, then `pip freeze > requirements.txt`. No linter or formatter is configured.
+New dependencies: `pip install <pkg>`, then `pip freeze > requirements.txt`. No linter or formatter is configured. Commits are one per plan task, with messages in Portuguese.
 
 ## Architecture
 
-- A plain Django 6.1 project with SQLite (`db.sqlite3` is gitignored) and only the stock `django-admin startproject` setup so far.
-- `config/` is the project package (settings, root `urls.py`, wsgi/asgi). `mesas/` is the single domain app (stores, tables, sign-ups). Its models, views, admin and tests are still empty, and `mesas` has no `urls.py` yet. When you add one, include it from `config/urls.py`.
-- Templates load through `APP_DIRS=True` (`mesas/templates/`). `TEMPLATES['DIRS']` is empty, so a project-level templates folder has to be added to settings before it works.
-- Email uses the console backend, configured through the `MAILERS` setting. `SECRET_KEY` is hardcoded and `DEBUG=True`; these are dev-only defaults, and a `.env` is gitignored for future secrets.
+- **Settings (`config/settings.py`)** is a single file driven by environment variables. `python-dotenv` loads `.env` locally (real env vars win over the file), and `dj-database-url` reads `DATABASE_URL` (SQLite `db.sqlite3` when unset, PostgreSQL in production). `DEBUG` defaults to `False`. When `DEBUG=False`, HTTPS-behind-proxy settings turn on (`SECURE_PROXY_SSL_HEADER`, SSL redirect, secure cookies). `.env.example` documents every variable; add new ones there.
+- **Static files:** whitenoise serves them in production from `STATIC_ROOT=staticfiles/` (filled by `collectstatic`). The `staticfiles` storage and `WHITENOISE_AUTOREFRESH` are chosen from `DEBUG` *at import time*, so dev and local tests use the plain storage. A run with `DEBUG=False` (production, CI without `.env`) uses the compressed manifest storage, which needs `collectstatic` first.
+- **Apps:**
+  - `contas` holds the custom user (`AUTH_USER_MODEL = 'contas.User'`, an `AbstractUser` with no extra fields yet). Reference it as `settings.AUTH_USER_MODEL` in FKs or `get_user_model()`, never `auth.User`.
+  - `mesas` is the domain app (lojas, mesas, inscrições). All 8 models from the plan go in one `models.py`.
+- **Business rules go in `mesas/services.py`:** plain functions for state-changing operations (entrar, sair/promover da espera, conflito de horário, check-in) that raise exceptions on rule violations. Views stay thin; side-effect-free calculations (custo por pessoa, vagas restantes) can be model methods. Tests live in the `mesas/tests/` package (`test_*.py`) and target the services, not screens.
+- **Templates:** project-level `templates/` holds `base.html` (and, from M3, allauth overrides). App pages go in `mesas/templates/mesas/` and extend `base.html`. URLs are namespaced (`app_name = 'mesas'`, so use `{% url 'mesas:home' %}`). `mesas/urls.py` is included at the root of `config/urls.py`.
+- **Email** uses the console backend via Django 6.1's `MAILERS` setting. Because of it, `check --deploy` reports `mail.E001`, which is expected until a real provider is chosen (M3, magic-link login). `SECURE_HSTS_SECONDS` (W004) is to be decided with the hosting.
 - Project-local skills in `.claude/skills/` (`django-templates`, `htmx-patterns`) point to the intended frontend approach: server-rendered Django templates with HTMX partials instead of a JS framework.

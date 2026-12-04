@@ -9,16 +9,36 @@ Documentação do produto: vault Obsidian em `~/Documents/projetos/cristian/RPG 
 ```bash
 cd ~/Documents/projetos/rpg-mesas
 source .venv/bin/activate          # ativa o ambiente virtual
+pip install -r requirements.txt    # instala as dependências
+cp .env.example .env               # só na primeira vez; depois preencha a SECRET_KEY
 python manage.py migrate           # cria/atualiza o banco local (SQLite)
 python manage.py createsuperuser   # cria um usuário admin (só na primeira vez)
 python manage.py runserver         # abre em http://127.0.0.1:8000
 ```
 
+Para gerar a `SECRET_KEY` do `.env`:
+
+```bash
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+```
+
 Painel administrativo: http://127.0.0.1:8000/admin
+
+## Configuração
+
+Tudo que muda entre o computador local e a produção vem de variáveis de ambiente (`SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `DATABASE_URL`). Localmente elas ficam no `.env`, que não vai para o git; o `.env.example` explica cada uma.
 
 ## Estrutura
 - `config/`: configurações do projeto (settings, urls)
-- `mesas/`: app principal (lojas, mesas, inscrições)
+- `contas/`: modelo de usuário
+- `mesas/`: app principal (lojas, mesas, inscrições); regras de negócio em `mesas/services.py`
+- `templates/`: templates compartilhados (`base.html`)
+
+## Testes
+
+```bash
+python manage.py test
+```
 
 ## Instalar uma nova dependência
 ```bash
