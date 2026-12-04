@@ -1,3 +1,372 @@
-from django.db import models
+"""Modelos do app mesas.
 
-# Create your models here.
+Desenho completo (glossário, regras e quem garante cada uma) na nota
+"10 - Modelos de dados" do vault. Resumo:
+
+- A capacidade é da Loja (`lugares`): quantas pessoas ela recebe pelo app
+  ao mesmo tempo. Cada Mesa aberta ocupa 1 (organizador) + confirmados; cada
+  EventoLoja ocupa os seus `lugares`.
+- "Mesa" é uma sessão de jogo, não o móvel.
+- Aqui ficam só os dados, as regras de uma linha só (`clean()` e constraints)
+  e cálculos sem efeito colateral. Regras que olham outras linhas ou mudam
+  estado (entrar, sair, lista de espera, check-in) ficam em services.py.
+"""
+
+import secrets
+from datetime import timedelta
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
+from django.db import models
+from django.db.models import F, Q
+from django.utils import timezone
+
+# Janelas de tempo, contadas a partir do início da mesa (como o check-in das
+# aulas da academia). Se cada loja quiser as suas, viram campos da Loja.
+JANELA_CHECKIN = timedelta(hours=1, minutes=30)  # check-in abre 1h30 antes
+TRAVA_SAIDA = timedelta(minutes=30)  # 30 min antes, confirmado não sai mais
+
+
+class IntervaloQuerySet(models.QuerySet):
+    """Consultas comuns a quem tem `inicio` e `fim` (Mesa e EventoLoja)."""
+
+    def no_intervalo(self, inicio, fim):
+        """Itens que se cruzam com o intervalo semiaberto [inicio, fim).
+
+        Quem acaba exatamente em `inicio` (ou começa exatamente em `fim`)
+        não conta: a mesa das 19h–21h não cruza com a das 21h–23h.
+        """
+        return self.filter(inicio__lt=fim, fim__gt=inicio)
+
+
+class MesaQuerySet(IntervaloQuerySet):
+    def abertas(self):
+        return self.filter(status=Mesa.Status.ABERTA)
+
+
+class Loja(models.Model):
+    class ModeloCobranca(models.TextChoices):
+        HORA_MESA = 'hora_mesa', 'Por hora de mesa'
+        ENTRADA = 'entrada', 'Entrada por pessoa'
+        CONSUMO = 'consumo', 'Só consumo'
+
+    nome = models.CharField(max_length=100)
+    slug = models.SlugField(unique=True, help_text='Usado no endereço da loja: /l/<slug>/.')
+    endereco = models.CharField('endereço', max_length=200)
+    cidade = models.CharField(max_length=100)
+    instagram = models.CharField(max_length=30, blank=True, help_text='Só o usuário, sem @.')
+    lugares = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(1)],
+        help_text='Quantas pessoas a loja recebe pelo app ao mesmo tempo.',
+    )
+    modelo_cobranca = models.CharField(
+        'modelo de cobrança', max_length=10, choices=ModeloCobranca
+    )
+    preco_hora = models.DecimalField(
+        'preço por hora', max_digits=7, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(0)],
+        help_text='Por mesa/grupo. Obrigatório na cobrança por hora de mesa.',
+    )
+    preco_entrada = models.DecimalField(
+        'preço da entrada', max_digits=7, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(0)],
+        help_text='Por pessoa. Obrigatório na cobrança por entrada.',
+    )
+
+    class Meta:
+        ordering = ['nome']
+        constraints = [
+            # Constraints não enxergam o TextChoices de dentro da classe
+            # (regra de escopo do Python), por isso os valores vão literais.
+            models.CheckConstraint(
+                condition=~Q(modelo_cobranca='hora_mesa') | Q(preco_hora__isnull=False),
+                name='loja_hora_mesa_exige_preco_hora',
+                violation_error_message='Informe o preço por hora para a cobrança por hora de mesa.',
+            ),
+            models.CheckConstraint(
+                condition=~Q(modelo_cobranca='entrada') | Q(preco_entrada__isnull=False),
+                name='loja_entrada_exige_preco_entrada',
+                violation_error_message='Informe o preço da entrada para a cobrança por entrada.',
+            ),
+        ]
+
+    def __str__(self):
+        return self.nome
+
+
+class LojaMembro(models.Model):
+    """Pessoa da equipe da loja. Dá acesso ao painel (M4).
+
+    Não é preciso ser membro para criar mesa: qualquer usuário pode organizar.
+    """
+
+    class Papel(models.TextChoices):
+        DONO = 'dono', 'Dono'
+        EQUIPE = 'equipe', 'Equipe'
+
+    loja = models.ForeignKey(Loja, on_delete=models.CASCADE, related_name='membros')
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='vinculos_loja'
+    )
+    papel = models.CharField(max_length=10, choices=Papel, default=Papel.EQUIPE)
+
+    class Meta:
+        verbose_name = 'membro da loja'
+        verbose_name_plural = 'membros da loja'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['loja', 'usuario'],
+                name='lojamembro_unico',
+                violation_error_message='Esta pessoa já faz parte da equipe desta loja.',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.usuario} ({self.get_papel_display()}, {self.loja})'
+
+
+class Jogo(models.Model):
+    """Catálogo global e curto: só nome e tipo, nunca conteúdo de regras.
+
+    Para noites de tabuleiro com troca livre de jogo, use o item genérico
+    "Jogos de tabuleiro variados".
+    """
+
+    class Tipo(models.TextChoices):
+        RPG = 'rpg', 'RPG'
+        TABULEIRO = 'tabuleiro', 'Tabuleiro'
+
+    nome = models.CharField(max_length=100, unique=True)
+    slug = models.SlugField(unique=True)
+    tipo = models.CharField(max_length=10, choices=Tipo)
+
+    class Meta:
+        ordering = ['nome']
+
+    def __str__(self):
+        return self.nome
+
+
+def gerar_checkin_token():
+    """Token aleatório que vai no QR code da mesa (22 caracteres, seguro para URL).
+
+    Fica fora da classe porque o `default` de um campo precisa ser uma
+    função que as migrações consigam importar pelo nome.
+    """
+    return secrets.token_urlsafe(16)
+
+
+class Mesa(models.Model):
+    """Uma sessão de jogo marcada numa loja."""
+
+    class Nivel(models.TextChoices):
+        INICIANTE = 'iniciante', 'Iniciantes'
+        TODOS = 'todos', 'Todos os níveis'
+        EXPERIENTE = 'experiente', 'Experientes'
+
+    class Status(models.TextChoices):
+        # Só o que é decisão de alguém. Lotada, travada, encerrada e
+        # realizada são calculadas pelos métodos abaixo.
+        ABERTA = 'aberta', 'Aberta'
+        CANCELADA = 'cancelada', 'Cancelada'
+
+    loja = models.ForeignKey(Loja, on_delete=models.PROTECT, related_name='mesas')
+    jogo = models.ForeignKey(Jogo, on_delete=models.PROTECT, related_name='mesas')
+    organizador = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='mesas_organizadas',
+        help_text='Quem criou a mesa. Não ocupa vaga de jogador, mas ocupa um lugar da loja.',
+    )
+    titulo = models.CharField('título', max_length=100)
+    descricao = models.TextField('descrição', blank=True)
+    inicio = models.DateTimeField('início')
+    fim = models.DateTimeField()
+    vagas = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(1)],
+        help_text='Quantos jogadores a mesa aceita, sem contar o organizador.',
+    )
+    nivel = models.CharField('nível', max_length=10, choices=Nivel, default=Nivel.TODOS)
+    status = models.CharField(max_length=10, choices=Status, default=Status.ABERTA)
+    checkin_token = models.CharField(
+        max_length=32, unique=True, default=gerar_checkin_token, editable=False
+    )
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    objects = MesaQuerySet.as_manager()
+
+    class Meta:
+        ordering = ['inicio']
+        indexes = [models.Index(fields=['loja', 'inicio'])]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(fim__gt=F('inicio')),
+                name='mesa_fim_depois_do_inicio',
+                violation_error_message='O fim da mesa precisa ser depois do início.',
+            ),
+        ]
+
+    def __str__(self):
+        return self.titulo
+
+    def clean(self):
+        # Regra que só olha esta mesa e a sua loja: sozinha, ela precisa caber.
+        # (Caber junto com as outras mesas do horário é com o services.py.)
+        if self.loja_id and self.vagas and self.vagas + 1 > self.loja.lugares:
+            raise ValidationError({
+                'vagas': (
+                    f'A loja tem {self.loja.lugares} lugares. Contando o organizador, '
+                    f'a mesa aceita no máximo {self.loja.lugares - 1} jogadores.'
+                ),
+            })
+
+    # --- Contagens e cálculos (sem efeito colateral) ---
+
+    @property
+    def duracao(self):
+        return self.fim - self.inicio
+
+    @property
+    def confirmados(self):
+        """Quantos jogadores confirmados (faz uma consulta ao banco)."""
+        return self.inscricoes.filter(status=Inscricao.Status.CONFIRMADO).count()
+
+    @property
+    def vagas_restantes(self):
+        return max(self.vagas - self.confirmados, 0)
+
+    @property
+    def lotada(self):
+        return self.vagas_restantes == 0
+
+    @property
+    def ocupacao(self):
+        """Lugares da loja que esta mesa usa: organizador + confirmados."""
+        if self.status == self.Status.CANCELADA:
+            return 0
+        return 1 + self.confirmados
+
+    def custo_por_pessoa(self):
+        """Custo estimado por pessoa, com a mesa cheia (organizador + vagas).
+
+        Depende do modelo de cobrança da loja:
+        - hora_mesa: preco_hora × horas ÷ (vagas + 1). Ex.: R$20 × 4h ÷ 5 = R$16,00
+        - entrada:   preco_entrada (cada pessoa paga a sua)
+        - consumo:   None (não há valor fixo; a página mostra "só consumo")
+
+        Retorna um Decimal com 2 casas (centavos) ou None.
+        """
+        # TODO: implementar (regra de negócio; ver a conversa sobre as escolhas).
+        raise NotImplementedError
+
+    # --- Estados que dependem do relógio ---
+    # Recebem `agora` para os testes poderem fixar o horário.
+
+    def travada(self, agora=None):
+        """A partir de 30 min antes do início, confirmado não sai mais."""
+        agora = agora or timezone.now()
+        return agora >= self.inicio - TRAVA_SAIDA
+
+    def checkin_aberto(self, agora=None):
+        """O check-in vale de 1h30 antes do início até o fim: [início − 1h30, fim)."""
+        agora = agora or timezone.now()
+        return self.inicio - JANELA_CHECKIN <= agora < self.fim
+
+    def encerrada(self, agora=None):
+        agora = agora or timezone.now()
+        return agora >= self.fim
+
+    def realizada(self, agora=None):
+        """Encerrada e com pelo menos um check-in."""
+        return self.encerrada(agora) and self.inscricoes.filter(checkin_em__isnull=False).exists()
+
+
+class Inscricao(models.Model):
+    """A participação de uma pessoa numa mesa.
+
+    Quem sai e entra de novo reaproveita a mesma inscrição (a combinação
+    mesa + usuário é única) e vai para o fim da fila (`entrou_em` é renovado).
+    O check-in não é um status: é o `checkin_em` preenchido.
+    """
+
+    class Status(models.TextChoices):
+        CONFIRMADO = 'confirmado', 'Confirmado'
+        ESPERA = 'espera', 'Lista de espera'
+        CANCELADO = 'cancelado', 'Cancelado'
+
+    mesa = models.ForeignKey(Mesa, on_delete=models.CASCADE, related_name='inscricoes')
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='inscricoes'
+    )
+    status = models.CharField(max_length=10, choices=Status)
+    entrou_em = models.DateTimeField(
+        default=timezone.now,
+        help_text='Ordem na lista de espera. Renovado quando a pessoa sai e entra de novo.',
+    )
+    checkin_em = models.DateTimeField('check-in em', null=True, blank=True)
+
+    class Meta:
+        verbose_name = 'inscrição'
+        verbose_name_plural = 'inscrições'
+        ordering = ['entrou_em']
+        indexes = [models.Index(fields=['mesa', 'status', 'entrou_em'])]
+        constraints = [
+            models.UniqueConstraint(
+                fields=['mesa', 'usuario'],
+                name='inscricao_unica_por_mesa',
+                violation_error_message='Esta pessoa já tem inscrição nesta mesa.',
+            ),
+            models.CheckConstraint(
+                condition=Q(checkin_em__isnull=True) | Q(status='confirmado'),
+                name='inscricao_checkin_so_confirmado',
+                violation_error_message='Só uma inscrição confirmada pode ter check-in.',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.usuario} em {self.mesa} ({self.get_status_display()})'
+
+
+class EventoLoja(models.Model):
+    """Evento organizado pela loja (torneio, lançamento...).
+
+    É assim que a loja diminui os lugares num horário específico: o evento
+    tira `lugares` da loja enquanto acontece. Eventos grandes são cadastrados
+    antes das mesas existirem, e por isso têm prioridade na prática.
+    """
+
+    loja = models.ForeignKey(Loja, on_delete=models.CASCADE, related_name='eventos')
+    titulo = models.CharField('título', max_length=100)
+    descricao = models.TextField('descrição', blank=True)
+    inicio = models.DateTimeField('início')
+    fim = models.DateTimeField()
+    lugares = models.PositiveSmallIntegerField(
+        default=0,
+        help_text=(
+            'Quantos lugares o evento tira da loja nesse horário. '
+            '0 = só aparece na agenda; igual ao total da loja = fecha a loja.'
+        ),
+    )
+
+    objects = IntervaloQuerySet.as_manager()
+
+    class Meta:
+        verbose_name = 'evento da loja'
+        verbose_name_plural = 'eventos da loja'
+        ordering = ['inicio']
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(fim__gt=F('inicio')),
+                name='evento_fim_depois_do_inicio',
+                violation_error_message='O fim do evento precisa ser depois do início.',
+            ),
+        ]
+
+    def __str__(self):
+        return self.titulo
+
+    def clean(self):
+        # O Django chama clean() mesmo se um campo já falhou; `lugares` pode ser None.
+        if self.loja_id and self.lugares is not None and self.lugares > self.loja.lugares:
+            raise ValidationError({
+                'lugares': f'A loja tem só {self.loja.lugares} lugares.',
+            })
