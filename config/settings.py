@@ -107,7 +107,10 @@ ROOT_URLCONF = 'config.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        # templates/ do projeto: base.html e páginas compartilhadas (e, no M3,
+        # as telas do allauth sobrescritas). Páginas de cada app ficam em
+        # <app>/templates/<app>/, encontradas via APP_DIRS.
+        'DIRS': [BASE_DIR / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -191,6 +194,12 @@ STORAGES = {
         ),
     },
 }
+
+# O padrão do whitenoise segue o DEBUG *em tempo de execução*, e o executor de
+# testes força DEBUG=False; aí ele procura staticfiles/ (que só existe após o
+# collectstatic) e avisa a cada teste. Fixando no DEBUG do ambiente, testes
+# locais se comportam como o desenvolvimento, e em produção o aviso continua.
+WHITENOISE_AUTOREFRESH = DEBUG
 
 
 # Email

@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}RPG Mesas{% endblock %}</title>
+  {# M2: Bootstrap 5 e HTMX via CDN, meta tags Open Graph #}
+  {% block head %}{% endblock %}
+</head>
+{# M2: hx-headers com o token CSRF no <body> (a skill htmx-patterns assume isso) #}
+<body>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
