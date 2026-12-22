@@ -40,7 +40,7 @@ Tudo que muda entre o computador local e a produção vem de variáveis de ambie
 
 ## Produção (Railway)
 
-O site roda no [Railway](https://railway.com), publicado a cada push na `main` do GitHub. O Railway monta a imagem com o Railpack (Python da `.python-version`, dependências do `requirements.txt`) e inicia o servidor com `bin/iniciar.sh` (definido no `railpack.json`). A cada início, o script:
+O site roda no [Railway](https://railway.com) em https://rpg-mesas-production.up.railway.app, publicado a cada push na `main` do GitHub. O Railway monta a imagem com o Railpack (Python da `.python-version`, dependências do `requirements.txt`) e inicia o servidor com `bin/iniciar.sh` (definido no `railpack.json`). A cada início, o script:
 
 1. coleta os arquivos estáticos (`collectstatic`);
 2. aplica as migrações (`migrate`);
