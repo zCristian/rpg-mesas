@@ -1,0 +1,1 @@
+Oi, {{ user.first_name|default:user.nome_publico }}! Você entrou no site.
