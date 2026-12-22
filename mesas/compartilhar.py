@@ -34,7 +34,7 @@ def texto_da_mesa(mesa, estado, url):
     """Ex.:
         Bora jogar? *Tormenta20: one-shot para iniciantes*
         Quinta, 24/12, das 19h às 23h, na Dalaran Games
-        2 vagas · ~R$ 16 por pessoa
+        2 vagas · R$ 16 por pessoa
         https://.../m/12/
 
     O *asterisco* é negrito no WhatsApp; o link no fim gera a prévia.
@@ -56,7 +56,7 @@ def texto_da_loja(loja, url):
 
 
 def previa_da_mesa(mesa, estado):
-    """Descrição da prévia: "Qui 24/12 · 19h–23h · Dalaran Games · 2 vagas · ~R$ 16 por pessoa"."""
+    """Descrição da prévia: "Qui 24/12 · 19h–23h · Dalaran Games · 2 vagas · R$ 16 por pessoa"."""
     if estado.situacao == Situacao.VAGAS:
         situacao = vagas(estado.vagas)
     else:

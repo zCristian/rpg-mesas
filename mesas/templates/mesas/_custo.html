@@ -1,7 +1,7 @@
 {% load formatos %}
 {# Custo conforme a cobrança da loja, em destaque e sem a conta (decisões de 2026-12-22). #}
 {% if mesa.loja.modelo_cobranca == "hora_mesa" %}
-  <span class="preco">~{{ mesa.custo_por_pessoa|reais }} por pessoa</span>
+  <span class="preco">{{ mesa.custo_por_pessoa|reais }} por pessoa</span>
   <span class="nota">dividido entre quem joga</span>
 {% elif mesa.loja.modelo_cobranca == "entrada" %}
   <span class="preco">Entrada {{ mesa.loja.preco_entrada|reais }}</span>

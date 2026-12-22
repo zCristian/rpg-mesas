@@ -85,7 +85,7 @@ class PaginaDaLojaTests(PaginasTestCase):
         self.assertTemplateUsed(resposta, 'mesas/loja.html')
         self.assertContains(resposta, 'Tormenta20: one-shot para iniciantes')
         self.assertContains(resposta, '2 vagas')
-        self.assertContains(resposta, '<span class="canhoto-valor">16</span>', html=True)  # ~R$ 16 no canhoto
+        self.assertContains(resposta, '<span class="canhoto-valor">16</span>', html=True)  # R$ 16 no canhoto
         self.assertContains(resposta, 'Amanhã')
 
     def test_mesa_lotada_mostra_a_lista_de_espera(self):
@@ -159,7 +159,7 @@ class PaginaDaMesaTests(PaginasTestCase):
     def test_mostra_vagas_custo_e_nomes_publicos(self):
         resposta = self.get()
         self.assertContains(resposta, '2 vagas')
-        self.assertContains(resposta, '~R$\u00a016 por pessoa')
+        self.assertContains(resposta, 'R$\u00a016 por pessoa')
         self.assertContains(resposta, 'dividido entre quem joga')
         self.assertNotContains(resposta, 'pela mesa')  # sem a conta (decisão de 2026-12-22)
         self.assertContains(resposta, 'Organizada por Bruno A.')
@@ -180,7 +180,7 @@ class PaginaDaMesaTests(PaginasTestCase):
     def test_previa_do_link_com_dia_vagas_e_custo(self):
         resposta = self.get()
         descricao = resposta.context['previa']['descricao']
-        self.assertTrue(descricao.endswith('Dalaran Games · 2 vagas · ~R$\u00a016 por pessoa'))
+        self.assertTrue(descricao.endswith('Dalaran Games · 2 vagas · R$\u00a016 por pessoa'))
         self.assertContains(resposta, f'<meta property="og:description" content="{descricao}">', html=True)
         self.assertContains(resposta, '<meta property="og:title" content="Tormenta20: one-shot para iniciantes">', html=True)
 

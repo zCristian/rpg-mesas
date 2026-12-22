@@ -8,7 +8,7 @@
 As datas são relativas a hoje: rode com --recriar perto da apresentação para
 a agenda ficar "desta semana". A programação segue a história da nota
 "08 - Demo para apresentação": a mesa de Tormenta na quinta à noite com 2
-vagas e ~R$16 por pessoa, uma mesa lotada com lista de espera e duas semanas
+vagas e R$16 por pessoa, uma mesa lotada com lista de espera e duas semanas
 de histórico (check-ins e faltas) para o painel da loja.
 
 Pode rodar em produção: os usuários da demo não têm senha (ninguém entra

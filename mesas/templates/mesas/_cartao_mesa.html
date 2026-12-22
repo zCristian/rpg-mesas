@@ -13,7 +13,7 @@
     </span>
     <span class="canhoto">
       {% if mesa.loja.modelo_cobranca == "hora_mesa" %}
-        <span class="canhoto-moeda">~R$</span>
+        <span class="canhoto-moeda">R$</span>
         <span class="canhoto-valor">{{ mesa.custo_por_pessoa|numero_em_reais }}</span>
         <span class="canhoto-unidade">por pessoa</span>
       {% elif mesa.loja.modelo_cobranca == "entrada" %}
