@@ -107,6 +107,13 @@ def cancelar(request, pk):
 
 
 @login_required
+def minhas_mesas(request):
+    """As mesas da pessoa: próximas (organiza, joga ou espera) e passadas."""
+    proximas, passadas = services.mesas_da_pessoa(request.user)
+    return render(request, 'mesas/minhas_mesas.html', {'proximas': proximas, 'passadas': passadas})
+
+
+@login_required
 def criar_mesa(request):
     """Formulário de criar mesa; a mesa é publicada na hora (sem aprovação da loja)."""
     lojas = Loja.objects.order_by('nome')

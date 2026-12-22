@@ -12,6 +12,7 @@ urlpatterns = [
     path('m/<int:pk>/entrar/', views.entrar, name='entrar'),
     path('m/<int:pk>/sair/', views.sair, name='sair'),
     path('m/<int:pk>/cancelar/', views.cancelar, name='cancelar'),
+    path('minhas-mesas/', views.minhas_mesas, name='minhas_mesas'),
     path('criar-mesa/', views.criar_mesa, name='criar_mesa'),
     path('criar-mesa/estimativa/', views.estimativa_da_mesa, name='estimativa_da_mesa'),
 ]

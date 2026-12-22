@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Minhas mesas · RPG Mesas{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+  <header class="cabecalho">
+    <h1>Minhas mesas</h1>
+  </header>
+
+  <section class="secao" aria-labelledby="titulo-proximas">
+    <h2 id="titulo-proximas">Próximas</h2>
+    {% if proximas %}
+      <ul class="lista-cartoes">
+        {% for item in proximas %}{% include "mesas/_cartao_minha_mesa.html" %}{% endfor %}
+      </ul>
+    {% else %}
+      <p class="vazio">
+        Você não está em nenhuma mesa marcada.
+        <a href="{% url 'mesas:home' %}">Veja as mesas das lojas</a> ou <a href="{% url 'mesas:criar_mesa' %}">crie uma</a>.
+      </p>
+    {% endif %}
+  </section>
+
+  {% if passadas %}
+    <section class="secao" aria-labelledby="titulo-passadas">
+      <h2 id="titulo-passadas">Passadas</h2>
+      <ul class="lista-cartoes">
+        {% for item in passadas %}{% include "mesas/_cartao_minha_mesa.html" with passada=True %}{% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,27 @@
+{% load formatos %}
+{# Uma mesa em "Minhas mesas" (services.MinhaMesa): o destaque é o lugar da pessoa nela. Parâmetros: item; passada. #}
+{% with mesa=item.mesa %}
+  <li>
+    <a class="cartao cartao-mesa cartao-link{% if mesa.status == 'cancelada' %} cartao-cancelado{% endif %}" href="{{ mesa.get_absolute_url }}">
+      <span class="cartao-corpo">
+        <span class="cartao-topo">
+          <span class="horario">{{ mesa.inicio|dia_e_data }} · {{ mesa.inicio|hora }}–{{ mesa.fim|hora }}</span>
+          <span class="selo selo-{{ mesa.jogo.tipo }}">{{ mesa.jogo.get_tipo_display }}</span>
+        </span>
+        <span class="cartao-titulo">{{ mesa.titulo }}</span>
+        <span class="cartao-detalhe">{{ mesa.loja.nome }} · {{ mesa|custo_resumido }}</span>
+        {% if mesa.status == "cancelada" %}
+          <span class="situacao situacao-cancelada">Mesa cancelada</span>
+        {% elif passada %}
+          <span class="situacao">{% if item.papel == "organizador" %}Você organizou{% else %}Você jogou{% endif %}</span>
+        {% elif item.papel == "organizador" %}
+          <span class="situacao situacao-agora">Você organiza</span>
+        {% elif item.papel == "confirmado" %}
+          <span class="situacao situacao-ultima">Você está na mesa</span>
+        {% else %}
+          <span class="situacao situacao-fila">Lista de espera, em {{ item.posicao }}º</span>
+        {% endif %}
+      </span>
+    </a>
+  </li>
+{% endwith %}

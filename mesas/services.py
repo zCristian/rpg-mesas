@@ -616,6 +616,54 @@ def participacao_na_mesa(mesa, usuario, estado, agora=None):
     return Participacao(acao=Acao.ESPERA)
 
 
+@dataclass(frozen=True)
+class MinhaMesa:
+    """Uma mesa na página "Minhas mesas", com o lugar da pessoa nela."""
+
+    mesa: Mesa
+    papel: str                  # 'organizador', 'confirmado' ou 'espera'
+    posicao: int | None = None  # na lista de espera
+
+
+def mesas_da_pessoa(usuario, agora=None, passadas_max=20):
+    """As mesas da pessoa: (próximas, passadas).
+
+    - Próximas: as que ainda não acabaram, em que ela organiza, joga ou
+      espera, da mais cedo para a mais tarde. Canceladas entram, com o aviso:
+      sem notificação (decisão de 2026-12-22), é aqui que a pessoa fica sabendo.
+    - Passadas: as que acabaram e ela organizou ou jogou (quem só esperou não
+      jogou), da mais recente para a mais antiga, até `passadas_max`.
+    """
+    agora = agora or timezone.now()
+    relacionadas = ('loja', 'jogo', 'organizador')
+    organizadas = Mesa.objects.filter(organizador=usuario).select_related(*relacionadas)
+    inscricoes = (
+        Inscricao.objects.filter(usuario=usuario, status__in=ATIVAS)
+        .select_related(*(f'mesa__{campo}' for campo in relacionadas))
+    )
+
+    proximas = [MinhaMesa(mesa, 'organizador') for mesa in organizadas.filter(fim__gt=agora)]
+    for inscricao in inscricoes.filter(mesa__fim__gt=agora):
+        espera = inscricao.status == Inscricao.Status.ESPERA
+        proximas.append(MinhaMesa(
+            inscricao.mesa, 'espera' if espera else 'confirmado',
+            posicao_na_espera(inscricao) if espera else None,
+        ))
+    proximas.sort(key=lambda item: item.mesa.inicio)
+
+    abertas_que_acabaram = {'fim__lte': agora, 'status': Mesa.Status.ABERTA}
+    passadas = [MinhaMesa(mesa, 'organizador') for mesa in organizadas.filter(**abertas_que_acabaram)]
+    passadas += [
+        MinhaMesa(inscricao.mesa, 'confirmado')
+        for inscricao in inscricoes.filter(
+            status=Inscricao.Status.CONFIRMADO,
+            **{f'mesa__{campo}': valor for campo, valor in abertas_que_acabaram.items()},
+        )
+    ]
+    passadas.sort(key=lambda item: item.mesa.inicio, reverse=True)
+    return proximas, passadas[:passadas_max]
+
+
 def _dia_e_horario(mesa):
     inicio, fim = timezone.localtime(mesa.inicio), timezone.localtime(mesa.fim)
     return f'{inicio:%d/%m}, {inicio:%H:%M}–{fim:%H:%M}'

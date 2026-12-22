@@ -290,3 +290,39 @@ class CancelarPelaPaginaTests(PaginasTestCase):
         self.assertContains(resposta, 'Só quem organiza pode cancelar a mesa.')
         self.mesa.refresh_from_db()
         self.assertEqual(self.mesa.status, Mesa.Status.ABERTA)
+
+
+class MinhasMesasPaginaTests(PaginasTestCase):
+    """A página em si; quais mesas entram e em que ordem está em test_minhas_mesas.py."""
+
+    def test_pede_login(self):
+        resposta = self.client.get(reverse('mesas:minhas_mesas'))
+        self.assertRedirects(resposta, reverse('account_login') + '?next=/minhas-mesas/', fetch_redirect_response=False)
+
+    def test_mostra_o_lugar_da_pessoa_em_cada_mesa(self):
+        ana = get_user_model().objects.get(username='j0')
+        Inscricao.objects.create(mesa=self.mesa_catan, usuario=ana, status=Inscricao.Status.ESPERA)
+        Mesa.objects.filter(pk=self.mesa_catan.pk).update(status=Mesa.Status.CANCELADA)
+        self.client.force_login(ana)
+        resposta = self.client.get(reverse('mesas:minhas_mesas'))
+        self.assertContains(resposta, '<a class="barra-link" href="/minhas-mesas/">Minhas mesas</a>', html=True)
+        self.assertContains(resposta, 'Você está na mesa')  # a Tormenta
+        self.assertContains(resposta, 'R$\u00a016 por pessoa')
+        self.assertContains(resposta, 'Mesa cancelada')  # a Catan
+        self.assertContains(resposta, 'cartao-cancelado')
+
+    def test_lista_de_espera_com_a_posicao_e_quem_organiza(self):
+        caio = get_user_model().objects.create(username='caio', first_name='Caio')
+        Mesa.objects.filter(pk=self.mesa.pk).update(vagas=2)
+        Inscricao.objects.create(mesa=self.mesa, usuario=caio, status=Inscricao.Status.ESPERA)
+        self.client.force_login(caio)
+        self.assertContains(self.client.get(reverse('mesas:minhas_mesas')), 'Lista de espera, em 1º')
+        self.client.force_login(self.mestre)
+        self.assertContains(self.client.get(reverse('mesas:minhas_mesas')), 'Você organiza', count=2)
+
+    def test_sem_mesas_convida_a_procurar_ou_criar(self):
+        self.client.force_login(get_user_model().objects.create(username='nova'))
+        resposta = self.client.get(reverse('mesas:minhas_mesas'))
+        self.assertContains(resposta, 'Você não está em nenhuma mesa marcada.')
+        self.assertContains(resposta, f'href="{reverse("mesas:criar_mesa")}">crie uma</a>')
+        self.assertNotContains(resposta, 'Passadas')
