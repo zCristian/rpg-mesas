@@ -24,6 +24,10 @@ python -c "from django.core.management.utils import get_random_secret_key; print
 
 Painel administrativo: http://127.0.0.1:8000/admin
 
+## Entrar no site
+
+Não há senha. Em produção, só pelo Google. No computador local, também por código no e-mail: em **Entrar**, digite um e-mail (o de um usuário da demo, como `bruno.almeida@example.com`, ou crie uma conta) e o código de 6 dígitos aparece no terminal do `runserver`. O botão do Google só aparece com `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` no `.env`.
+
 ## Dados da demo
 
 ```bash
@@ -32,7 +36,7 @@ python manage.py seed_demo --recriar  # gera de novo com as datas de hoje (rodar
 python manage.py seed_demo --se-vazio # só cria se a loja demo estiver vazia (usado no início do servidor)
 ```
 
-As datas são relativas ao dia em que o comando roda. Os usuários da demo não têm senha; para entrar no admin, use o seu `createsuperuser`.
+As datas são relativas ao dia em que o comando roda. Os usuários da demo não têm senha; para entrar no admin, use o seu `createsuperuser`. Localmente, dá para entrar no site como qualquer um deles pelo código no e-mail (veja acima).
 
 Em produção, a agenda envelhece com o tempo. Para atualizá-la sem terminal: no admin, em **Lojas**, marque a Dalaran Games, escolha a ação **"Atualizar as datas da demo para esta semana"** e clique em **Executar**. A ação faz o mesmo que o `seed_demo --recriar`: apaga as mesas, inscrições e eventos fictícios da loja e gera tudo de novo a partir de hoje. A loja e os usuários continuam. Ela só funciona na loja de demonstração.
 
@@ -57,17 +61,18 @@ Variáveis do serviço web no Railway:
 | `SECRET_KEY` | chave nova, só da produção |
 | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` (referência ao banco do projeto) |
 | `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_PASSWORD`, `DJANGO_SUPERUSER_EMAIL` | só no primeiro deploy; depois apague a senha |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | do cliente OAuth do Google Cloud (login com o Google) |
 
-`DEBUG` fica ausente (falso). O domínio `.up.railway.app` chega sozinho em `RAILWAY_PUBLIC_DOMAIN`; um domínio próprio vai em `ALLOWED_HOSTS` e `CSRF_TRUSTED_ORIGINS`.
+`DEBUG` fica ausente (falso), e com ele o login por código no e-mail (`LOGIN_POR_EMAIL`): o Railway bloqueia SMTP nos planos Free e Hobby, e sem domínio próprio os e-mails não chegam. Ligue `LOGIN_POR_EMAIL=True` quando houver domínio e um serviço de e-mail. O domínio `.up.railway.app` chega sozinho em `RAILWAY_PUBLIC_DOMAIN`; um domínio próprio vai em `ALLOWED_HOSTS` e `CSRF_TRUSTED_ORIGINS`.
 
 Para testar o modo produção localmente: `DEBUG=False SECURE_SSL_REDIRECT=False PORT=8000 sh bin/iniciar.sh`.
 
 ## Estrutura
 - `config/`: configurações do projeto (settings, urls)
-- `contas/`: modelo de usuário e o comando `garantir_admin`
+- `contas/`: modelo de usuário, perfil e o comando `garantir_admin` (o login é do django-allauth, em `/contas/`)
 - `bin/iniciar.sh`: início do servidor em produção
 - `mesas/`: app principal (lojas, mesas, inscrições); regras de negócio em `mesas/services.py`
-- `templates/`: templates compartilhados (`base.html`)
+- `templates/`: templates compartilhados (`base.html`) e as telas do allauth sobrescritas (`account/`, `allauth/`, `socialaccount/`)
 
 ## Testes
 
