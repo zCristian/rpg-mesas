@@ -36,6 +36,7 @@ LOJA = {
     'lugares': 20,
     'modelo_cobranca': Loja.ModeloCobranca.HORA_MESA,
     'preco_hora': Decimal('20.00'),
+    'demonstracao': True,  # aviso nas páginas e fora do Google: a agenda é inventada
 }
 
 JOGOS = [  # slug, nome, tipo

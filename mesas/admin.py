@@ -6,11 +6,15 @@ gravam direto, sem passar pelos serviços (o admin pode furar regras de
 propósito, ex.: corrigir dados ou montar o seed_demo). Ver nota 10.
 """
 
+from io import StringIO
+
 from django import forms
-from django.contrib import admin
+from django.contrib import admin, messages
+from django.core.management import CommandError, call_command
 from django.db.models import Count, Q
 
 from . import services
+from .management.commands.seed_demo import LOJA as LOJA_DA_DEMO
 from .models import EventoLoja, Inscricao, Jogo, Loja, LojaMembro, Mesa
 
 admin.site.site_header = 'RPG Mesas — administração'
@@ -44,17 +48,44 @@ class LojaMembroInline(admin.TabularInline):
 @admin.register(Loja)
 class LojaAdmin(admin.ModelAdmin):
     form = LojaAdminForm
-    list_display = ['nome', 'cidade', 'lugares', 'modelo_cobranca']
-    list_filter = ['cidade', 'modelo_cobranca']
+    list_display = ['nome', 'cidade', 'lugares', 'modelo_cobranca', 'demonstracao']
+    list_filter = ['cidade', 'modelo_cobranca', 'demonstracao']
     search_fields = ['nome', 'cidade']
     prepopulated_fields = {'slug': ['nome']}
     fieldsets = [
-        (None, {'fields': ['nome', 'slug', 'endereco', 'cidade', 'instagram']}),
+        (None, {'fields': ['nome', 'slug', 'endereco', 'cidade', 'instagram', 'demonstracao']}),
         ('Capacidade e cobrança', {
             'fields': ['lugares', 'modelo_cobranca', 'preco_hora', 'preco_entrada'],
         }),
     ]
     inlines = [LojaMembroInline]
+    actions = ['recriar_agenda_da_demo']
+
+    @admin.action(description='Recriar a agenda da demo (datas desta semana)', permissions=['change'])
+    def recriar_agenda_da_demo(self, request, queryset):
+        """O mesmo que `seed_demo --recriar`, sem terminal (decisão de 2026-12-22).
+
+        Apaga as mesas e os eventos da loja de demonstração e cria tudo de novo,
+        com datas a partir de hoje. Só serve para a loja do seed_demo: em
+        qualquer outra loja, recusa sem mexer em nada.
+        """
+        lojas = list(queryset)
+        if len(lojas) != 1 or lojas[0].slug != LOJA_DA_DEMO['slug'] or not lojas[0].demonstracao:
+            self.message_user(
+                request,
+                f'Selecione só a loja de demonstração ({LOJA_DA_DEMO["nome"]}). Nenhuma loja foi alterada.',
+                messages.ERROR,
+            )
+            return
+        saida = StringIO()
+        try:
+            call_command('seed_demo', '--recriar', stdout=saida)
+        except CommandError as erro:
+            self.message_user(request, f'A agenda não foi recriada: {erro}', messages.ERROR)
+            return
+        # Do resumo do comando, a linha da mesa da história (dia e vagas).
+        historia = next((linha.strip() for linha in saida.getvalue().splitlines() if 'Mesa da história' in linha), '')
+        self.message_user(request, f'Agenda da demo recriada com as datas desta semana. {historia}', messages.SUCCESS)
 
 
 # --- Jogo ---

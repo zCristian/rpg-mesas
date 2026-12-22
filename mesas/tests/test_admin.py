@@ -6,8 +6,10 @@ por isso as datas aqui são relativas a hoje, nunca fixas.
 
 from datetime import timedelta
 from decimal import Decimal
+from io import StringIO
 
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -105,3 +107,37 @@ class FormularioDoEventoTests(AdminTestCase):
             data=self.dados(12, inicio=daqui_a(8, 14), fim=daqui_a(8, 18)), instance=self.evento,
         )
         self.assertTrue(form.is_valid())
+
+
+class RecriarAgendaDaDemoTests(TestCase):
+    """Ação do admin que roda o seed_demo --recriar (decisão de 2026-12-22)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.admin = get_user_model().objects.create_superuser('admin', 'admin@exemplo.com', 'senha')
+
+    def setUp(self):
+        self.client.force_login(self.admin)
+
+    def acao(self, *lojas):
+        return self.client.post(reverse('admin:mesas_loja_changelist'), {
+            'action': 'recriar_agenda_da_demo', '_selected_action': [loja.pk for loja in lojas],
+        }, follow=True)
+
+    def test_recria_a_agenda_com_datas_a_partir_de_hoje(self):
+        call_command('seed_demo', stdout=StringIO())
+        demo = Loja.objects.get(slug='dalaran')
+        # Simula a agenda antiga: tudo empurrado um mês para trás.
+        Mesa.objects.filter(loja=demo).update(inicio=timezone.now() - timedelta(days=30),
+                                              fim=timezone.now() - timedelta(days=30) + timedelta(hours=4))
+        resposta = self.acao(demo)
+        self.assertContains(resposta, 'Agenda da demo recriada')
+        self.assertContains(resposta, 'Mesa da história')
+        self.assertTrue(Mesa.objects.filter(loja=demo, inicio__gt=timezone.now()).exists())
+
+    def test_recusa_loja_que_nao_e_a_demo(self):
+        outra = Loja.objects.create(nome='Yona', slug='yona', endereco='Rua', cidade='Joinville',
+                                    lugares=10, modelo_cobranca=Loja.ModeloCobranca.CONSUMO)
+        resposta = self.acao(outra)
+        self.assertContains(resposta, 'Selecione só a loja de demonstração')
+        self.assertFalse(Mesa.objects.exists())

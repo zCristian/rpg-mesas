@@ -81,6 +81,13 @@ class Loja(models.Model):
         validators=[MinValueValidator(0)],
         help_text='Por pessoa. Obrigatório na cobrança por entrada.',
     )
+    demonstracao = models.BooleanField(
+        'demonstração', default=False,
+        help_text=(
+            'Loja e mesas fictícias, para apresentar o app: as páginas mostram um aviso '
+            'e ficam fora dos buscadores (Google).'
+        ),
+    )
 
     class Meta:
         ordering = ['nome']
