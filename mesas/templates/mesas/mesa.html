@@ -32,52 +32,7 @@
     <p class="cabecalho-detalhe">Organizada por {{ mesa.organizador.nome_publico }} · {{ mesa.get_nivel_display }}</p>
   </header>
 
-  <dl class="detalhes">
-    <div>
-      <dt>Quando</dt>
-      <dd>{{ mesa.inicio|dia_e_data }} · {{ mesa.inicio|hora }}–{{ mesa.fim|hora }} <span class="nota">({{ mesa.duracao|duracao }})</span></dd>
-    </div>
-    <div>
-      <dt>Onde</dt>
-      <dd>{{ mesa.loja.nome }} <span class="nota">{{ mesa.loja.endereco }}, {{ mesa.loja.cidade }}</span></dd>
-    </div>
-    <div>
-      <dt>Vagas</dt>
-      <dd>
-        {% include "mesas/_situacao.html" %}
-        <span class="nota">{{ mesa.confirmados }} de {{ mesa.vagas }} jogador{{ mesa.vagas|pluralize:"es" }} confirmado{{ mesa.confirmados|pluralize }}</span>
-      </dd>
-    </div>
-    <div class="detalhe-custo">
-      <dt>Custo</dt>
-      <dd>{% include "mesas/_custo.html" %}</dd>
-    </div>
-  </dl>
-
-  {% if estado.aceita_inscricao %}
-    <div class="acoes">
-      {# M3: o botão entra/sai pelo HTMX, com login. Até lá, aparece desativado (decisão de 2026-12-22). #}
-      <button type="button" class="btn btn-primary btn-lg" disabled>
-        {% if estado.situacao == "vagas" %}Entrar na mesa{% else %}Entrar na lista de espera{% endif %}
-      </button>
-      <p class="nota">Inscrições pelo app chegam em breve.</p>
-      <a class="btn btn-outline-primary" href="{{ link_whatsapp }}" target="_blank" rel="noopener">Compartilhar no WhatsApp</a>
-    </div>
-  {% endif %}
-
-  <section class="secao">
-    <h2>Quem vai jogar</h2>
-    {% if jogadores %}
-      <ul class="jogadores">
-        {% for jogador in jogadores %}<li>{{ jogador.nome_publico }}</li>{% endfor %}
-      </ul>
-    {% else %}
-      <p class="nota">Ninguém confirmado ainda.</p>
-    {% endif %}
-    {% if estado.espera %}
-      <p class="nota">{{ estado.espera }} {% if estado.espera == 1 %}pessoa{% else %}pessoas{% endif %} na lista de espera.</p>
-    {% endif %}
-  </section>
+  {% include "mesas/_mesa_corpo.html" %}
 
   {% if mesa.descricao %}
     <section class="secao">

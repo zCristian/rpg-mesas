@@ -1,0 +1,59 @@
+{% comment %}
+  O lugar da pessoa na mesa e o botão do momento (services.participacao_na_mesa).
+  Os botões são formulários comuns (funcionam sem JavaScript); o HTMX envia sem
+  recarregar e troca o #mesa-corpo pela resposta. hx-disabled-elt evita o clique duplo.
+  Ordem: o lugar da pessoa, o botão principal, compartilhar e, por último, sair ou cancelar.
+{% endcomment %}
+<div class="acoes">
+  {% if erro %}<div class="alert alert-danger mb-0" role="alert">{{ erro }}</div>{% endif %}
+
+  {% if participacao.papel == "organizador" %}
+    <p class="lugar">Você organiza esta mesa.</p>
+  {% elif participacao.papel == "confirmado" %}
+    <p class="lugar lugar-dentro" role="status">Você está na mesa! No dia, faça check-in na loja.</p>
+  {% elif participacao.papel == "espera" %}
+    <div class="lugar lugar-espera" role="status">
+      Você está na lista de espera, em {{ participacao.posicao }}º.
+      <span class="nota">Se abrir uma vaga até 30 min antes do início, você entra na mesa automaticamente.</span>
+    </div>
+  {% endif %}
+
+  {% if participacao.aviso %}<p class="nota">{{ participacao.aviso }}</p>{% endif %}
+
+  {% with acao=participacao.acao %}
+    {% if acao == "entrar" or acao == "espera" %}
+      {% if user.is_authenticated %}
+        <form method="post" action="{% url 'mesas:entrar' mesa.pk %}"
+              hx-post="{% url 'mesas:entrar' mesa.pk %}" hx-target="#mesa-corpo" hx-swap="outerHTML" hx-disabled-elt="find button">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary btn-lg w-100">{% if acao == "entrar" %}Entrar na mesa{% else %}Entrar na lista de espera{% endif %}</button>
+        </form>
+      {% else %}
+        <a class="btn btn-primary btn-lg" href="{{ url_de_entrar }}">{% if acao == "entrar" %}Entrar na mesa{% else %}Entrar na lista de espera{% endif %}</a>
+        <p class="nota">Para garantir o lugar, entre no site: é rápido e sem senha.</p>
+      {% endif %}
+    {% endif %}
+
+    {% if estado.aceita_inscricao %}
+      <a class="btn btn-outline-primary" href="{{ link_whatsapp }}" target="_blank" rel="noopener">{% if participacao.papel == "confirmado" or participacao.papel == "organizador" %}Chamar amigos no WhatsApp{% else %}Compartilhar no WhatsApp{% endif %}</a>
+    {% endif %}
+
+    {% if acao == "sair" or acao == "sair_da_espera" %}
+      <form method="post" action="{% url 'mesas:sair' mesa.pk %}"
+            hx-post="{% url 'mesas:sair' mesa.pk %}" hx-target="#mesa-corpo" hx-swap="outerHTML" hx-disabled-elt="find button"
+            {% if acao == "sair" %}hx-confirm="Sair da mesa? Sua vaga vai para o próximo da lista de espera."{% endif %}>
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sair w-100">{% if acao == "sair" %}Sair da mesa{% else %}Sair da lista de espera{% endif %}</button>
+      </form>
+    {% endif %}
+  {% endwith %}
+
+  {% if participacao.pode_cancelar %}
+    <form method="post" action="{% url 'mesas:cancelar' mesa.pk %}"
+          hx-post="{% url 'mesas:cancelar' mesa.pk %}" hx-disabled-elt="find button"
+          hx-confirm="Cancelar a mesa? Ela fica marcada como cancelada para quem abrir o link, e não dá para desfazer.">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-sair btn-sair-perigo w-100">Cancelar a mesa</button>
+    </form>
+  {% endif %}
+</div>

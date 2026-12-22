@@ -36,6 +36,10 @@ ANTECEDENCIA_MAXIMA = timedelta(days=30)  # mesa pode ser marcada até 30 dias �
 
 ATIVAS = (Inscricao.Status.CONFIRMADO, Inscricao.Status.ESPERA)
 
+# Recusas que a página da mesa também mostra, no lugar do botão.
+ESPERA_FECHADA = 'A mesa está sem lugar, e a lista de espera fechou 30 min antes do início.'
+SAIDA_FECHADA = 'A saída fechou 30 min antes do início. Se não puder vir, avise quem organiza.'
+
 
 class CapacidadeExcedida(ValidationError):
     """A operação faria a loja passar do limite de lugares em algum horário.
@@ -457,10 +461,7 @@ def entrar_na_mesa(mesa, usuario, agora=None):
     elif not mesa.travada(agora):
         status = Inscricao.Status.ESPERA
     else:
-        raise OperacaoRecusada(
-            'A mesa está sem lugar, e a lista de espera fechou 30 min antes do início.',
-            code='espera_fechada',
-        )
+        raise OperacaoRecusada(ESPERA_FECHADA, code='espera_fechada')
 
     if inscricao is None:
         return Inscricao.objects.create(mesa=mesa, usuario=usuario, status=status, entrou_em=agora)
@@ -488,10 +489,7 @@ def sair_da_mesa(mesa, usuario, agora=None):
     mesa = inscricao.mesa
     confirmado = inscricao.status == Inscricao.Status.CONFIRMADO
     if confirmado and mesa.travada(agora):
-        raise OperacaoRecusada(
-            'A saída fechou 30 min antes do início. Se não puder vir, avise quem organiza.',
-            code='travada',
-        )
+        raise OperacaoRecusada(SAIDA_FECHADA, code='travada')
     inscricao.status = Inscricao.Status.CANCELADO
     inscricao.save(update_fields=['status'])
     if confirmado:
@@ -552,6 +550,70 @@ def posicao_na_espera(inscricao):
     ).filter(
         Q(entrou_em__lt=inscricao.entrou_em) | Q(entrou_em=inscricao.entrou_em, pk__lt=inscricao.pk)
     ).count() + 1
+
+
+class Acao(StrEnum):
+    """O botão que a pessoa vê na página da mesa."""
+
+    ENTRAR = 'entrar'            # "Entrar na mesa"
+    ESPERA = 'espera'            # "Entrar na lista de espera"
+    SAIR = 'sair'                # "Sair da mesa" (pede confirmação)
+    SAIR_DA_ESPERA = 'sair_da_espera'
+
+
+@dataclass(frozen=True)
+class Participacao:
+    """O lugar de uma pessoa na mesa e o que ela pode fazer agora."""
+
+    papel: str = ''              # 'organizador', 'confirmado', 'espera' ou '' (fora da mesa)
+    posicao: int | None = None   # na lista de espera: 1 = a próxima a entrar
+    acao: Acao | None = None     # o botão; None = nenhum
+    aviso: str = ''              # por que não há botão, quando falta um
+    pode_cancelar: bool = False  # quem organiza, até o início
+
+
+def participacao_na_mesa(mesa, usuario, estado, agora=None):
+    """O que a página da mesa mostra para esta pessoa (anônima também).
+
+    Segue as mesmas regras do entrar_na_mesa e do sair_da_mesa, para a página
+    não oferecer um botão que vai ser recusado:
+    - fora da mesa: "Entrar" com vaga; sem vaga, a lista de espera até a trava
+      (30 min antes) e, depois dela, o aviso de que a espera fechou;
+    - confirmada: "Sair" até a trava; depois, o aviso de que a saída fechou;
+    - na espera: sair a qualquer momento antes do início;
+    - quem organiza: cancelar até o início.
+    """
+    agora = agora or timezone.now()
+    antes_do_inicio = estado.aceita_inscricao  # aberta e ainda não começou
+    travada = mesa.travada(agora)
+
+    if usuario.is_authenticated and mesa.organizador_id == usuario.pk:
+        return Participacao(papel='organizador', pode_cancelar=antes_do_inicio)
+
+    inscricao = None
+    if usuario.is_authenticated:
+        inscricao = mesa.inscricoes.filter(usuario=usuario, status__in=ATIVAS).first()
+
+    if inscricao and inscricao.status == Inscricao.Status.CONFIRMADO:
+        if not antes_do_inicio:
+            return Participacao(papel='confirmado')
+        if travada:
+            return Participacao(papel='confirmado', aviso=SAIDA_FECHADA)
+        return Participacao(papel='confirmado', acao=Acao.SAIR)
+
+    if inscricao:  # na lista de espera
+        return Participacao(
+            papel='espera', posicao=posicao_na_espera(inscricao),
+            acao=Acao.SAIR_DA_ESPERA if antes_do_inicio else None,
+        )
+
+    if not antes_do_inicio:
+        return Participacao()
+    if estado.situacao == Situacao.VAGAS:
+        return Participacao(acao=Acao.ENTRAR)
+    if travada:
+        return Participacao(aviso=ESPERA_FECHADA)
+    return Participacao(acao=Acao.ESPERA)
 
 
 def _dia_e_horario(mesa):

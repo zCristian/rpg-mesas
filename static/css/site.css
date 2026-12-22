@@ -541,6 +541,60 @@ h1, h2, h3 {
   text-align: center;
 }
 
+/* O lugar da pessoa na mesa: verde dentro, âmbar na lista de espera. */
+.lugar {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--rm-borda);
+  border-radius: 0.75rem;
+  background: #fff;
+  font-weight: 600;
+}
+
+.lugar-dentro {
+  border-color: var(--rm-verde);
+  background: var(--rm-verde-fundo);
+  color: var(--rm-verde-escuro);
+}
+
+.lugar-espera {
+  border-color: var(--rm-ambar);
+  background: var(--rm-ambar-fundo);
+  color: #6b450b;
+}
+
+.acoes .lugar .nota {
+  display: block;
+  margin-top: 0.15rem;
+  color: inherit;
+  font-weight: 400;
+  text-align: left;
+}
+
+/* Sair e cancelar: discretos (sem fundo), mas com cara de botão que funciona. */
+.btn-sair {
+  --bs-btn-color: var(--rm-tinta);
+  --bs-btn-border-color: #c9c4ba;
+  --bs-btn-hover-color: var(--rm-tinta);
+  --bs-btn-hover-bg: #fff;
+  --bs-btn-hover-border-color: var(--rm-tinta);
+  --bs-btn-active-bg: #fff;
+  --bs-btn-active-border-color: var(--rm-tinta);
+}
+
+.btn-sair-perigo {
+  --bs-btn-color: #a3271d;
+  --bs-btn-hover-color: #a3271d;
+  --bs-btn-hover-border-color: #a3271d;
+  --bs-btn-active-border-color: #a3271d;
+}
+
+.jogadores .jogador-voce {
+  border-color: var(--rm-verde);
+  background: var(--rm-verde-fundo);
+  color: var(--rm-verde-escuro);
+}
+
 .secao {
   margin-top: 1.75rem;
 }

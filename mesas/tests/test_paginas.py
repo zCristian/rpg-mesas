@@ -1,4 +1,4 @@
-"""Testes das páginas públicas (M2): respondem, mostram o essencial e respeitam as decisões.
+"""Testes das páginas (M2) e dos botões de entrar, sair e cancelar (M3).
 
 O foco dos testes do projeto são as regras de negócio (test_agenda.py,
 test_ocupacao.py...); aqui fica o que só existe na tela: o pedaço do HTMX, a
@@ -166,8 +166,11 @@ class PaginaDaMesaTests(PaginasTestCase):
         self.assertContains(resposta, 'Ana S.')
         self.assertNotContains(resposta, 'Almeida')  # nome completo não aparece (LGPD)
 
-    def test_botao_de_entrar_desativado_ate_o_m3(self):
-        self.assertContains(self.get(), '<button type="button" class="btn btn-primary btn-lg" disabled>', html=False)
+    def test_sem_login_o_botao_leva_ao_login_e_volta_para_a_mesa(self):
+        resposta = self.get()
+        url = reverse('account_login') + f'?next=%2Fm%2F{self.mesa.pk}%2F'
+        self.assertContains(resposta, f'<a class="btn btn-primary btn-lg" href="{url}">Entrar na mesa</a>', html=True)
+        self.assertNotContains(resposta, 'hx-post')
 
     def test_whatsapp_com_o_texto_da_mesa(self):
         resposta = self.get()
@@ -198,3 +201,92 @@ class PaginaDaMesaTests(PaginasTestCase):
 
     def test_mesa_inexistente_da_404(self):
         self.assertEqual(self.client.get(reverse('mesas:mesa', kwargs={'pk': 999999})).status_code, 404)
+
+
+class EntrarESairPelaPaginaTests(PaginasTestCase):
+    """Os botões da página da mesa (as regras em si estão em test_participacao.py)."""
+
+    def setUp(self):
+        self.caio = get_user_model().objects.create(username='caio', first_name='Caio', last_name='Souza')
+        self.client.force_login(self.caio)
+
+    def url(self, nome, mesa=None):
+        return reverse(f'mesas:{nome}', kwargs={'pk': (mesa or self.mesa).pk})
+
+    def inscricao(self, usuario=None):
+        return Inscricao.objects.get(mesa=self.mesa, usuario=usuario or self.caio)
+
+    def test_entrar_pelo_htmx_devolve_so_o_miolo_com_o_lugar_da_pessoa(self):
+        resposta = self.client.post(self.url('entrar'), headers=HTMX)
+        self.assertEqual(self.inscricao().status, Inscricao.Status.CONFIRMADO)
+        self.assertTemplateUsed(resposta, 'mesas/_mesa_corpo.html')
+        self.assertTemplateNotUsed(resposta, 'base.html')
+        self.assertContains(resposta, 'Você está na mesa! No dia, faça check-in na loja.')
+        self.assertContains(resposta, 'Caio S. (você)')
+        self.assertContains(resposta, 'Última vaga')  # 4 vagas, agora 3 confirmados
+        self.assertIn('HX-Request', resposta['Vary'])
+
+    def test_sem_javascript_entrar_volta_para_a_pagina_da_mesa(self):
+        resposta = self.client.post(self.url('entrar'))
+        self.assertRedirects(resposta, self.mesa.get_absolute_url())
+        self.assertEqual(self.inscricao().status, Inscricao.Status.CONFIRMADO)
+
+    def test_mesa_lotada_mostra_a_posicao_na_espera(self):
+        Mesa.objects.filter(pk=self.mesa.pk).update(vagas=2)
+        resposta = self.client.get(self.mesa.get_absolute_url())
+        self.assertContains(resposta, 'Entrar na lista de espera')
+        resposta = self.client.post(self.url('entrar'), headers=HTMX)
+        self.assertContains(resposta, 'Você está na lista de espera, em 1º.')
+        self.assertContains(resposta, 'Sair da lista de espera')
+        self.assertNotContains(resposta, 'hx-confirm')  # da espera sai sem perguntar
+
+    def test_sair_da_mesa_pede_confirmacao_e_libera_a_vaga(self):
+        self.client.post(self.url('entrar'))
+        resposta = self.client.get(self.mesa.get_absolute_url())
+        self.assertContains(resposta, 'hx-confirm="Sair da mesa? Sua vaga vai para o próximo da lista de espera."')
+        resposta = self.client.post(self.url('sair'), headers=HTMX)
+        self.assertEqual(self.inscricao().status, Inscricao.Status.CANCELADO)
+        self.assertContains(resposta, 'Entrar na mesa')
+
+    def test_recusa_aparece_no_miolo(self):
+        # Caio já está na Catan, no mesmo horário: uma pessoa ocupa um lugar só por vez.
+        Inscricao.objects.create(mesa=self.mesa_catan, usuario=self.caio, status=Inscricao.Status.CONFIRMADO)
+        resposta = self.client.post(self.url('entrar'), headers=HTMX)
+        self.assertContains(resposta, 'Você já está na mesa &quot;Catan com regras explicadas&quot; nesse horário')
+        self.assertContains(resposta, 'alert-danger')
+        self.assertFalse(Inscricao.objects.filter(mesa=self.mesa, usuario=self.caio).exists())
+
+    def test_recusa_sem_javascript_vira_mensagem(self):
+        resposta = self.client.post(self.url('sair'), follow=True)
+        self.assertContains(resposta, 'Você não está nesta mesa.')
+
+    def test_sessao_vencida_vai_para_o_login(self):
+        self.client.logout()
+        login = reverse('account_login') + f'?next=%2Fm%2F{self.mesa.pk}%2F'
+        self.assertRedirects(self.client.post(self.url('entrar')), login, fetch_redirect_response=False)
+        resposta = self.client.post(self.url('entrar'), headers=HTMX)
+        self.assertEqual(resposta['HX-Redirect'], login)  # a página inteira vai para o login
+
+    def test_so_aceita_post(self):
+        self.assertEqual(self.client.get(self.url('entrar')).status_code, 405)
+
+
+class CancelarPelaPaginaTests(PaginasTestCase):
+    def test_quem_organiza_ve_o_botao_e_cancela(self):
+        self.client.force_login(self.mestre)
+        resposta = self.client.get(self.mesa.get_absolute_url())
+        self.assertContains(resposta, 'Você organiza esta mesa.')
+        self.assertContains(resposta, 'Cancelar a mesa')
+        resposta = self.client.post(reverse('mesas:cancelar', kwargs={'pk': self.mesa.pk}), headers=HTMX)
+        self.assertEqual(resposta['HX-Redirect'], self.mesa.get_absolute_url())
+        self.mesa.refresh_from_db()
+        self.assertEqual(self.mesa.status, Mesa.Status.CANCELADA)
+        self.assertContains(self.client.get(self.mesa.get_absolute_url()), 'Mesa cancelada. Avise quem estava inscrito')
+
+    def test_quem_nao_organiza_nao_ve_nem_cancela(self):
+        self.client.force_login(get_user_model().objects.get(username='j0'))
+        self.assertNotContains(self.client.get(self.mesa.get_absolute_url()), 'Cancelar a mesa')
+        resposta = self.client.post(reverse('mesas:cancelar', kwargs={'pk': self.mesa.pk}), follow=True)
+        self.assertContains(resposta, 'Só quem organiza pode cancelar a mesa.')
+        self.mesa.refresh_from_db()
+        self.assertEqual(self.mesa.status, Mesa.Status.ABERTA)

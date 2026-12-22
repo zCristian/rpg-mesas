@@ -7,11 +7,12 @@ quinta, 10/12, das 19h às 23h; a trava (30 min antes) começa às 18h30.
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import ValidationError
 
 from mesas import services
 from mesas.models import Inscricao, Mesa
-from mesas.services import OperacaoRecusada
+from mesas.services import Acao, OperacaoRecusada
 
 from .base import ANTES, LojaTestCase, as_
 
@@ -271,3 +272,62 @@ class CancelarMesaTests(ParticipacaoTestCase):
         services.cancelar_mesa(dnd, self.mestre, agora=as_(12))  # libera 2 lugares
         self.assertEqual(self.status(ana), Inscricao.Status.CONFIRMADO)
         self.assertEqual(self.status(zeca), Inscricao.Status.CONFIRMADO)  # histórico: fica como estava
+
+
+class ParticipacaoNaPaginaTests(ParticipacaoTestCase):
+    """O botão da página segue as regras do entrar/sair: nunca oferece o que vai ser recusado."""
+
+    def ver(self, mesa, usuario, agora=ANTES):
+        mesa = Mesa.objects.com_contagens().get(pk=mesa.pk)
+        estado = services.estado_da_mesa(mesa, agora=agora)
+        return services.participacao_na_mesa(mesa, usuario, estado, agora=agora)
+
+    def test_fora_da_mesa_com_vaga_entra_e_lotada_vai_para_a_espera(self):
+        mesa = self.criar_mesa(as_(19), as_(23), vagas=2)
+        self.assertEqual(self.ver(mesa, AnonymousUser()).acao, Acao.ENTRAR)
+        self.entrar(mesa, 'ana', 'beto')
+        self.assertEqual(self.ver(mesa, AnonymousUser()).acao, Acao.ESPERA)
+        self.assertEqual(self.ver(mesa, self.pessoa('caio')).acao, Acao.ESPERA)
+
+    def test_lotada_depois_da_trava_avisa_que_a_espera_fechou(self):
+        mesa = self.criar_mesa(as_(19), as_(23), vagas=1)
+        self.entrar(mesa, 'ana')
+        self.assertEqual(self.ver(mesa, AnonymousUser(), agora=as_(18, 29)).acao, Acao.ESPERA)
+        depois = self.ver(mesa, AnonymousUser(), agora=as_(18, 30))
+        self.assertIsNone(depois.acao)
+        self.assertEqual(depois.aviso, services.ESPERA_FECHADA)
+
+    def test_com_vaga_depois_da_trava_ainda_entra(self):
+        mesa = self.criar_mesa(as_(19), as_(23), vagas=2)
+        self.assertEqual(self.ver(mesa, AnonymousUser(), agora=as_(18, 45)).acao, Acao.ENTRAR)
+
+    def test_confirmada_sai_ate_a_trava(self):
+        mesa = self.criar_mesa(as_(19), as_(23))
+        self.entrar(mesa, 'ana')
+        ana = self.pessoa('ana')
+        self.assertEqual(self.ver(mesa, ana, agora=as_(18, 29)), services.Participacao(papel='confirmado', acao=Acao.SAIR))
+        depois = self.ver(mesa, ana, agora=as_(18, 30))
+        self.assertEqual((depois.acao, depois.aviso), (None, services.SAIDA_FECHADA))
+
+    def test_na_espera_mostra_a_posicao_e_sai_a_qualquer_momento(self):
+        mesa = self.criar_mesa(as_(19), as_(23), vagas=1)
+        self.entrar(mesa, 'ana', 'beto', 'caio')
+        caio = self.ver(mesa, self.pessoa('caio'), agora=as_(18, 50))
+        self.assertEqual((caio.papel, caio.posicao, caio.acao), ('espera', 2, Acao.SAIR_DA_ESPERA))
+
+    def test_quem_organiza_cancela_ate_o_inicio(self):
+        mesa = self.criar_mesa(as_(19), as_(23))
+        self.assertEqual(self.ver(mesa, self.mestre, agora=as_(18, 59)), services.Participacao(papel='organizador', pode_cancelar=True))
+        self.assertFalse(self.ver(mesa, self.mestre, agora=as_(19)).pode_cancelar)
+
+    def test_depois_do_inicio_nao_ha_botao(self):
+        mesa = self.criar_mesa(as_(19), as_(23))
+        self.entrar(mesa, 'ana')
+        self.assertEqual(self.ver(mesa, self.pessoa('ana'), agora=as_(19)), services.Participacao(papel='confirmado'))
+        self.assertEqual(self.ver(mesa, AnonymousUser(), agora=as_(19)), services.Participacao())
+
+    def test_quem_saiu_volta_a_ver_o_entrar(self):
+        mesa = self.criar_mesa(as_(19), as_(23))
+        self.entrar(mesa, 'ana')
+        services.sair_da_mesa(mesa, self.pessoa('ana'), agora=ANTES)
+        self.assertEqual(self.ver(mesa, self.pessoa('ana')), services.Participacao(acao=Acao.ENTRAR))
