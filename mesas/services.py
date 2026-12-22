@@ -633,6 +633,7 @@ class Participacao:
     pode_cancelar: bool = False  # quem organiza, até o início
     checkin_em: datetime | None = None  # confirmada e com a presença confirmada
     checkin_aberto: bool = False        # a janela do check-in está aberta agora
+    pode_mostrar_qr: bool = False       # quem organiza e a equipe da loja, até o fim da mesa
 
 
 def participacao_na_mesa(mesa, usuario, estado, agora=None):
@@ -645,13 +646,18 @@ def participacao_na_mesa(mesa, usuario, estado, agora=None):
     - confirmada: "Sair" até a trava; depois, o aviso de que a saída fechou;
     - na espera: sair a qualquer momento antes do início;
     - quem organiza: cancelar até o início;
-    - depois do check-in, a pessoa já está na loja: o "Sair" some.
+    - depois do check-in, a pessoa já está na loja: o "Sair" some;
+    - quem organiza e a equipe da loja veem o botão do QR até o fim da mesa.
     """
     agora = agora or timezone.now()
     participacao = _participacao(mesa, usuario, estado, agora)
-    if mesa.status == Mesa.Status.ABERTA and mesa.checkin_aberto(agora):
-        participacao = replace(participacao, checkin_aberto=True)
-    return participacao
+    if mesa.status != Mesa.Status.ABERTA or mesa.encerrada(agora):
+        return participacao
+    return replace(
+        participacao,
+        checkin_aberto=mesa.checkin_aberto(agora),
+        pode_mostrar_qr=mesa.pode_mostrar_qr(usuario),
+    )
 
 
 def _participacao(mesa, usuario, estado, agora):

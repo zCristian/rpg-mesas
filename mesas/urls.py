@@ -14,6 +14,8 @@ urlpatterns = [
     path('m/<int:pk>/cancelar/', views.cancelar, name='cancelar'),
     # O token (letras, números, - e _) vai no QR code da mesa.
     path('m/<int:pk>/checkin/<slug:token>/', views.checkin, name='checkin'),
+    path('m/<int:pk>/qr/', views.qr_da_mesa, name='qr_da_mesa'),
+    path('m/<int:pk>/qr/presenca/', views.presenca_da_mesa, name='presenca_da_mesa'),
     path('minhas-mesas/', views.minhas_mesas, name='minhas_mesas'),
     path('criar-mesa/', views.criar_mesa, name='criar_mesa'),
     path('criar-mesa/estimativa/', views.estimativa_da_mesa, name='estimativa_da_mesa'),

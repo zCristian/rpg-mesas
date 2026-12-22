@@ -7,6 +7,7 @@ prévia do link, o aviso de demonstração e os nomes públicos.
 
 from datetime import timedelta
 from decimal import Decimal
+from unittest import mock
 from urllib.parse import unquote
 
 from django.contrib.auth import get_user_model
@@ -328,8 +329,8 @@ class MinhasMesasPaginaTests(PaginasTestCase):
         self.assertNotContains(resposta, 'Passadas')
 
 
-class CheckinPelaPaginaTests(PaginasTestCase):
-    """Ler o QR abre /m/<id>/checkin/<token>/ (as regras estão em test_checkin.py)."""
+class MesaComCheckinAberto(PaginasTestCase):
+    """Uma mesa que começa daqui a 1h (o check-in já abriu), com a Ana confirmada."""
 
     def setUp(self):
         agora = timezone.now()
@@ -341,6 +342,10 @@ class CheckinPelaPaginaTests(PaginasTestCase):
         )
         Inscricao.objects.create(mesa=self.agora, usuario=self.ana, status=Inscricao.Status.CONFIRMADO)
         self.url = reverse('mesas:checkin', kwargs={'pk': self.agora.pk, 'token': self.agora.checkin_token})
+
+
+class CheckinPelaPaginaTests(MesaComCheckinAberto):
+    """Ler o QR abre /m/<id>/checkin/<token>/ (as regras estão em test_checkin.py)."""
 
     def test_sem_login_entra_no_site_e_volta_para_o_checkin(self):
         resposta = self.client.get(self.url)
@@ -383,3 +388,54 @@ class CheckinPelaPaginaTests(PaginasTestCase):
         self.assertContains(self.client.get(reverse('mesas:minhas_mesas')), 'Sem check-in')
         Inscricao.objects.filter(mesa=self.agora, usuario=self.ana).update(checkin_em=ontem)
         self.assertContains(self.client.get(reverse('mesas:minhas_mesas')), 'Você jogou')
+
+
+class QrDoCheckinPaginaTests(MesaComCheckinAberto):
+    """A tela /m/<id>/qr/ e o pedaço de quem já chegou (o HTMX pede a cada 5 s)."""
+
+    def url_qr(self, nome='qr_da_mesa'):
+        return reverse(f'mesas:{nome}', kwargs={'pk': self.agora.pk})
+
+    def test_quem_organiza_ve_o_qr_com_o_endereco_do_checkin(self):
+        from mesas import qr
+        self.client.force_login(self.mestre)
+        with mock.patch('mesas.views.qr.svg', wraps=qr.svg) as gerar:
+            resposta = self.client.get(self.url_qr())
+        # O QR leva ao check-in desta mesa, com o endereço completo (o celular abre direto).
+        gerar.assert_called_once_with(f'http://testserver{self.url}')
+        self.assertContains(resposta, '<svg class="qr-imagem"')
+        self.assertContains(resposta, 'Check-in aberto até as')
+        self.assertContains(resposta, 'Imprimir')
+
+    def test_a_pagina_da_mesa_tem_o_botao_so_para_quem_organiza(self):
+        self.client.force_login(self.mestre)
+        self.assertContains(self.client.get(self.agora.get_absolute_url()), 'Mostrar QR do check-in')
+        self.client.force_login(self.ana)
+        self.assertNotContains(self.client.get(self.agora.get_absolute_url()), 'Mostrar QR do check-in')
+
+    def test_jogador_nao_ve_o_qr(self):
+        self.client.force_login(self.ana)
+        resposta = self.client.get(self.url_qr())
+        self.assertEqual(resposta.status_code, 403)
+        self.assertContains(resposta, 'Só quem organiza a mesa e a equipe da loja', status_code=403)
+        self.assertNotIn(self.agora.checkin_token, resposta.content.decode())
+
+    def test_sem_login_vai_entrar(self):
+        self.assertRedirects(self.client.get(self.url_qr()), f"{reverse('account_login')}?next={self.url_qr()}",
+                             fetch_redirect_response=False)
+
+    def test_quem_ja_chegou_atualiza_ate_o_fim_da_mesa(self):
+        self.client.force_login(self.mestre)
+        resposta = self.client.get(self.url_qr('presenca_da_mesa'), headers=HTMX)
+        self.assertContains(resposta, '0 de 1')
+        self.assertContains(resposta, 'hx-trigger="every 5s [!document.hidden]"')
+        Inscricao.objects.filter(mesa=self.agora, usuario=self.ana).update(checkin_em=timezone.now())
+        self.assertContains(self.client.get(self.url_qr('presenca_da_mesa'), headers=HTMX), '1 de 1')
+        # Mesa acabou: o pedaço volta sem o hx-trigger, e o HTMX para de perguntar.
+        ontem = timezone.now() - timedelta(days=1)
+        Mesa.objects.filter(pk=self.agora.pk).update(inicio=ontem, fim=ontem + timedelta(hours=3))
+        self.assertNotContains(self.client.get(self.url_qr('presenca_da_mesa'), headers=HTMX), 'hx-trigger')
+
+    def test_sem_acesso_o_htmx_para_de_perguntar(self):
+        self.client.force_login(self.ana)
+        self.assertEqual(self.client.get(self.url_qr('presenca_da_mesa'), headers=HTMX).status_code, 286)

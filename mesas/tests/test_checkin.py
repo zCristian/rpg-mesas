@@ -9,7 +9,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
 
 from mesas import services
-from mesas.models import Inscricao, Mesa
+from mesas.models import Inscricao, Loja, LojaMembro, Mesa
 from mesas.services import Acao, MinhaMesa, OperacaoRecusada
 
 from .base import ANTES, LojaTestCase, as_
@@ -127,3 +127,31 @@ class CheckinNaPaginaTests(CheckinTestCase):
         self.assertEqual(passadas[0].checkin_em, as_(18, 52))
         _, passadas_do_beto = services.mesas_da_pessoa(self.beto, agora=as_(23, 30))
         self.assertIsNone(passadas_do_beto[0].checkin_em)  # a página diz "Sem check-in"
+
+
+class QuemVeOQrTests(CheckinTestCase):
+    """Quem organiza e a equipe da loja veem o QR; os jogadores, não (decisão de 2026-12-22)."""
+
+    def test_quem_organiza_e_a_equipe_veem_e_os_jogadores_nao(self):
+        equipe, dono = self.pessoa('equipe'), self.pessoa('dono')
+        LojaMembro.objects.create(loja=self.loja, usuario=equipe, papel=LojaMembro.Papel.EQUIPE)
+        LojaMembro.objects.create(loja=self.loja, usuario=dono, papel=LojaMembro.Papel.DONO)
+        admin = get_user_model().objects.create(username='admin', is_superuser=True)
+        for pessoa in (self.mestre, equipe, dono, admin):
+            self.assertTrue(self.mesa.pode_mostrar_qr(pessoa), pessoa)
+        for pessoa in (self.ana, self.pessoa('zeca'), AnonymousUser()):
+            self.assertFalse(self.mesa.pode_mostrar_qr(pessoa), pessoa)
+
+    def test_equipe_de_outra_loja_nao_ve(self):
+        outra = Loja.objects.create(nome='Outra', slug='outra', endereco='Rua', cidade='Joinville', lugares=10,
+                                    modelo_cobranca=Loja.ModeloCobranca.CONSUMO)
+        de_fora = self.pessoa('de.fora')
+        LojaMembro.objects.create(loja=outra, usuario=de_fora)
+        self.assertFalse(self.mesa.pode_mostrar_qr(de_fora))
+
+    def test_o_botao_aparece_ate_o_fim_da_mesa(self):
+        ver = CheckinNaPaginaTests.ver
+        self.assertTrue(ver(self, self.mestre, ANTES).pode_mostrar_qr)  # dá para imprimir antes
+        self.assertTrue(ver(self, self.mestre, as_(22, 59)).pode_mostrar_qr)
+        self.assertFalse(ver(self, self.mestre, as_(23)).pode_mostrar_qr)
+        self.assertFalse(ver(self, self.ana, as_(19)).pode_mostrar_qr)

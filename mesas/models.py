@@ -126,6 +126,15 @@ class Loja(models.Model):
         # Convenção do Django: o admin usa este método no botão "Ver no site".
         return reverse('mesas:loja', kwargs={'slug': self.slug})
 
+    def e_da_equipe(self, usuario):
+        """A pessoa é da equipe da loja (LojaMembro) ou administra o site?
+
+        A equipe vê o painel da loja e o QR do check-in de todas as mesas dela.
+        """
+        if not usuario.is_authenticated:
+            return False
+        return usuario.is_superuser or self.membros.filter(usuario=usuario).exists()
+
 
 class LojaMembro(models.Model):
     """Pessoa da equipe da loja. Dá acesso ao painel (M4).
@@ -242,6 +251,15 @@ class Mesa(models.Model):
 
     def get_absolute_url(self):
         return reverse('mesas:mesa', kwargs={'pk': self.pk})
+
+    def pode_mostrar_qr(self, usuario):
+        """Quem organiza e a equipe da loja veem o QR do check-in; os jogadores, não.
+
+        Se os jogadores vissem, poderiam fazer check-in sem ir à loja.
+        """
+        if not usuario.is_authenticated:
+            return False
+        return self.organizador_id == usuario.pk or self.loja.e_da_equipe(usuario)
 
     def clean(self):
         # Regra que só olha esta mesa e a sua loja: sozinha, ela precisa caber.

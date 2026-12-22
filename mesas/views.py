@@ -20,7 +20,7 @@ from django.utils.cache import patch_vary_headers
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from . import compartilhar, services
+from . import compartilhar, qr, services
 from .forms import MesaForm
 from .models import Inscricao, Jogo, Loja, Mesa
 
@@ -127,6 +127,36 @@ def checkin(request, pk, token):
     else:
         contexto = {'checkin_em': inscricao.checkin_em, 'novo': novo}
     return render(request, 'mesas/checkin.html', {'mesa': mesa, **contexto})
+
+
+@never_cache
+@login_required
+def qr_da_mesa(request, pk):
+    """O QR do check-in, para mostrar no celular ou imprimir, com a lista de quem já chegou.
+
+    Só quem organiza e a equipe da loja: se os jogadores vissem o QR, poderiam
+    fazer check-in de casa.
+    """
+    mesa = get_object_or_404(Mesa.objects.select_related('loja', 'jogo', 'organizador'), pk=pk)
+    if not mesa.pode_mostrar_qr(request.user):
+        return _sem_acesso(request, 'Só quem organiza a mesa e a equipe da loja veem o QR code do check-in.',
+                           mesa.get_absolute_url())
+    endereco = request.build_absolute_uri(
+        reverse('mesas:checkin', kwargs={'pk': mesa.pk, 'token': mesa.checkin_token})
+    )
+    return render(request, 'mesas/qr.html', {'mesa': mesa, 'qr': qr.svg(endereco), **_presenca(mesa)})
+
+
+@never_cache
+def presenca_da_mesa(request, pk):
+    """Quem já chegou (HTMX): a tela do QR pede a cada 5 s, até a mesa acabar."""
+    mesa = get_object_or_404(Mesa.objects.select_related('loja'), pk=pk)
+    if not mesa.pode_mostrar_qr(request.user):
+        # Sessão vencida ou sem acesso: 286 é o código que manda o HTMX parar de perguntar.
+        return HttpResponse(status=286)
+    resposta = render(request, 'mesas/_presenca.html', {'mesa': mesa, **_presenca(mesa)})
+    patch_vary_headers(resposta, ['HX-Request'])
+    return resposta
 
 
 @login_required
@@ -242,6 +272,24 @@ def _contexto_da_mesa(request, pk):
             'url': url,
         },
     }
+
+
+def _presenca(mesa, agora=None):
+    """Quem tem lugar na mesa e quem já fez check-in, para a tela do QR."""
+    agora = agora or timezone.now()
+    inscricoes = list(
+        mesa.inscricoes.filter(status=Inscricao.Status.CONFIRMADO).select_related('usuario').order_by('entrou_em')
+    )
+    return {
+        'inscricoes': inscricoes,
+        'chegaram': sum(1 for inscricao in inscricoes if inscricao.checkin_em),
+        'checkin_aberto': mesa.status == Mesa.Status.ABERTA and mesa.checkin_aberto(agora),
+        'encerrada': mesa.encerrada(agora),
+    }
+
+
+def _sem_acesso(request, motivo, voltar):
+    return render(request, 'mesas/sem_acesso.html', {'motivo': motivo, 'voltar': voltar}, status=403)
 
 
 def _url_de_entrar(mesa):

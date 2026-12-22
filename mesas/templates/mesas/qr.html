@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load formatos %}
+{% comment %}
+  QR do check-in (views.qr_da_mesa): quem organiza mostra no celular, ou a loja
+  imprime (o CSS de impressão deixa só o cartão do QR). Embaixo, quem já chegou.
+{% endcomment %}
+{% block title %}QR do check-in · {{ mesa.titulo }} · RPG Mesas{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+  <a class="voltar nao-imprimir" href="{{ mesa.get_absolute_url }}">← Voltar para a mesa</a>
+
+  {% if mesa.status == "cancelada" %}
+    <div class="alert alert-warning" role="status">Esta mesa foi cancelada: o check-in não vale mais.</div>
+  {% else %}
+    <section class="qr-cartao" aria-labelledby="qr-titulo">
+      <p class="qr-loja">{{ mesa.loja.nome }}</p>
+      <h1 id="qr-titulo" class="qr-titulo">{{ mesa.titulo }}</h1>
+      <p class="qr-quando">{{ mesa.inicio|dia_e_data }} · {{ mesa.inicio|hora }}–{{ mesa.fim|hora }}</p>
+      {{ qr }}
+      <p class="qr-instrucao">Check-in: aponte a câmera do celular para o código.</p>
+      <p class="nota">Para quem tem lugar na mesa, das {{ mesa.checkin_abre_em|hora }} às {{ mesa.fim|hora }}.</p>
+    </section>
+
+    <div class="acoes nao-imprimir">
+      {% if encerrada %}
+        <p class="nota">O check-in fechou às {{ mesa.fim|hora }}, no fim da mesa.</p>
+      {% elif checkin_aberto %}
+        <p class="lugar lugar-dentro" role="status">Check-in aberto até as {{ mesa.fim|hora }}.</p>
+      {% else %}
+        <p class="nota">O check-in abre às {{ mesa.checkin_abre_em|hora }} do dia da mesa. Dá para imprimir antes.</p>
+      {% endif %}
+      <button type="button" class="btn btn-outline-primary" onclick="window.print()">Imprimir</button>
+    </div>
+  {% endif %}
+
+  <div class="nao-imprimir">{% include "mesas/_presenca.html" %}</div>
+{% endblock %}

@@ -32,6 +32,11 @@
 
   {% if participacao.aviso %}<p class="nota">{{ participacao.aviso }}</p>{% endif %}
 
+  {% if participacao.pode_mostrar_qr %}
+    {# Quem organiza e a equipe da loja. Com o check-in aberto, é o botão principal. #}
+    <a class="btn {% if participacao.checkin_aberto %}btn-primary btn-lg{% else %}btn-outline-primary{% endif %}" href="{% url 'mesas:qr_da_mesa' mesa.pk %}">Mostrar QR do check-in</a>
+  {% endif %}
+
   {% with acao=participacao.acao %}
     {% if acao == "entrar" or acao == "espera" %}
       {% if user.is_authenticated %}

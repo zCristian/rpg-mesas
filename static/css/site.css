@@ -690,6 +690,94 @@ h1, h2, h3 {
   opacity: 0.85;
 }
 
+/* --- QR do check-in: na tela do celular e impresso --- */
+
+.qr-cartao {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  margin: 1rem 0;
+  padding: 1.25rem;
+  border: 1px solid var(--rm-borda);
+  border-radius: 0.75rem;
+  background: #fff;
+  text-align: center;
+}
+
+.qr-loja,
+.qr-quando {
+  margin: 0;
+  color: var(--bs-secondary-color);
+}
+
+.qr-titulo {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+/* O SVG vem com largura em mm; o CSS manda mais, e o viewBox mantém a proporção. */
+.qr-imagem {
+  display: block;
+  width: min(100%, 20rem);
+  height: auto;
+  margin: 0.5rem 0;
+}
+
+.qr-instrucao {
+  margin: 0;
+  font-weight: 600;
+}
+
+.presenca-conta {
+  margin-left: 0.35rem;
+  color: var(--bs-secondary-color);
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+
+.jogadores .jogador-chegou {
+  border-color: var(--rm-verde);
+  background: var(--rm-verde-fundo);
+  color: var(--rm-verde-escuro);
+  font-weight: 600;
+}
+
+.jogadores .jogador-chegou .nota {
+  margin-left: 0.2rem;
+  color: inherit;
+  font-weight: 400;
+}
+
+/* Impresso, sobra só o cartão do QR, grande, numa folha branca. */
+@media print {
+  .barra,
+  .rodape,
+  .mensagens,
+  .nao-imprimir {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  .qr-cartao {
+    margin: 0 auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .qr-titulo {
+    font-size: 20pt;
+  }
+
+  .qr-imagem {
+    width: min(12cm, 100%);
+  }
+}
+
 /* Páginas de texto corrido (política de privacidade) */
 .texto {
   max-width: 38rem;
