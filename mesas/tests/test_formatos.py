@@ -1,4 +1,4 @@
-"""Testes da formatação (formatos.py) e do texto do WhatsApp (compartilhar.py).
+"""Testes da formatação (formatos.py) e dos textos de compartilhar (compartilhar.py).
 
 Sem banco: objetos montados em memória, como em test_custo.py.
 """
@@ -121,3 +121,20 @@ class CompartilharTests(SimpleTestCase):
         self.assertTrue(link.startswith('https://wa.me/?text='))
         self.assertNotIn(' ', link)
         self.assertEqual(unquote(link.removeprefix('https://wa.me/?text=')), texto)
+
+    def test_previa_da_mesa(self):
+        self.assertEqual(
+            compartilhar.previa_da_mesa(mesa_da_historia(), EstadoDaMesa(Situacao.VAGAS, 2, 0)),
+            f'Qui 24/12 · 19h–23h · Dalaran Games · 2 vagas · ~{R}16 por pessoa',
+        )
+        self.assertEqual(
+            compartilhar.previa_da_mesa(mesa_da_historia(), EstadoDaMesa(Situacao.CANCELADA, 0, 0)),
+            'Qui 24/12 · 19h–23h · Dalaran Games · Cancelada',
+        )
+
+    def test_previa_da_loja(self):
+        loja = mesa_da_historia().loja
+        self.assertTrue(compartilhar.previa_da_loja(loja, 7).startswith('7 mesas de RPG e tabuleiro'))
+        self.assertTrue(compartilhar.previa_da_loja(loja, 1).startswith('1 mesa de RPG'))
+        self.assertEqual(compartilhar.previa_da_loja(loja, 0),
+                         'Agenda de mesas de RPG e jogos de tabuleiro em Joinville.')

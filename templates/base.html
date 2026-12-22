@@ -1,10 +1,28 @@
-{% load static %}<!DOCTYPE html>
+{% load static formatos %}<!DOCTYPE html>
 <html lang="pt-br">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}RPG Mesas{% endblock %}</title>
-  <meta name="description" content="{% block descricao %}Agenda de mesas de RPG e jogos de tabuleiro nas lojas: veja as vagas, o custo por pessoa e entre na mesa.{% endblock %}">
+
+  {# Prévia do link (Open Graph): o que o WhatsApp, o Instagram etc. mostram ao colar o endereço. #}
+  {# Cada página manda `previa` (titulo, descricao, url); sem ela, vale o texto geral do site. #}
+  {% with descricao=previa.descricao|default:"Agenda de mesas de RPG e jogos de tabuleiro nas lojas: veja as vagas, o custo por pessoa e entre na mesa." %}
+    <meta name="description" content="{{ descricao }}">
+    <meta property="og:description" content="{{ descricao }}">
+  {% endwith %}
+  <meta property="og:title" content="{{ previa.titulo|default:'RPG Mesas' }}">
+  {% if previa.url %}<meta property="og:url" content="{{ previa.url }}">{% endif %}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="RPG Mesas">
+  <meta property="og:locale" content="pt_BR">
+  {# A imagem precisa do endereço completo (https://...). Arte provisória: a logo é do M5. #}
+  <meta property="og:image" content="{% static_absoluto 'img/previa.png' %}">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="RPG Mesas: mesas de RPG e tabuleiro nas lojas">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="{% static 'img/icone.svg' %}" type="image/svg+xml">
   {# Cor da barra do navegador no celular (a mesma do topo do site). #}
   <meta name="theme-color" content="#1f2a30">

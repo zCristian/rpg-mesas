@@ -46,7 +46,15 @@ def loja(request, slug):
         resposta = render(request, 'mesas/_agenda.html', contexto)
     else:
         url = request.build_absolute_uri(url_da_loja)
-        contexto['link_whatsapp'] = compartilhar.link_whatsapp(compartilhar.texto_da_loja(loja, url))
+        n_mesas = sum(1 for dia in agenda for item in dia.itens if item.mesa)
+        contexto |= {
+            'link_whatsapp': compartilhar.link_whatsapp(compartilhar.texto_da_loja(loja, url)),
+            'previa': {
+                'titulo': f'{loja.nome} · agenda de mesas',
+                'descricao': compartilhar.previa_da_loja(loja, n_mesas),
+                'url': url,
+            },
+        }
         resposta = render(request, 'mesas/loja.html', contexto)
 
     # A mesma URL responde a página inteira ou só a agenda, conforme o
@@ -72,6 +80,11 @@ def mesa(request, pk):
         'estado': estado,
         'jogadores': jogadores,
         'link_whatsapp': compartilhar.link_whatsapp(compartilhar.texto_da_mesa(mesa, estado, url)),
+        'previa': {
+            'titulo': mesa.titulo,
+            'descricao': compartilhar.previa_da_mesa(mesa, estado),
+            'url': url,
+        },
     })
 
 

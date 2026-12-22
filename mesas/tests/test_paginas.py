@@ -126,6 +126,14 @@ class PaginaDaLojaTests(PaginasTestCase):
         self.assertNotContains(resposta, 'loja e mesas fictícias')
         self.assertNotContains(resposta, 'noindex')
 
+    def test_previa_do_link(self):
+        resposta = self.client.get(self.url_loja())
+        self.assertContains(resposta, '<meta property="og:title" content="Dalaran Games · agenda de mesas">', html=True)
+        self.assertContains(resposta, 'content="2 mesas de RPG e tabuleiro nos próximos dias em Joinville.')
+        self.assertContains(resposta, '<meta property="og:url" content="http://testserver/l/dalaran/">', html=True)
+        self.assertContains(resposta, 'content="http://testserver/static/img/previa.png"')
+
+
 class PaginaDaMesaTests(PaginasTestCase):
     def get(self, mesa=None):
         return self.client.get((mesa or self.mesa).get_absolute_url())
@@ -149,6 +157,13 @@ class PaginaDaMesaTests(PaginasTestCase):
         texto = unquote(link.removeprefix('https://wa.me/?text='))
         self.assertTrue(texto.startswith('Bora jogar? *Tormenta20: one-shot para iniciantes*\n'))
         self.assertTrue(texto.endswith(f'http://testserver/m/{self.mesa.pk}/'))
+
+    def test_previa_do_link_com_dia_vagas_e_custo(self):
+        resposta = self.get()
+        descricao = resposta.context['previa']['descricao']
+        self.assertTrue(descricao.endswith('Dalaran Games · 2 vagas · ~R$\u00a016 por pessoa'))
+        self.assertContains(resposta, f'<meta property="og:description" content="{descricao}">', html=True)
+        self.assertContains(resposta, '<meta property="og:title" content="Tormenta20: one-shot para iniciantes">', html=True)
 
     def test_mesa_cancelada_abre_com_aviso_e_sem_compartilhar(self):
         Mesa.objects.filter(pk=self.mesa.pk).update(status=Mesa.Status.CANCELADA)

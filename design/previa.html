@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<!--
+  Fonte da imagem da prévia do link (static/img/previa.png, 1200×630).
+  Provisória: no M5 entra a logo e a identidade visual. Para gerar de novo:
+
+    google-chrome --headless=new --hide-scrollbars --force-device-scale-factor=1 \
+      --window-size=1200,630 --screenshot=static/img/previa.png design/previa.html
+
+  O conteúdo fica no centro: em prévias pequenas, o WhatsApp corta a imagem
+  num quadrado central.
+-->
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px;
+    background: radial-gradient(ellipse at 50% 38%, #26353c 0%, #1f2a30 62%);
+    color: #fff; font-family: "Noto Sans", "DejaVu Sans", system-ui, sans-serif;
+  }
+  .marca { font-size: 112px; font-weight: 800; letter-spacing: -3px; line-height: 1; }
+  .frase { font-size: 38px; color: #cfdcd5; }
+  .itens { font-size: 26px; color: #e2b866; letter-spacing: 0.5px; }
+</style>
+</head>
+<body>
+  <!-- Uma mesa vista de cima com 5 lugares: 3 ocupados e 2 livres ("2 vagas"). -->
+  <svg width="300" height="150" viewBox="0 0 300 150" aria-hidden="true">
+    <rect x="60" y="35" width="180" height="80" rx="18" fill="#2d6a4f"/>
+    <rect x="72" y="47" width="156" height="56" rx="10" fill="none" stroke="#3f8a67" stroke-width="2"/>
+    <circle cx="110" cy="17" r="13" fill="#f5f2ec"/>
+    <circle cx="190" cy="17" r="13" fill="#f5f2ec"/>
+    <circle cx="30" cy="75" r="13" fill="#f5f2ec"/>
+    <circle cx="110" cy="133" r="13" fill="none" stroke="#e2b866" stroke-width="4" stroke-dasharray="6 5"/>
+    <circle cx="190" cy="133" r="13" fill="none" stroke="#e2b866" stroke-width="4" stroke-dasharray="6 5"/>
+  </svg>
+  <div class="marca">RPG Mesas</div>
+  <div class="frase">Mesas de RPG e tabuleiro nas lojas</div>
+  <div class="itens">agenda · vagas · custo por pessoa</div>
+</body>
+</html>
