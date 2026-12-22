@@ -7,7 +7,7 @@ dados" do vault):
 - capacidade: evento ou redução de lugares só se couber (este arquivo);
 - vagas disponíveis e agenda da loja, que as páginas públicas mostram (este arquivo);
 - criar e cancelar mesa, entrar e sair, lista de espera (este arquivo, M3);
-- check-in (M4).
+- check-in, a confirmação de presença pelo QR da mesa (este arquivo, M4).
 
 Por que um módulo separado, e não métodos nos modelos ou nas views:
 - as views ficam finas: recebem a requisição, chamam um serviço e
@@ -20,7 +20,8 @@ quando alteram mais de um registro e levantam uma exceção quando a regra é
 violada. As que dependem do relógio recebem `agora=None`.
 """
 
-from dataclasses import dataclass
+import secrets
+from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 from enum import StrEnum
 
@@ -29,7 +30,8 @@ from django.db import transaction
 from django.db.models import Count, Q
 from django.utils import timezone
 
-from .models import TRAVA_SAIDA, EventoLoja, Inscricao, Loja, Mesa
+from . import formatos
+from .models import JANELA_CHECKIN, TRAVA_SAIDA, EventoLoja, Inscricao, Loja, Mesa
 
 DIAS_DA_AGENDA = 7  # a agenda mostra hoje e os 7 dias seguintes
 ANTECEDENCIA_MAXIMA = timedelta(days=30)  # mesa pode ser marcada até 30 dias à frente
@@ -39,6 +41,8 @@ ATIVAS = (Inscricao.Status.CONFIRMADO, Inscricao.Status.ESPERA)
 # Recusas que a página da mesa também mostra, no lugar do botão.
 ESPERA_FECHADA = 'A mesa está sem lugar, e a lista de espera fechou 30 min antes do início.'
 SAIDA_FECHADA = 'A saída fechou 30 min antes do início. Se não puder vir, avise quem organiza.'
+SAIDA_DEPOIS_DO_CHECKIN = 'Você já fez check-in: a presença está registrada. Se precisar ir embora, avise quem organiza.'
+CHECKIN_SO_COM_LUGAR = 'Você está na lista de espera: só quem tem lugar na mesa faz check-in.'
 
 
 class CapacidadeExcedida(ValidationError):
@@ -475,8 +479,9 @@ def sair_da_mesa(mesa, usuario, agora=None):
     """A pessoa sai da mesa ou da lista de espera.
 
     Da espera, a qualquer momento. Confirmada, só até a trava: às 18h29 de uma
-    mesa das 19h dá para sair; às 18h30, não. Quem sai libera o lugar, e a
-    lista de espera sobe.
+    mesa das 19h dá para sair; às 18h30, não. Depois do check-in, também não:
+    a pessoa já está na loja (check-in às 17h45 → às 18h já não sai). Quem sai
+    libera o lugar, e a lista de espera sobe.
     """
     agora = agora or timezone.now()
     _travar_loja(mesa.loja)
@@ -488,6 +493,8 @@ def sair_da_mesa(mesa, usuario, agora=None):
         raise OperacaoRecusada('Você não está nesta mesa.', code='nao_inscrito')
     mesa = inscricao.mesa
     confirmado = inscricao.status == Inscricao.Status.CONFIRMADO
+    if confirmado and inscricao.checkin_em:
+        raise OperacaoRecusada(SAIDA_DEPOIS_DO_CHECKIN, code='checkin_feito')
     if confirmado and mesa.travada(agora):
         raise OperacaoRecusada(SAIDA_FECHADA, code='travada')
     inscricao.status = Inscricao.Status.CANCELADO
@@ -552,6 +559,60 @@ def posicao_na_espera(inscricao):
     ).count() + 1
 
 
+# --- Check-in (M4) ---
+#
+# O check-in é a confirmação de presença: o QR code da mesa, lido na loja,
+# prova que a pessoa veio. Não é um status da inscrição, é o `checkin_em`.
+
+@transaction.atomic
+def fazer_checkin(mesa, usuario, token, agora=None):
+    """Confirma a presença de quem tem lugar na mesa. Devolve (inscrição, se é novo).
+
+    - O token precisa ser o do QR desta mesa: o de outra mesa não serve.
+    - Só inscrição confirmada. Quem está na lista de espera não faz (a espera
+      congelou 30 min antes), e quem organiza também não: é quem mostra o QR.
+    - Do check-in aberto (1h30 antes do início) até o fim. Mesa das 19h às
+      23h: às 17h29 ainda não abriu; das 17h30 às 22h59, confirma; às 23h, fechou.
+    - Ler o QR de novo não muda nada: devolve o check-in que já existe, mesmo
+      depois do fim (a pessoa vê que está registrado).
+    """
+    agora = agora or timezone.now()
+    mesa = Mesa.objects.get(pk=mesa.pk)  # o status de agora, e não o de quando a página abriu
+    if not secrets.compare_digest(token, mesa.checkin_token):
+        raise OperacaoRecusada('Este QR code não é desta mesa.', code='token_invalido')
+    if mesa.status == Mesa.Status.CANCELADA:
+        raise OperacaoRecusada('Esta mesa foi cancelada.', code='cancelada')
+    if mesa.organizador_id == usuario.pk:
+        raise OperacaoRecusada('Você organiza esta mesa: o check-in é dos jogadores.', code='organizador')
+
+    inscricao = (
+        Inscricao.objects.select_for_update()
+        .filter(mesa=mesa, usuario=usuario, status__in=ATIVAS).first()
+    )
+    if inscricao is None:
+        raise OperacaoRecusada('Você não está nesta mesa.', code='nao_inscrito')
+    if inscricao.status == Inscricao.Status.ESPERA:
+        raise OperacaoRecusada(CHECKIN_SO_COM_LUGAR, code='espera')
+    if inscricao.checkin_em:
+        return inscricao, False
+    if agora < mesa.checkin_abre_em:
+        raise OperacaoRecusada(_quando_abre_o_checkin(mesa, agora), code='cedo')
+    if agora >= mesa.fim:
+        raise OperacaoRecusada('Esta mesa já acabou: o check-in fecha no fim da mesa.', code='encerrada')
+
+    inscricao.checkin_em = agora
+    inscricao.save(update_fields=['checkin_em'])
+    return inscricao, True
+
+
+def _quando_abre_o_checkin(mesa, agora):
+    """"O check-in abre às 17h30, 1h30 antes do início." (com o dia, se não for hoje)."""
+    abre = mesa.checkin_abre_em
+    if timezone.localdate(abre) == timezone.localdate(agora):
+        return f'O check-in abre às {formatos.hora(abre)}, 1h30 antes do início.'
+    return f'O check-in abre no dia {timezone.localtime(abre):%d/%m}, às {formatos.hora(abre)}, 1h30 antes do início.'
+
+
 class Acao(StrEnum):
     """O botão que a pessoa vê na página da mesa."""
 
@@ -570,6 +631,8 @@ class Participacao:
     acao: Acao | None = None     # o botão; None = nenhum
     aviso: str = ''              # por que não há botão, quando falta um
     pode_cancelar: bool = False  # quem organiza, até o início
+    checkin_em: datetime | None = None  # confirmada e com a presença confirmada
+    checkin_aberto: bool = False        # a janela do check-in está aberta agora
 
 
 def participacao_na_mesa(mesa, usuario, estado, agora=None):
@@ -581,9 +644,17 @@ def participacao_na_mesa(mesa, usuario, estado, agora=None):
       (30 min antes) e, depois dela, o aviso de que a espera fechou;
     - confirmada: "Sair" até a trava; depois, o aviso de que a saída fechou;
     - na espera: sair a qualquer momento antes do início;
-    - quem organiza: cancelar até o início.
+    - quem organiza: cancelar até o início;
+    - depois do check-in, a pessoa já está na loja: o "Sair" some.
     """
     agora = agora or timezone.now()
+    participacao = _participacao(mesa, usuario, estado, agora)
+    if mesa.status == Mesa.Status.ABERTA and mesa.checkin_aberto(agora):
+        participacao = replace(participacao, checkin_aberto=True)
+    return participacao
+
+
+def _participacao(mesa, usuario, estado, agora):
     antes_do_inicio = estado.aceita_inscricao  # aberta e ainda não começou
     travada = mesa.travada(agora)
 
@@ -595,11 +666,12 @@ def participacao_na_mesa(mesa, usuario, estado, agora=None):
         inscricao = mesa.inscricoes.filter(usuario=usuario, status__in=ATIVAS).first()
 
     if inscricao and inscricao.status == Inscricao.Status.CONFIRMADO:
-        if not antes_do_inicio:
-            return Participacao(papel='confirmado')
+        confirmada = {'papel': 'confirmado', 'checkin_em': inscricao.checkin_em}
+        if inscricao.checkin_em or not antes_do_inicio:
+            return Participacao(**confirmada)
         if travada:
-            return Participacao(papel='confirmado', aviso=SAIDA_FECHADA)
-        return Participacao(papel='confirmado', acao=Acao.SAIR)
+            return Participacao(**confirmada, aviso=SAIDA_FECHADA)
+        return Participacao(**confirmada, acao=Acao.SAIR)
 
     if inscricao:  # na lista de espera
         return Participacao(
@@ -623,6 +695,7 @@ class MinhaMesa:
     mesa: Mesa
     papel: str                  # 'organizador', 'confirmado' ou 'espera'
     posicao: int | None = None  # na lista de espera
+    checkin_em: datetime | None = None  # confirmada: quando fez check-in (None = sem check-in)
 
 
 def mesas_da_pessoa(usuario, agora=None, passadas_max=20):
@@ -631,8 +704,9 @@ def mesas_da_pessoa(usuario, agora=None, passadas_max=20):
     - Próximas: as que ainda não acabaram, em que ela organiza, joga ou
       espera, da mais cedo para a mais tarde. Canceladas entram, com o aviso:
       sem notificação (decisão de 2026-12-22), é aqui que a pessoa fica sabendo.
-    - Passadas: as que acabaram e ela organizou ou jogou (quem só esperou não
-      jogou), da mais recente para a mais antiga, até `passadas_max`.
+    - Passadas: as que acabaram e ela organizou ou tinha lugar (quem só esperou
+      não jogou), da mais recente para a mais antiga, até `passadas_max`. A
+      página diz "Você jogou" só com check-in; sem ele, "Sem check-in".
     """
     agora = agora or timezone.now()
     relacionadas = ('loja', 'jogo', 'organizador')
@@ -647,14 +721,14 @@ def mesas_da_pessoa(usuario, agora=None, passadas_max=20):
         espera = inscricao.status == Inscricao.Status.ESPERA
         proximas.append(MinhaMesa(
             inscricao.mesa, 'espera' if espera else 'confirmado',
-            posicao_na_espera(inscricao) if espera else None,
+            posicao_na_espera(inscricao) if espera else None, inscricao.checkin_em,
         ))
     proximas.sort(key=lambda item: item.mesa.inicio)
 
     abertas_que_acabaram = {'fim__lte': agora, 'status': Mesa.Status.ABERTA}
     passadas = [MinhaMesa(mesa, 'organizador') for mesa in organizadas.filter(**abertas_que_acabaram)]
     passadas += [
-        MinhaMesa(inscricao.mesa, 'confirmado')
+        MinhaMesa(inscricao.mesa, 'confirmado', checkin_em=inscricao.checkin_em)
         for inscricao in inscricoes.filter(
             status=Inscricao.Status.CONFIRMADO,
             **{f'mesa__{campo}': valor for campo, valor in abertas_que_acabaram.items()},

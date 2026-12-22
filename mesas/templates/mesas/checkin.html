@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load formatos %}
+{% comment %}
+  O que a pessoa vê ao ler o QR code da mesa (views.checkin): a presença
+  confirmada, ou por que não deu (fora da janela, na lista de espera...).
+{% endcomment %}
+{% block title %}Check-in · {{ mesa.titulo }} · RPG Mesas{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+  <section class="checkin{% if erro %} checkin-recusado{% else %} checkin-feito{% endif %}" aria-labelledby="checkin-titulo">
+    {% if erro %}
+      <h1 id="checkin-titulo" class="checkin-titulo">{{ erro }}</h1>
+    {% else %}
+      <p class="checkin-marca" aria-hidden="true">✓</p>
+      {% if novo %}
+        <h1 id="checkin-titulo" class="checkin-titulo">Presença confirmada!</h1>
+        <p class="checkin-frase">Bom jogo.</p>
+      {% else %}
+        <h1 id="checkin-titulo" class="checkin-titulo">Você já fez check-in às {{ checkin_em|hora }}.</h1>
+      {% endif %}
+    {% endif %}
+
+    <p class="checkin-mesa">
+      <strong>{{ mesa.titulo }}</strong>
+      <span class="nota">{{ mesa.inicio|dia_e_data }} · {{ mesa.inicio|hora }}–{{ mesa.fim|hora }} · {{ mesa.loja.nome }}</span>
+    </p>
+    <a class="btn btn-outline-primary" href="{{ mesa.get_absolute_url }}">Ver a mesa</a>
+  </section>
+{% endblock %}

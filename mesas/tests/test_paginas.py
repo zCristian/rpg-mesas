@@ -221,7 +221,7 @@ class EntrarESairPelaPaginaTests(PaginasTestCase):
         self.assertEqual(self.inscricao().status, Inscricao.Status.CONFIRMADO)
         self.assertTemplateUsed(resposta, 'mesas/_mesa_corpo.html')
         self.assertTemplateNotUsed(resposta, 'base.html')
-        self.assertContains(resposta, 'Você está na mesa! No dia, faça check-in na loja.')
+        self.assertContains(resposta, 'Você está na mesa! No dia, faça check-in na loja a partir das 17h30.')
         self.assertContains(resposta, 'Caio S. (você)')
         self.assertContains(resposta, 'Última vaga')  # 4 vagas, agora 3 confirmados
         self.assertIn('HX-Request', resposta['Vary'])
@@ -326,3 +326,60 @@ class MinhasMesasPaginaTests(PaginasTestCase):
         self.assertContains(resposta, 'Você não está em nenhuma mesa marcada.')
         self.assertContains(resposta, f'href="{reverse("mesas:criar_mesa")}">crie uma</a>')
         self.assertNotContains(resposta, 'Passadas')
+
+
+class CheckinPelaPaginaTests(PaginasTestCase):
+    """Ler o QR abre /m/<id>/checkin/<token>/ (as regras estão em test_checkin.py)."""
+
+    def setUp(self):
+        agora = timezone.now()
+        self.ana = get_user_model().objects.get(username='j0')
+        # Começa daqui a 1h: o check-in (1h30 antes) já está aberto.
+        self.agora = Mesa.objects.create(
+            loja=self.loja, jogo=self.catan, organizador=self.mestre, vagas=3,
+            titulo='Catan agora', inicio=agora + timedelta(hours=1), fim=agora + timedelta(hours=4),
+        )
+        Inscricao.objects.create(mesa=self.agora, usuario=self.ana, status=Inscricao.Status.CONFIRMADO)
+        self.url = reverse('mesas:checkin', kwargs={'pk': self.agora.pk, 'token': self.agora.checkin_token})
+
+    def test_sem_login_entra_no_site_e_volta_para_o_checkin(self):
+        resposta = self.client.get(self.url)
+        self.assertRedirects(resposta, f"{reverse('account_login')}?next={self.url}", fetch_redirect_response=False)
+
+    def test_ler_o_qr_confirma_a_presenca_e_ler_de_novo_mostra_o_horario(self):
+        self.client.force_login(self.ana)
+        resposta = self.client.get(self.url)
+        self.assertContains(resposta, 'Presença confirmada!')
+        self.assertContains(resposta, 'Catan agora')
+        self.assertIn('no-cache', resposta['Cache-Control'])
+        self.assertIsNotNone(Inscricao.objects.get(mesa=self.agora, usuario=self.ana).checkin_em)
+        self.assertContains(self.client.get(self.url), 'Você já fez check-in às')
+
+    def test_qr_de_outra_mesa_da_404(self):
+        self.client.force_login(self.ana)
+        url = reverse('mesas:checkin', kwargs={'pk': self.agora.pk, 'token': self.mesa.checkin_token})
+        self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_recusa_mostra_o_motivo_e_o_caminho_para_a_mesa(self):
+        self.client.force_login(get_user_model().objects.create(username='zeca'))
+        resposta = self.client.get(self.url)
+        self.assertContains(resposta, 'Você não está nesta mesa.')
+        self.assertContains(resposta, f'href="{self.agora.get_absolute_url()}"')
+
+    def test_a_pagina_da_mesa_mostra_a_presenca_e_tira_o_sair(self):
+        self.client.force_login(self.ana)
+        resposta = self.client.get(self.agora.get_absolute_url())
+        self.assertContains(resposta, 'O check-in está aberto.')
+        self.assertContains(resposta, 'Sair da mesa')
+        self.client.get(self.url)
+        resposta = self.client.get(self.agora.get_absolute_url())
+        self.assertContains(resposta, 'Presença confirmada às')
+        self.assertNotContains(resposta, 'Sair da mesa')
+
+    def test_minhas_mesas_diz_quem_jogou_e_quem_ficou_sem_checkin(self):
+        ontem = timezone.now() - timedelta(days=1)
+        Mesa.objects.filter(pk=self.agora.pk).update(inicio=ontem, fim=ontem + timedelta(hours=3))
+        self.client.force_login(self.ana)
+        self.assertContains(self.client.get(reverse('mesas:minhas_mesas')), 'Sem check-in')
+        Inscricao.objects.filter(mesa=self.agora, usuario=self.ana).update(checkin_em=ontem)
+        self.assertContains(self.client.get(reverse('mesas:minhas_mesas')), 'Você jogou')

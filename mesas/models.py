@@ -336,6 +336,11 @@ class Mesa(models.Model):
         agora = agora or timezone.now()
         return agora >= self.inicio - TRAVA_SAIDA
 
+    @property
+    def checkin_abre_em(self):
+        """Quando o check-in abre: 1h30 antes do início (mesa das 19h → 17h30)."""
+        return self.inicio - JANELA_CHECKIN
+
     def checkin_aberto(self, agora=None):
         """O check-in vale de 1h30 antes do início até o fim: [início − 1h30, fim)."""
         agora = agora or timezone.now()

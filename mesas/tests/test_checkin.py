@@ -1,0 +1,129 @@
+"""Testes do check-in, a confirmação de presença pelo QR da mesa (services.py, M4).
+
+Os exemplos são os combinados em 2026-12-22 (nota 05 do vault). A mesa padrão
+é quinta, 10/12, das 19h às 23h: o check-in abre às 17h30 (1h30 antes) e vai
+até 22h59; a trava (30 min antes) começa às 18h30.
+"""
+
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import AnonymousUser
+
+from mesas import services
+from mesas.models import Inscricao, Mesa
+from mesas.services import Acao, MinhaMesa, OperacaoRecusada
+
+from .base import ANTES, LojaTestCase, as_
+
+
+class CheckinTestCase(LojaTestCase):
+    def setUp(self):
+        self.mesa = self.criar_mesa(as_(19), as_(23), vagas=4)
+        self.ana, self.beto = self.pessoa('ana'), self.pessoa('beto')
+        for pessoa in (self.ana, self.beto):
+            services.entrar_na_mesa(self.mesa, pessoa, agora=ANTES)
+
+    def pessoa(self, nome):
+        return get_user_model().objects.get_or_create(username=nome)[0]
+
+    def checkin(self, pessoa, agora, mesa=None, token=None):
+        mesa = mesa or self.mesa
+        return services.fazer_checkin(mesa, pessoa, token or mesa.checkin_token, agora=agora)
+
+    def recusa(self, pessoa, agora, **extra):
+        with self.assertRaises(OperacaoRecusada) as recusa:
+            self.checkin(pessoa, agora, **extra)
+        return recusa.exception.code, recusa.exception.messages[0]
+
+
+class JanelaDoCheckinTests(CheckinTestCase):
+    def test_abre_as_17h30_e_vale_ate_22h59(self):
+        self.assertEqual(self.recusa(self.ana, as_(17, 29)),
+                         ('cedo', 'O check-in abre às 17h30, 1h30 antes do início.'))
+        inscricao, novo = self.checkin(self.ana, as_(17, 30))
+        self.assertTrue(novo)
+        self.assertEqual(inscricao.checkin_em, as_(17, 30))
+        self.assertTrue(self.checkin(self.beto, as_(22, 59))[1])
+
+    def test_as_23h_a_mesa_acabou(self):
+        self.assertEqual(self.recusa(self.ana, as_(23)),
+                         ('encerrada', 'Esta mesa já acabou: o check-in fecha no fim da mesa.'))
+
+    def test_em_outro_dia_diz_o_dia(self):
+        self.assertEqual(self.recusa(self.ana, ANTES)[1],
+                         'O check-in abre no dia 10/12, às 17h30, 1h30 antes do início.')
+
+    def test_ler_de_novo_nao_muda_o_horario(self):
+        self.checkin(self.ana, as_(18, 52))
+        inscricao, novo = self.checkin(self.ana, as_(20))
+        self.assertFalse(novo)
+        self.assertEqual(inscricao.checkin_em, as_(18, 52))
+        # Depois do fim, ainda mostra o que está registrado (e não "a mesa acabou").
+        self.assertEqual(self.checkin(self.ana, as_(23, 30))[0].checkin_em, as_(18, 52))
+
+
+class QuemFazCheckinTests(CheckinTestCase):
+    def test_so_quem_tem_lugar_na_mesa(self):
+        lotada = self.criar_mesa(as_(19), as_(23), vagas=1, loja=self.loja, titulo='Lotada')
+        caio, duda = self.pessoa('caio'), self.pessoa('duda')
+        services.entrar_na_mesa(lotada, caio, agora=ANTES)
+        services.entrar_na_mesa(lotada, duda, agora=ANTES)  # vai para a espera
+        self.assertEqual(self.recusa(duda, as_(19), mesa=lotada), ('espera', services.CHECKIN_SO_COM_LUGAR))
+        self.assertTrue(self.checkin(caio, as_(19), mesa=lotada)[1])
+
+    def test_quem_nao_esta_ou_saiu(self):
+        self.assertEqual(self.recusa(self.pessoa('zeca'), as_(19)), ('nao_inscrito', 'Você não está nesta mesa.'))
+        services.sair_da_mesa(self.mesa, self.beto, agora=ANTES)
+        self.assertEqual(self.recusa(self.beto, as_(19))[0], 'nao_inscrito')
+
+    def test_quem_organiza_mostra_o_qr_e_nao_faz_checkin(self):
+        self.assertEqual(self.recusa(self.mestre, as_(19)),
+                         ('organizador', 'Você organiza esta mesa: o check-in é dos jogadores.'))
+
+    def test_qr_de_outra_mesa_nao_serve(self):
+        outra = self.criar_mesa(as_(9), as_(12), titulo='Outra')
+        self.assertEqual(self.recusa(self.ana, as_(19), token=outra.checkin_token)[0], 'token_invalido')
+        self.assertIsNone(Inscricao.objects.get(mesa=self.mesa, usuario=self.ana).checkin_em)
+
+    def test_mesa_cancelada(self):
+        services.cancelar_mesa(self.mesa, self.mestre, agora=ANTES)
+        self.assertEqual(self.recusa(self.ana, as_(19)), ('cancelada', 'Esta mesa foi cancelada.'))
+
+
+class DepoisDoCheckinTests(CheckinTestCase):
+    def test_quem_fez_checkin_nao_sai_mais(self):
+        # Mesa às 19h, check-in às 17h45: às 18h ela já não sai (sem check-in, sairia até 18h29).
+        self.checkin(self.ana, as_(17, 45))
+        with self.assertRaisesMessage(OperacaoRecusada, services.SAIDA_DEPOIS_DO_CHECKIN):
+            services.sair_da_mesa(self.mesa, self.ana, agora=as_(18))
+        services.sair_da_mesa(self.mesa, self.beto, agora=as_(18))  # sem check-in, ainda sai
+
+    def test_quem_organiza_ainda_cancela_e_o_checkin_fica_no_historico(self):
+        self.checkin(self.ana, as_(18))
+        services.cancelar_mesa(self.mesa, self.mestre, agora=as_(18, 15))
+        self.assertEqual(Inscricao.objects.get(mesa=self.mesa, usuario=self.ana).checkin_em, as_(18))
+
+
+class CheckinNaPaginaTests(CheckinTestCase):
+    """O que a página da mesa e "Minhas mesas" mostram do check-in."""
+
+    def ver(self, pessoa, agora):
+        mesa = Mesa.objects.com_contagens().get(pk=self.mesa.pk)
+        return services.participacao_na_mesa(mesa, pessoa, services.estado_da_mesa(mesa, agora=agora), agora=agora)
+
+    def test_janela_aberta_e_o_sair_que_some_depois_do_checkin(self):
+        self.assertFalse(self.ver(self.ana, as_(17, 29)).checkin_aberto)
+        antes = self.ver(self.ana, as_(17, 45))
+        self.assertEqual((antes.checkin_aberto, antes.acao), (True, Acao.SAIR))
+        self.checkin(self.ana, as_(17, 45))
+        depois = self.ver(self.ana, as_(18))
+        self.assertEqual((depois.checkin_em, depois.acao, depois.aviso), (as_(17, 45), None, ''))
+        self.assertFalse(self.ver(AnonymousUser(), as_(23)).checkin_aberto)
+
+    def test_minhas_mesas_guarda_o_checkin(self):
+        self.checkin(self.ana, as_(18, 52))
+        proximas, _ = services.mesas_da_pessoa(self.ana, agora=as_(20))
+        self.assertEqual(proximas, [MinhaMesa(self.mesa, 'confirmado', checkin_em=as_(18, 52))])
+        _, passadas = services.mesas_da_pessoa(self.ana, agora=as_(23, 30))
+        self.assertEqual(passadas[0].checkin_em, as_(18, 52))
+        _, passadas_do_beto = services.mesas_da_pessoa(self.beto, agora=as_(23, 30))
+        self.assertIsNone(passadas_do_beto[0].checkin_em)  # a página diz "Sem check-in"

@@ -1,4 +1,4 @@
-"""Páginas da loja e da mesa, e as ações de entrar, sair e cancelar.
+"""Páginas da loja e da mesa, as ações de entrar, sair e cancelar, e o check-in.
 
 Views finas: buscam os objetos, pedem as regras ao services.py e os textos ao
 compartilhar.py, e renderizam. As páginas são abertas; só as ações pedem login.
@@ -12,11 +12,12 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db.models import Count, Q
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.cache import patch_vary_headers
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from . import compartilhar, services
@@ -104,6 +105,28 @@ def cancelar(request, pk):
     else:
         messages.success(request, 'Mesa cancelada. Avise quem estava inscrito: a página da mesa já mostra o aviso.')
     return _ir_para(request, mesa.get_absolute_url())
+
+
+@never_cache
+@login_required
+def checkin(request, pk, token):
+    """O QR code da mesa abre esta página, e abrir já confirma a presença (sem botão a mais).
+
+    É um GET que grava, o que normalmente se evita. Aqui pode: repetir dá o
+    mesmo resultado, e só vale para a pessoa logada e com o código secreto da
+    mesa. Um robô que abra o link (como a prévia do WhatsApp) não está logado.
+    Sem login, o @login_required leva à tela de entrar e volta para cá.
+    """
+    mesa = get_object_or_404(Mesa.objects.select_related('loja', 'jogo'), pk=pk)
+    try:
+        inscricao, novo = services.fazer_checkin(mesa, request.user, token)
+    except services.OperacaoRecusada as recusa:
+        if recusa.code == 'token_invalido':
+            raise Http404('QR code de outra mesa.')
+        contexto = {'erro': ' '.join(recusa.messages)}
+    else:
+        contexto = {'checkin_em': inscricao.checkin_em, 'novo': novo}
+    return render(request, 'mesas/checkin.html', {'mesa': mesa, **contexto})
 
 
 @login_required

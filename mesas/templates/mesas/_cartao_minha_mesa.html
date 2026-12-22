@@ -13,9 +13,12 @@
         {% if mesa.status == "cancelada" %}
           <span class="situacao situacao-cancelada">Mesa cancelada</span>
         {% elif passada %}
-          <span class="situacao">{% if item.papel == "organizador" %}Você organizou{% else %}Você jogou{% endif %}</span>
+          {# "Você jogou" só com check-in: sem ele, o fato, sem julgamento (decisão de 2026-12-22). #}
+          <span class="situacao">{% if item.papel == "organizador" %}Você organizou{% elif item.checkin_em %}Você jogou{% else %}Sem check-in{% endif %}</span>
         {% elif item.papel == "organizador" %}
           <span class="situacao situacao-agora">Você organiza</span>
+        {% elif item.checkin_em %}
+          <span class="situacao situacao-ultima">Presença confirmada</span>
         {% elif item.papel == "confirmado" %}
           <span class="situacao situacao-ultima">Você está na mesa</span>
         {% else %}

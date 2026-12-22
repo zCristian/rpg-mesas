@@ -305,7 +305,9 @@ class ParticipacaoNaPaginaTests(ParticipacaoTestCase):
         mesa = self.criar_mesa(as_(19), as_(23))
         self.entrar(mesa, 'ana')
         ana = self.pessoa('ana')
-        self.assertEqual(self.ver(mesa, ana, agora=as_(18, 29)), services.Participacao(papel='confirmado', acao=Acao.SAIR))
+        # 18h29: o check-in já abriu (17h30), e ainda dá para sair.
+        self.assertEqual(self.ver(mesa, ana, agora=as_(18, 29)),
+                         services.Participacao(papel='confirmado', acao=Acao.SAIR, checkin_aberto=True))
         depois = self.ver(mesa, ana, agora=as_(18, 30))
         self.assertEqual((depois.acao, depois.aviso), (None, services.SAIDA_FECHADA))
 
@@ -317,14 +319,16 @@ class ParticipacaoNaPaginaTests(ParticipacaoTestCase):
 
     def test_quem_organiza_cancela_ate_o_inicio(self):
         mesa = self.criar_mesa(as_(19), as_(23))
-        self.assertEqual(self.ver(mesa, self.mestre, agora=as_(18, 59)), services.Participacao(papel='organizador', pode_cancelar=True))
+        self.assertEqual(self.ver(mesa, self.mestre, agora=as_(18, 59)),
+                         services.Participacao(papel='organizador', pode_cancelar=True, checkin_aberto=True))
         self.assertFalse(self.ver(mesa, self.mestre, agora=as_(19)).pode_cancelar)
 
     def test_depois_do_inicio_nao_ha_botao(self):
         mesa = self.criar_mesa(as_(19), as_(23))
         self.entrar(mesa, 'ana')
-        self.assertEqual(self.ver(mesa, self.pessoa('ana'), agora=as_(19)), services.Participacao(papel='confirmado'))
-        self.assertEqual(self.ver(mesa, AnonymousUser(), agora=as_(19)), services.Participacao())
+        self.assertEqual(self.ver(mesa, self.pessoa('ana'), agora=as_(19)),
+                         services.Participacao(papel='confirmado', checkin_aberto=True))
+        self.assertEqual(self.ver(mesa, AnonymousUser(), agora=as_(19)), services.Participacao(checkin_aberto=True))
 
     def test_quem_saiu_volta_a_ver_o_entrar(self):
         mesa = self.criar_mesa(as_(19), as_(23))

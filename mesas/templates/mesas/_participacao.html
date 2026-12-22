@@ -1,3 +1,4 @@
+{% load formatos %}
 {% comment %}
   O lugar da pessoa na mesa e o botão do momento (services.participacao_na_mesa).
   Os botões são formulários comuns (funcionam sem JavaScript); o HTMX envia sem
@@ -8,9 +9,20 @@
   {% if erro %}<div class="alert alert-danger mb-0" role="alert">{{ erro }}</div>{% endif %}
 
   {% if participacao.papel == "organizador" %}
-    <p class="lugar">Você organiza esta mesa.</p>
+    <p class="lugar">{% if estado.situacao == "encerrada" %}Você organizou esta mesa.{% else %}Você organiza esta mesa.{% endif %}</p>
   {% elif participacao.papel == "confirmado" %}
-    <p class="lugar lugar-dentro" role="status">Você está na mesa! No dia, faça check-in na loja.</p>
+    {% if participacao.checkin_em %}
+      <p class="lugar lugar-dentro" role="status">Presença confirmada às {{ participacao.checkin_em|hora }}.{% if estado.situacao != "encerrada" %} Bom jogo!{% endif %}</p>
+    {% elif estado.situacao == "encerrada" %}
+      <p class="lugar">Você tinha lugar nesta mesa, sem check-in.</p>
+    {% elif participacao.checkin_aberto %}
+      <p class="lugar lugar-dentro" role="status">
+        Você está na mesa! O check-in está aberto.
+        <span class="nota">Leia o QR code da mesa com a câmera do celular.</span>
+      </p>
+    {% else %}
+      <p class="lugar lugar-dentro" role="status">Você está na mesa! No dia, faça check-in na loja a partir das {{ mesa.checkin_abre_em|hora }}.</p>
+    {% endif %}
   {% elif participacao.papel == "espera" %}
     <div class="lugar lugar-espera" role="status">
       Você está na lista de espera, em {{ participacao.posicao }}º.
