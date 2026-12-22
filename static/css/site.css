@@ -634,6 +634,21 @@ h1, h2, h3 {
   font-size: 0.9rem;
 }
 
+/* Páginas de texto corrido (política de privacidade) */
+.texto {
+  max-width: 38rem;
+  line-height: 1.6;
+}
+
+.texto h2 {
+  margin-top: 1.75rem;
+  font-size: 1.15rem;
+}
+
+.texto li + li {
+  margin-top: 0.4rem;
+}
+
 /* --- Conta e formulários --- */
 
 .conta {

@@ -62,6 +62,7 @@ Variáveis do serviço web no Railway:
 | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` (referência ao banco do projeto) |
 | `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_PASSWORD`, `DJANGO_SUPERUSER_EMAIL` | só no primeiro deploy; depois apague a senha |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | do cliente OAuth do Google Cloud (login com o Google) |
+| `EMAIL_DE_CONTATO` | e-mail para pedidos sobre dados pessoais, mostrado em `/privacidade/` |
 
 `DEBUG` fica ausente (falso), e com ele o login por código no e-mail (`LOGIN_POR_EMAIL`): o Railway bloqueia SMTP nos planos Free e Hobby, e sem domínio próprio os e-mails não chegam. Ligue `LOGIN_POR_EMAIL=True` quando houver domínio e um serviço de e-mail. O domínio `.up.railway.app` chega sozinho em `RAILWAY_PUBLIC_DOMAIN`; um domínio próprio vai em `ALLOWED_HOSTS` e `CSRF_TRUSTED_ORIGINS`.
 

@@ -189,3 +189,22 @@ class PerfilTests(TestCase):
         self.assertContains(self.client.get(reverse('mesas:home')), '<span class="avatar avatar-inicial" aria-hidden="true">A</span>', html=True)
         SocialAccount.objects.create(user=self.ana, provider='google', uid='1', extra_data={'picture': 'https://lh3.googleusercontent.com/a/ana'})
         self.assertContains(self.client.get(reverse('mesas:home')), 'src="https://lh3.googleusercontent.com/a/ana"')
+
+
+class PrivacidadeTests(TestCase):
+    """O Google exige o link da política para publicar o login (decisão de 2026-12-22)."""
+
+    def test_pagina_aberta_e_linkada_no_rodape_e_no_login(self):
+        resposta = self.client.get(reverse('contas:privacidade'))
+        self.assertContains(resposta, 'Política de privacidade')
+        self.assertContains(resposta, '"Ana S."')
+        self.assertContains(self.client.get(reverse('mesas:home')), 'href="/privacidade/">Privacidade</a>')
+        self.assertContains(self.client.get(reverse('account_login')), 'href="/privacidade/">política de privacidade</a>')
+
+    @override_settings(EMAIL_DE_CONTATO='contato@example.org')
+    def test_mostra_o_email_de_contato_da_variavel(self):
+        self.assertContains(self.client.get(reverse('contas:privacidade')), 'mailto:contato@example.org')
+
+    @override_settings(EMAIL_DE_CONTATO='')
+    def test_sem_email_de_contato_nao_quebra(self):
+        self.assertContains(self.client.get(reverse('contas:privacidade')), 'fale com quem administra o site')

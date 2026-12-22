@@ -295,3 +295,7 @@ SOCIALACCOUNT_PROVIDERS = {
 # pelo Google cai na mesma conta, sem duplicar.
 SOCIALACCOUNT_EMAIL_AUTHENTICATION = True
 SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = True
+
+# E-mail para pedidos sobre dados pessoais (apagar a conta, dúvidas), mostrado
+# na política de privacidade. Fica na hospedagem, não no código.
+EMAIL_DE_CONTATO = os.environ.get('EMAIL_DE_CONTATO', '')
