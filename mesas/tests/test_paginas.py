@@ -15,7 +15,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from mesas.models import Inscricao, Jogo, Loja, Mesa
+from mesas.models import Inscricao, Jogo, Loja, LojaMembro, Mesa
 
 HTMX = {'HX-Request': 'true'}
 
@@ -439,3 +439,45 @@ class QrDoCheckinPaginaTests(MesaComCheckinAberto):
     def test_sem_acesso_o_htmx_para_de_perguntar(self):
         self.client.force_login(self.ana)
         self.assertEqual(self.client.get(self.url_qr('presenca_da_mesa'), headers=HTMX).status_code, 286)
+
+
+class PainelDaLojaPaginaTests(PaginasTestCase):
+    """A página /l/<slug>/painel/ (as contas estão em test_painel.py)."""
+
+    def setUp(self):
+        self.equipe = get_user_model().objects.create(username='equipe', first_name='Equipe')
+        LojaMembro.objects.create(loja=self.loja, usuario=self.equipe, papel=LojaMembro.Papel.DONO)
+        self.url = reverse('mesas:painel', kwargs={'slug': 'dalaran'})
+
+    def test_pede_login(self):
+        self.assertRedirects(self.client.get(self.url), f"{reverse('account_login')}?next={self.url}",
+                             fetch_redirect_response=False)
+
+    def test_so_a_equipe_da_loja(self):
+        self.client.force_login(self.mestre)  # organiza mesas, mas não é da equipe
+        resposta = self.client.get(self.url)
+        self.assertContains(resposta, 'Este painel é só para a equipe da loja.', status_code=403)
+
+    def test_equipe_ve_os_numeros_e_as_mesas_de_hoje(self):
+        self.client.force_login(self.equipe)
+        resposta = self.client.get(self.url)
+        self.assertContains(resposta, 'Últimos 7 dias')
+        self.assertContains(resposta, 'Em horas de mesa')
+        self.assertContains(resposta, 'R$\u00a00')
+        self.assertContains(resposta, '2 mesas, 2 inscritos e 0 na lista de espera.')
+        self.assertContains(resposta, 'Ainda não há mesas realizadas nas últimas 4 semanas.')
+
+    def test_a_linha_em_reais_segue_a_cobranca_da_loja(self):
+        self.client.force_login(self.equipe)
+        Loja.objects.filter(pk=self.loja.pk).update(modelo_cobranca=Loja.ModeloCobranca.ENTRADA, preco_entrada=Decimal('15'))
+        self.assertContains(self.client.get(self.url), 'Em entradas')
+        Loja.objects.filter(pk=self.loja.pk).update(modelo_cobranca=Loja.ModeloCobranca.CONSUMO)
+        resposta = self.client.get(self.url)
+        self.assertContains(resposta, 'Tempo na loja')
+        self.assertNotContains(resposta, 'R$')
+
+    def test_link_do_painel_na_agenda_so_para_a_equipe(self):
+        link = f'href="{self.url}">Painel da loja</a>'
+        self.assertNotContains(self.client.get(self.url_loja()), link)
+        self.client.force_login(self.equipe)
+        self.assertContains(self.client.get(self.url_loja()), link)

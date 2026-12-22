@@ -8,6 +8,7 @@ app_name = 'mesas'
 urlpatterns = [
     path('', views.home, name='home'),
     path('l/<slug:slug>/', views.loja, name='loja'),
+    path('l/<slug:slug>/painel/', views.painel, name='painel'),
     path('m/<int:pk>/', views.mesa, name='mesa'),
     path('m/<int:pk>/entrar/', views.entrar, name='entrar'),
     path('m/<int:pk>/sair/', views.sair, name='sair'),

@@ -48,6 +48,8 @@ class HoraEDuracaoTests(SimpleTestCase):
         self.assertEqual(formatos.duracao(timedelta(hours=3, minutes=30)), '3h30')
         self.assertEqual(formatos.duracao(timedelta(hours=1, minutes=5)), '1h05')
         self.assertEqual(formatos.duracao(timedelta(minutes=45)), '45min')
+        self.assertEqual(formatos.duracao(timedelta()), '0h')  # período sem mesas, no painel
+        self.assertEqual(formatos.duracao(timedelta(hours=26, minutes=30)), '26h30')
 
 
 class DiasTests(SimpleTestCase):

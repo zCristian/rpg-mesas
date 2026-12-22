@@ -20,6 +20,7 @@
     <div class="botoes-loja">
       <a class="btn btn-primary btn-sm" href="{% url 'mesas:criar_mesa' %}?loja={{ loja.slug }}">Criar mesa aqui</a>
       <a class="btn btn-outline-primary btn-sm" href="{{ link_whatsapp }}" target="_blank" rel="noopener">Compartilhar no WhatsApp</a>
+      {% if e_da_equipe %}<a class="btn btn-outline-primary btn-sm" href="{% url 'mesas:painel' loja.slug %}">Painel da loja</a>{% endif %}
     </div>
   </header>
 

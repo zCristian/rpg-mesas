@@ -45,6 +45,7 @@ def loja(request, slug):
     url_da_loja = loja.get_absolute_url()
     contexto = {
         'loja': loja,
+        'e_da_equipe': loja.e_da_equipe(request.user),  # mostra o link do painel
         'agenda': agenda,
         'hoje': timezone.localdate(agora),
         'tipo_rotulo': Jogo.Tipo(tipo).label if tipo else '',
@@ -127,6 +128,15 @@ def checkin(request, pk, token):
     else:
         contexto = {'checkin_em': inscricao.checkin_em, 'novo': novo}
     return render(request, 'mesas/checkin.html', {'mesa': mesa, **contexto})
+
+
+@login_required
+def painel(request, slug):
+    """Painel da loja: mesas, horas de mesa, presença e valor. Só para a equipe da loja."""
+    loja = get_object_or_404(Loja, slug=slug)
+    if not loja.e_da_equipe(request.user):
+        return _sem_acesso(request, 'Este painel é só para a equipe da loja.', loja.get_absolute_url())
+    return render(request, 'mesas/painel.html', {'loja': loja, 'painel': services.painel_da_loja(loja)})
 
 
 @never_cache

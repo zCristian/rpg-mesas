@@ -41,8 +41,10 @@ def horario(inicio, fim):
 
 
 def duracao(tempo):
-    """timedelta → "4h", "3h30", "45min"."""
+    """timedelta → "4h", "3h30", "45min" ("0h" sem nada: um período sem mesas no painel)."""
     horas, minutos = divmod(int(tempo.total_seconds() // 60), 60)
+    if not horas and not minutos:
+        return '0h'
     if not horas:
         return f'{minutos}min'
     return f'{horas}h{minutos:02d}' if minutos else f'{horas}h'
