@@ -11,6 +11,7 @@ from io import StringIO
 from django import forms
 from django.contrib import admin, messages
 from django.core.management import CommandError, call_command
+from django.utils import timezone
 
 from . import services
 from .management.commands.seed_demo import LOJA as LOJA_DA_DEMO
@@ -31,8 +32,8 @@ class LojaAdminForm(forms.ModelForm):
     def clean_lugares(self):
         novos = self.cleaned_data['lugares']
         loja = self.instance  # ainda com o valor antigo (só muda depois do clean)
-        # Só reduzir pode estourar a capacidade; aumentar sempre cabe.
-        # (No M3, aumentar também promove a lista de espera.)
+        # Só reduzir pode estourar a capacidade; aumentar sempre cabe
+        # (e promove a lista de espera: LojaAdmin.save_model).
         if loja.pk and novos < loja.lugares:
             services.validar_lugares_da_loja(loja, novos)
         return novos
@@ -59,6 +60,11 @@ class LojaAdmin(admin.ModelAdmin):
     ]
     inlines = [LojaMembroInline]
     actions = ['recriar_agenda_da_demo']
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if change and 'lugares' in form.changed_data and obj.lugares > form.initial['lugares']:
+            avisar_promovidas(request, self, services.liberar_lugares(obj, timezone.now()))
 
     @admin.action(description='Atualizar as datas da demo para esta semana', permissions=['change'])
     def recriar_agenda_da_demo(self, request, queryset):
@@ -164,3 +170,28 @@ class EventoLojaAdmin(admin.ModelAdmin):
     list_filter = ['loja']
     search_fields = ['titulo']
     date_hierarchy = 'inicio'
+
+    # Evento com menos lugares, em outro horário ou apagado devolve lugares à
+    # loja: a lista de espera sobe. Conferir o horário antigo e o novo basta.
+    def save_model(self, request, obj, form, change):
+        antes = (form.initial.get('inicio'), form.initial.get('fim')) if change else (None, None)
+        super().save_model(request, obj, form, change)
+        if change:
+            inicio, fim = min(antes[0], obj.inicio), max(antes[1], obj.fim)
+            avisar_promovidas(request, self, services.liberar_lugares(obj.loja, inicio, fim))
+
+    def delete_model(self, request, obj):
+        super().delete_model(request, obj)
+        avisar_promovidas(request, self, services.liberar_lugares(obj.loja, obj.inicio, obj.fim))
+
+    def delete_queryset(self, request, queryset):
+        eventos = list(queryset)
+        super().delete_queryset(request, queryset)
+        for evento in eventos:
+            avisar_promovidas(request, self, services.liberar_lugares(evento.loja, evento.inicio, evento.fim))
+
+
+def avisar_promovidas(request, model_admin, promovidas):
+    if promovidas:
+        nomes = ', '.join(f'{i.usuario.nome_publico} ({i.mesa})' for i in promovidas)
+        model_admin.message_user(request, f'Saíram da lista de espera e entraram na mesa: {nomes}.', messages.SUCCESS)

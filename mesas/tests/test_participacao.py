@@ -1,0 +1,273 @@
+"""Testes de criar e cancelar mesa, entrar, sair e lista de espera (services.py, M3).
+
+Os exemplos são os combinados nas notas 05 e 10 do vault. A mesa padrão é
+quinta, 10/12, das 19h às 23h; a trava (30 min antes) começa às 18h30.
+"""
+
+from datetime import timedelta
+
+from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+
+from mesas import services
+from mesas.models import Inscricao, Mesa
+from mesas.services import OperacaoRecusada
+
+from .base import ANTES, LojaTestCase, as_
+
+
+class ParticipacaoTestCase(LojaTestCase):
+    """Loja com 12 lugares; pessoas novas a cada teste (sem cruzar com os jogadores da base)."""
+
+    def pessoa(self, nome):
+        return get_user_model().objects.get_or_create(username=nome, defaults={'first_name': nome.capitalize()})[0]
+
+    def entrar(self, mesa, *nomes, agora=ANTES):
+        return [services.entrar_na_mesa(mesa, self.pessoa(n), agora=agora) for n in nomes]
+
+    def status(self, inscricao):
+        inscricao.refresh_from_db()
+        return inscricao.status
+
+
+class EntrarTests(ParticipacaoTestCase):
+    def test_criterio_do_m3_dois_lotam_e_o_terceiro_vai_para_a_espera(self):
+        mesa = self.criar_mesa(as_(19), as_(23), vagas=2)
+        ana, beto, caio = self.entrar(mesa, 'ana', 'beto', 'caio')
+        self.assertEqual(ana.status, Inscricao.Status.CONFIRMADO)
+        self.assertEqual(beto.status, Inscricao.Status.CONFIRMADO)
+        self.assertEqual(caio.status, Inscricao.Status.ESPERA)
+        self.assertEqual(services.estado_da_mesa(mesa, agora=ANTES).situacao, services.Situacao.LOTADA)
+
+    def test_mesa_com_vaga_mas_loja_cheia_vai_para_a_espera(self):
+        # 12 lugares: o torneio usa 10 e a mesa (organizador) 1 → sobra 1.
+        self.criar_evento(as_(18), as_(22), lugares=10)
+        mesa = self.criar_mesa(as_(19), as_(23), vagas=4)
+        ana, beto = self.entrar(mesa, 'ana', 'beto')
+        self.assertEqual(ana.status, Inscricao.Status.CONFIRMADO)
+        self.assertEqual(beto.status, Inscricao.Status.ESPERA)
+
+    def test_quem_organiza_nao_entra_na_propria_mesa(self):
+        mesa = self.criar_mesa(as_(19), as_(23))
+        with self.assertRaisesMessage(OperacaoRecusada, 'Você organiza esta mesa'):
+            services.entrar_na_mesa(mesa, self.mestre, agora=ANTES)
+
+    def test_nao_entra_duas_vezes(self):
+        mesa = self.criar_mesa(as_(19), as_(23))
+        ana = self.pessoa('ana')
+        services.entrar_na_mesa(mesa, ana, agora=ANTES)
+        with self.assertRaisesMessage(OperacaoRecusada, 'Você já está nesta mesa'):
+            services.entrar_na_mesa(mesa, ana, agora=ANTES)
+
+    def test_ate_o_inicio(self):
+        mesa = self.criar_mesa(as_(19), as_(23))
+        services.entrar_na_mesa(mesa, self.pessoa('ana'), agora=as_(18, 59))
+        with self.assertRaisesMessage(OperacaoRecusada, 'A mesa já começou'):
+            services.entrar_na_mesa(mesa, self.pessoa('beto'), agora=as_(19))
+
+    def test_mesa_cancelada(self):
+        mesa = self.criar_mesa(as_(19), as_(23), status=Mesa.Status.CANCELADA)
+        with self.assertRaisesMessage(OperacaoRecusada, 'Esta mesa foi cancelada'):
+            services.entrar_na_mesa(mesa, self.pessoa('ana'), agora=ANTES)
+
+    def test_depois_da_trava_com_lugar_entra_confirmado(self):
+        mesa = self.criar_mesa(as_(19), as_(23), vagas=2)
+        (ana,) = self.entrar(mesa, 'ana', agora=as_(18, 45))
+        self.assertEqual(ana.status, Inscricao.Status.CONFIRMADO)
+
+    def test_depois_da_trava_sem_lugar_a_espera_esta_fechada(self):
+        mesa = self.criar_mesa(as_(19), as_(23), vagas=1)
+        self.entrar(mesa, 'ana')
+        (beto,) = self.entrar(mesa, 'beto', agora=as_(18, 29))  # antes da trava: espera
+        self.assertEqual(beto.status, Inscricao.Status.ESPERA)
+        with self.assertRaisesMessage(OperacaoRecusada, 'a lista de espera fechou'):
+            self.entrar(mesa, 'caio', agora=as_(18, 30))
+
+    def test_entrar_de_novo_vai_para_o_fim_da_fila(self):
+        mesa = self.criar_mesa(as_(19), as_(23), vagas=1)
+        self.entrar(mesa, 'ana')
+        beto, caio = self.entrar(mesa, 'beto', 'caio')  # os dois na espera, Beto primeiro
+        services.sair_da_mesa(mesa, beto.usuario, agora=ANTES)
+        de_volta = services.entrar_na_mesa(mesa, beto.usuario, agora=ANTES + timedelta(minutes=5))
+        self.assertEqual(de_volta.pk, beto.pk)  # a mesma inscrição, reaproveitada
+        self.assertEqual(services.posicao_na_espera(caio), 1)
+        self.assertEqual(services.posicao_na_espera(de_volta), 2)
+
+    def test_ninguem_fura_a_fila(self):
+        # Ana espera por lugar na loja. Um lugar abre sem passar por "sair"
+        # (o evento foi apagado no admin): quem chega depois não passa na frente.
+        evento = self.criar_evento(as_(18), as_(22), lugares=10)
+        mesa = self.criar_mesa(as_(19), as_(23), vagas=4)
+        self.entrar(mesa, 'zeca')
+        (ana,) = self.entrar(mesa, 'ana')
+        self.assertEqual(ana.status, Inscricao.Status.ESPERA)
+        evento.delete()
+        (beto,) = self.entrar(mesa, 'beto', agora=ANTES + timedelta(hours=1))
+        self.assertEqual(self.status(ana), Inscricao.Status.CONFIRMADO)
+        self.assertEqual(beto.status, Inscricao.Status.CONFIRMADO)  # ainda havia vaga para os dois
+
+
+class ConflitoDeHorarioTests(ParticipacaoTestCase):
+    def test_nao_entra_em_duas_mesas_que_se_cruzam(self):
+        tormenta = self.criar_mesa(as_(19), as_(23), titulo='Tormenta')
+        catan = self.criar_mesa(as_(20), as_(22), titulo='Catan', jogo=self.catan)
+        (ana,) = self.entrar(tormenta, 'ana')
+        with self.assertRaisesMessage(OperacaoRecusada, 'Você já está na mesa "Tormenta" nesse horário (10/12, 19:00–23:00)'):
+            services.entrar_na_mesa(catan, ana.usuario, agora=ANTES)
+
+    def test_a_espera_tambem_conta(self):
+        tormenta = self.criar_mesa(as_(19), as_(23), vagas=1)
+        catan = self.criar_mesa(as_(20), as_(22), jogo=self.catan)
+        self.entrar(tormenta, 'zeca')
+        (ana,) = self.entrar(tormenta, 'ana')
+        self.assertEqual(ana.status, Inscricao.Status.ESPERA)
+        with self.assertRaises(OperacaoRecusada):
+            services.entrar_na_mesa(catan, ana.usuario, agora=ANTES)
+
+    def test_quem_organiza_uma_mesa_nao_joga_outra_no_horario(self):
+        outra = self.criar_mesa(as_(20), as_(22), jogo=self.catan)
+        outra.organizador = self.pessoa('larissa')
+        outra.save()
+        with self.assertRaises(OperacaoRecusada):
+            services.entrar_na_mesa(self.criar_mesa(as_(19), as_(23)), outra.organizador, agora=ANTES)
+
+    def test_uma_acaba_quando_a_outra_comeca(self):
+        (ana,) = self.entrar(self.criar_mesa(as_(17), as_(19)), 'ana')
+        de_noite = services.entrar_na_mesa(self.criar_mesa(as_(19), as_(23)), ana.usuario, agora=ANTES)
+        self.assertEqual(de_noite.status, Inscricao.Status.CONFIRMADO)
+
+    def test_quem_saiu_esta_livre(self):
+        tormenta = self.criar_mesa(as_(19), as_(23))
+        (ana,) = self.entrar(tormenta, 'ana')
+        services.sair_da_mesa(tormenta, ana.usuario, agora=ANTES)
+        catan = self.criar_mesa(as_(20), as_(22), jogo=self.catan)
+        self.assertEqual(services.entrar_na_mesa(catan, ana.usuario, agora=ANTES).status, Inscricao.Status.CONFIRMADO)
+
+
+class SairTests(ParticipacaoTestCase):
+    def test_confirmado_sai_ate_18h29_e_nao_as_18h30(self):
+        mesa = self.criar_mesa(as_(19), as_(23))
+        ana, beto = self.entrar(mesa, 'ana', 'beto')
+        services.sair_da_mesa(mesa, ana.usuario, agora=as_(18, 29) + timedelta(seconds=59))
+        self.assertEqual(self.status(ana), Inscricao.Status.CANCELADO)
+        with self.assertRaisesMessage(OperacaoRecusada, 'A saída fechou 30 min antes do início'):
+            services.sair_da_mesa(mesa, beto.usuario, agora=as_(18, 30))
+        self.assertEqual(self.status(beto), Inscricao.Status.CONFIRMADO)
+
+    def test_da_espera_sai_a_qualquer_momento(self):
+        mesa = self.criar_mesa(as_(19), as_(23), vagas=1)
+        _, beto = self.entrar(mesa, 'ana', 'beto')
+        services.sair_da_mesa(mesa, beto.usuario, agora=as_(18, 50))
+        self.assertEqual(self.status(beto), Inscricao.Status.CANCELADO)
+
+    def test_quem_nao_esta_na_mesa(self):
+        with self.assertRaisesMessage(OperacaoRecusada, 'Você não está nesta mesa'):
+            services.sair_da_mesa(self.criar_mesa(as_(19), as_(23)), self.pessoa('ana'), agora=ANTES)
+
+    def test_quem_sai_libera_a_vaga_para_o_primeiro_da_fila(self):
+        mesa = self.criar_mesa(as_(19), as_(23), vagas=1)
+        ana, beto, caio = self.entrar(mesa, 'ana', 'beto', 'caio')
+        services.sair_da_mesa(mesa, ana.usuario, agora=as_(12))
+        self.assertEqual(self.status(beto), Inscricao.Status.CONFIRMADO)
+        self.assertEqual(self.status(caio), Inscricao.Status.ESPERA)
+        self.assertEqual(services.posicao_na_espera(caio), 1)
+
+
+class PromoverEsperaTests(ParticipacaoTestCase):
+    def test_lugar_na_loja_vai_para_quem_chegou_primeiro_e_cabe(self):
+        # Loja com 12. Torneio 7 + D&D (organizador + Zeca, lotado) 2 + Tormenta
+        # (organizador + Yara + Xavi) 3 = 12: a loja está cheia.
+        self.criar_evento(as_(18), as_(23), lugares=7)
+        tormenta = self.criar_mesa(as_(19), as_(23), vagas=4, titulo='Tormenta')
+        dnd = self.criar_mesa(as_(19), as_(23), vagas=1, titulo='D&D')
+        self.entrar(dnd, 'zeca')
+        yara, xavi = self.entrar(tormenta, 'yara', 'xavi')
+        self.assertEqual(xavi.status, Inscricao.Status.CONFIRMADO)
+        (beto,) = self.entrar(dnd, 'beto', agora=as_(9))          # D&D lotado: espera desde 9h
+        (ana,) = self.entrar(tormenta, 'ana', agora=as_(10))      # Tormenta com vaga, loja cheia: espera desde 10h
+        self.assertEqual((beto.status, ana.status), (Inscricao.Status.ESPERA, Inscricao.Status.ESPERA))
+
+        services.sair_da_mesa(tormenta, yara.usuario, agora=as_(11))  # abre 1 lugar na loja
+        self.assertEqual(self.status(beto), Inscricao.Status.ESPERA)       # o D&D continua lotado
+        self.assertEqual(self.status(ana), Inscricao.Status.CONFIRMADO)
+
+    def test_espera_congela_na_trava(self):
+        # Loja com 12: torneio 10 + mesa (organizador + Ana) 2 = 12; Beto espera lugar na loja.
+        evento = self.criar_evento(as_(18), as_(23), lugares=10)
+        mesa = self.criar_mesa(as_(19), as_(23), vagas=4)
+        _, beto = self.entrar(mesa, 'ana', 'beto')
+        self.assertEqual(beto.status, Inscricao.Status.ESPERA)
+        evento.delete()  # abre lugar na loja
+        # 18h30: a mesa travou, a espera está congelada.
+        self.assertEqual(services.promover_espera(self.loja, as_(19), as_(23), agora=as_(18, 30)), [])
+        self.assertEqual(self.status(beto), Inscricao.Status.ESPERA)
+        # 18h29: ainda sobe.
+        self.assertEqual(services.promover_espera(self.loja, as_(19), as_(23), agora=as_(18, 29)), [beto])
+
+
+class CriarMesaTests(ParticipacaoTestCase):
+    def criar(self, inicio=None, fim=None, vagas=4, organizador=None, agora=ANTES, **extra):
+        inicio = inicio or as_(19)
+        return services.criar_mesa(
+            organizador=organizador or self.pessoa('bruno'), loja=self.loja, jogo=self.jogo,
+            titulo='Tormenta', inicio=inicio, fim=fim or inicio + timedelta(hours=4), vagas=vagas, agora=agora,
+        )
+
+    def test_cria_e_publica(self):
+        mesa = self.criar()
+        self.assertEqual(mesa.status, Mesa.Status.ABERTA)
+        self.assertTrue(Mesa.objects.filter(pk=mesa.pk).exists())
+
+    def test_no_futuro_ate_30_dias(self):
+        with self.assertRaisesMessage(OperacaoRecusada, 'A mesa precisa começar no futuro'):
+            self.criar(inicio=ANTES)
+        self.criar(inicio=ANTES + timedelta(days=30))
+        with self.assertRaisesMessage(OperacaoRecusada, 'até 30 dias à frente'):
+            self.criar(inicio=ANTES + timedelta(days=30, minutes=30))
+
+    def test_pode_passar_da_meia_noite(self):
+        mesa = self.criar(inicio=as_(21), fim=as_(21) + timedelta(hours=4))
+        self.assertEqual(mesa.duracao, timedelta(hours=4))
+
+    def test_vagas_mais_quem_organiza_cabem_na_loja(self):
+        with self.assertRaises(ValidationError):
+            self.criar(vagas=12)  # 12 + 1 > 12 lugares
+        self.criar(vagas=11)
+
+    def test_quem_organiza_nao_pode_estar_em_outra_mesa_no_horario(self):
+        bruno = self.pessoa('bruno')
+        services.entrar_na_mesa(self.criar_mesa(as_(20), as_(22), titulo='Catan'), bruno, agora=ANTES)
+        with self.assertRaisesMessage(OperacaoRecusada, 'Você já está na mesa "Catan"'):
+            self.criar(organizador=bruno)
+
+    def test_loja_cheia_recusa_e_um_lugar_basta(self):
+        self.criar_evento(as_(18), as_(23), lugares=11)
+        mesa = self.criar(vagas=4)  # sobra 1 lugar: o de quem organiza (as vagas vão para a espera)
+        self.assertEqual(services.lugares_livres(self.loja, mesa.inicio, mesa.fim), 0)
+        with self.assertRaisesMessage(OperacaoRecusada, 'A loja está cheia nesse horário'):
+            self.criar(organizador=self.pessoa('larissa'))
+
+
+class CancelarMesaTests(ParticipacaoTestCase):
+    def test_so_quem_organiza_e_ate_o_inicio(self):
+        mesa = self.criar_mesa(as_(19), as_(23))
+        with self.assertRaisesMessage(OperacaoRecusada, 'Só quem organiza'):
+            services.cancelar_mesa(mesa, self.pessoa('ana'), agora=ANTES)
+        with self.assertRaisesMessage(OperacaoRecusada, 'A mesa já começou'):
+            services.cancelar_mesa(mesa, self.mestre, agora=as_(19))
+        services.cancelar_mesa(mesa, self.mestre, agora=as_(18, 59))
+        mesa.refresh_from_db()
+        self.assertEqual(mesa.status, Mesa.Status.CANCELADA)
+        with self.assertRaisesMessage(OperacaoRecusada, 'já foi cancelada'):
+            services.cancelar_mesa(mesa, self.mestre, agora=as_(18, 59))
+
+    def test_inscricoes_ficam_e_a_espera_das_outras_mesas_sobe(self):
+        self.criar_evento(as_(18), as_(23), lugares=8)
+        dnd = self.criar_mesa(as_(19), as_(23), vagas=2, titulo='D&D')
+        (zeca,) = self.entrar(dnd, 'zeca')                 # torneio 8 + D&D 2 = 10
+        tormenta = self.criar_mesa(as_(19), as_(23), vagas=4, titulo='Tormenta')
+        _, ana = self.entrar(tormenta, 'yara', 'ana')      # + Tormenta 2 = 12; Ana: loja cheia
+        self.assertEqual(ana.status, Inscricao.Status.ESPERA)
+        services.cancelar_mesa(dnd, self.mestre, agora=as_(12))  # libera 2 lugares
+        self.assertEqual(self.status(ana), Inscricao.Status.CONFIRMADO)
+        self.assertEqual(self.status(zeca), Inscricao.Status.CONFIRMADO)  # histórico: fica como estava

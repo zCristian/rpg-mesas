@@ -6,7 +6,8 @@ dados" do vault):
 - ocupação da loja: o pico de lugares ocupados num horário (este arquivo);
 - capacidade: evento ou redução de lugares só se couber (este arquivo);
 - vagas disponíveis e agenda da loja, que as páginas públicas mostram (este arquivo);
-- entrar e sair de uma mesa, lista de espera e check-in (M3/M4).
+- criar e cancelar mesa, entrar e sair, lista de espera (este arquivo, M3);
+- check-in (M4).
 
 Por que um módulo separado, e não métodos nos modelos ou nas views:
 - as views ficam finas: recebem a requisição, chamam um serviço e
@@ -24,18 +25,30 @@ from datetime import date, datetime, time, timedelta
 from enum import StrEnum
 
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.db.models import Count, Q
 from django.utils import timezone
 
-from .models import EventoLoja, Inscricao, Mesa
+from .models import TRAVA_SAIDA, EventoLoja, Inscricao, Loja, Mesa
 
 DIAS_DA_AGENDA = 7  # a agenda mostra hoje e os 7 dias seguintes
+ANTECEDENCIA_MAXIMA = timedelta(days=30)  # mesa pode ser marcada até 30 dias à frente
+
+ATIVAS = (Inscricao.Status.CONFIRMADO, Inscricao.Status.ESPERA)
 
 
 class CapacidadeExcedida(ValidationError):
     """A operação faria a loja passar do limite de lugares em algum horário.
 
     É um ValidationError: formulários (e o admin) mostram a mensagem sozinhos.
+    """
+
+
+class OperacaoRecusada(ValidationError):
+    """Uma regra impede a operação (entrar, sair, criar ou cancelar mesa).
+
+    A mensagem é para a pessoa e vai direto para a tela: diz o que aconteceu
+    e, quando dá, o que fazer.
     """
 
 
@@ -307,3 +320,252 @@ def _listar(lista):
 
 def _lugares(n):
     return '1 lugar' if n == 1 else f'{n} lugares'
+
+
+# --- Participação: criar e cancelar mesa, entrar, sair e lista de espera (M3) ---
+#
+# Todas rodam numa transação e travam a linha da Loja (select_for_update): o
+# recurso disputado são os lugares da loja, e duas pessoas pegando o último
+# lugar ao mesmo tempo não podem passar as duas. No SQLite isso não tem
+# efeito; no PostgreSQL de produção, a segunda espera a primeira terminar.
+
+def _travar_loja(loja):
+    return Loja.objects.select_for_update().get(pk=loja.pk)
+
+
+def lugares_livres(loja, inicio, fim):
+    """Lugares da loja que sobram no pior momento de [inicio, fim)."""
+    return loja.lugares - ocupacao_maxima(loja, inicio, fim)
+
+
+def conflito_de_horario(usuario, inicio, fim, excluir_mesa=None):
+    """A mesa aberta em que a pessoa já está nesse horário, ou None.
+
+    "Estar" é organizar, estar confirmada ou na lista de espera, em qualquer
+    loja: uma pessoa ocupa um lugar só por horário (decisão de 2026-12-04).
+    Intervalos semiabertos: 19h–21h e 21h–23h não se cruzam.
+    """
+    mesas = (
+        Mesa.objects.abertas()
+        .no_intervalo(inicio, fim)
+        .filter(Q(organizador=usuario) | Q(inscricoes__usuario=usuario, inscricoes__status__in=ATIVAS))
+        .select_related('loja')
+        .distinct()
+    )
+    if excluir_mesa is not None:
+        mesas = mesas.exclude(pk=excluir_mesa.pk)
+    return mesas.first()
+
+
+def _recusar_conflito(outra, quem='Você'):
+    raise OperacaoRecusada(
+        f'{quem} já está na mesa "{outra}" nesse horário ({_dia_e_horario(outra)}). '
+        'Uma pessoa ocupa um lugar só por vez.',
+        code='conflito_de_horario',
+    )
+
+
+@transaction.atomic
+def criar_mesa(*, organizador, loja, jogo, titulo, inicio, fim, vagas,
+               nivel=Mesa.Nivel.TODOS, descricao='', agora=None):
+    """Cria e publica a mesa (sem aprovação da loja, decisão de 2026-12-22).
+
+    Precisa começar no futuro, até 30 dias à frente; quem organiza não pode
+    estar em outra mesa no horário; e a loja precisa ter 1 lugar livre, o de
+    quem organiza. As vagas podem passar dos lugares livres: a mesa só não
+    lota, e quem entrar depois vai para a espera (nota 10). O formulário avisa.
+    """
+    agora = agora or timezone.now()
+    loja = _travar_loja(loja)
+    if inicio <= agora:
+        raise OperacaoRecusada('A mesa precisa começar no futuro.', code='no_passado')
+    if inicio > agora + ANTECEDENCIA_MAXIMA:
+        raise OperacaoRecusada('Dá para marcar mesas até 30 dias à frente.', code='longe_demais')
+
+    mesa = Mesa(
+        loja=loja, jogo=jogo, organizador=organizador, titulo=titulo, descricao=descricao,
+        inicio=inicio, fim=fim, vagas=vagas, nivel=nivel,
+    )
+    mesa.full_clean()  # regras de uma linha só: vagas + 1 ≤ lugares, fim depois do início
+
+    if outra := conflito_de_horario(organizador, inicio, fim):
+        _recusar_conflito(outra)
+    if lugares_livres(loja, inicio, fim) < 1:
+        raise OperacaoRecusada(
+            'A loja está cheia nesse horário. Escolha outro dia ou horário.', code='loja_cheia',
+        )
+    mesa.save()
+    return mesa
+
+
+@transaction.atomic
+def cancelar_mesa(mesa, usuario, agora=None):
+    """Quem organiza cancela a mesa, até o início.
+
+    As inscrições ficam como histórico. Os lugares liberados na loja sobem a
+    lista de espera das outras mesas do horário.
+    """
+    agora = agora or timezone.now()
+    _travar_loja(mesa.loja)
+    mesa = Mesa.objects.get(pk=mesa.pk)
+    if mesa.organizador_id != usuario.pk:
+        raise OperacaoRecusada('Só quem organiza pode cancelar a mesa.', code='sem_permissao')
+    if mesa.status == Mesa.Status.CANCELADA:
+        raise OperacaoRecusada('Esta mesa já foi cancelada.', code='cancelada')
+    if agora >= mesa.inicio:
+        raise OperacaoRecusada('A mesa já começou: não dá mais para cancelar.', code='comecou')
+    mesa.status = Mesa.Status.CANCELADA
+    mesa.save(update_fields=['status'])
+    promover_espera(mesa.loja, mesa.inicio, mesa.fim, agora=agora)
+    return mesa
+
+
+@transaction.atomic
+def entrar_na_mesa(mesa, usuario, agora=None):
+    """A pessoa entra: confirmada, se couber; senão, na lista de espera.
+
+    - Até o início. Quem organiza não se inscreve na própria mesa, e ninguém
+      entra se já estiver em outra mesa no mesmo horário.
+    - Cabe = a mesa tem vaga e a loja tem lugar no horário (a mesma conta das
+      "vagas disponíveis" da página).
+    - Não cabe: lista de espera, no fim da fila. Depois da trava (30 min
+      antes), a espera está congelada: sem lugar, a entrada é recusada.
+    - Quem saiu e volta reaproveita a inscrição e vai para o fim da fila.
+    """
+    agora = agora or timezone.now()
+    _travar_loja(mesa.loja)
+    mesa = Mesa.objects.select_related('loja').get(pk=mesa.pk)
+    if mesa.status == Mesa.Status.CANCELADA:
+        raise OperacaoRecusada('Esta mesa foi cancelada.', code='cancelada')
+    if agora >= mesa.inicio:
+        raise OperacaoRecusada('A mesa já começou: não dá mais para entrar.', code='comecou')
+    if mesa.organizador_id == usuario.pk:
+        raise OperacaoRecusada('Você organiza esta mesa: o seu lugar já está garantido.', code='organizador')
+
+    inscricao = Inscricao.objects.filter(mesa=mesa, usuario=usuario).first()
+    if inscricao and inscricao.status == Inscricao.Status.CONFIRMADO:
+        raise OperacaoRecusada('Você já está nesta mesa.', code='ja_inscrito')
+    if inscricao and inscricao.status == Inscricao.Status.ESPERA:
+        raise OperacaoRecusada('Você já está na lista de espera desta mesa.', code='ja_inscrito')
+    if outra := conflito_de_horario(usuario, mesa.inicio, mesa.fim, excluir_mesa=mesa):
+        _recusar_conflito(outra)
+
+    # Se sobrou lugar para quem já esperava, ele vem primeiro: ninguém fura a fila.
+    promover_espera(mesa.loja, mesa.inicio, mesa.fim, agora=agora)
+    if _cabe(mesa):
+        status = Inscricao.Status.CONFIRMADO
+    elif not mesa.travada(agora):
+        status = Inscricao.Status.ESPERA
+    else:
+        raise OperacaoRecusada(
+            'A mesa está sem lugar, e a lista de espera fechou 30 min antes do início.',
+            code='espera_fechada',
+        )
+
+    if inscricao is None:
+        return Inscricao.objects.create(mesa=mesa, usuario=usuario, status=status, entrou_em=agora)
+    inscricao.status, inscricao.entrou_em, inscricao.checkin_em = status, agora, None
+    inscricao.save(update_fields=['status', 'entrou_em', 'checkin_em'])
+    return inscricao
+
+
+@transaction.atomic
+def sair_da_mesa(mesa, usuario, agora=None):
+    """A pessoa sai da mesa ou da lista de espera.
+
+    Da espera, a qualquer momento. Confirmada, só até a trava: às 18h29 de uma
+    mesa das 19h dá para sair; às 18h30, não. Quem sai libera o lugar, e a
+    lista de espera sobe.
+    """
+    agora = agora or timezone.now()
+    _travar_loja(mesa.loja)
+    inscricao = (
+        Inscricao.objects.select_related('mesa__loja')
+        .filter(mesa=mesa, usuario=usuario, status__in=ATIVAS).first()
+    )
+    if inscricao is None:
+        raise OperacaoRecusada('Você não está nesta mesa.', code='nao_inscrito')
+    mesa = inscricao.mesa
+    confirmado = inscricao.status == Inscricao.Status.CONFIRMADO
+    if confirmado and mesa.travada(agora):
+        raise OperacaoRecusada(
+            'A saída fechou 30 min antes do início. Se não puder vir, avise quem organiza.',
+            code='travada',
+        )
+    inscricao.status = Inscricao.Status.CANCELADO
+    inscricao.save(update_fields=['status'])
+    if confirmado:
+        promover_espera(mesa.loja, mesa.inicio, mesa.fim, agora=agora)
+    return inscricao
+
+
+def promover_espera(loja, inicio, fim=None, agora=None):
+    """Confirma quem estava na espera e agora cabe. Devolve as inscrições promovidas.
+
+    Percorre, por ordem de chegada (`entrou_em`), a espera de todas as mesas
+    da loja que cruzam [inicio, fim) e ainda não travaram. Cobre a fila da
+    própria mesa e a de outras que esperavam lugar na loja. Ex.: a loja
+    lotou; Ana espera na Tormenta (com vaga) desde 10h e Beto no D&D (lotado)
+    desde 9h. Um lugar abre: Beto só sobe se o D&D também tiver vaga; senão,
+    sobe a Ana.
+
+    Chame dentro de uma transação que já travou a loja.
+    """
+    agora = agora or timezone.now()
+    na_fila = (
+        Inscricao.objects.select_related('mesa__loja')
+        .filter(
+            status=Inscricao.Status.ESPERA,
+            mesa__loja=loja,
+            mesa__status=Mesa.Status.ABERTA,
+            mesa__inicio__gt=agora + TRAVA_SAIDA,  # travada = espera congelada
+            mesa__fim__gt=inicio,
+        )
+        .order_by('entrou_em', 'pk')
+    )
+    if fim is not None:
+        na_fila = na_fila.filter(mesa__inicio__lt=fim)
+
+    promovidas = []
+    for inscricao in na_fila:
+        if _cabe(inscricao.mesa):
+            inscricao.status = Inscricao.Status.CONFIRMADO
+            inscricao.save(update_fields=['status'])
+            promovidas.append(inscricao)
+    return promovidas
+
+
+def _cabe(mesa):
+    """Mais uma pessoa confirmada cabe? A mesa tem vaga e a loja tem lugar no horário.
+
+    Conta direto no banco (sem números anotados antes), porque roda no meio
+    de mudanças.
+    """
+    confirmados = mesa.inscricoes.filter(status=Inscricao.Status.CONFIRMADO).count()
+    return confirmados < mesa.vagas and lugares_livres(mesa.loja, mesa.inicio, mesa.fim) >= 1
+
+
+def posicao_na_espera(inscricao):
+    """1 para quem chegou primeiro na fila da mesa, 2 para o seguinte..."""
+    return Inscricao.objects.filter(
+        mesa_id=inscricao.mesa_id, status=Inscricao.Status.ESPERA,
+    ).filter(
+        Q(entrou_em__lt=inscricao.entrou_em) | Q(entrou_em=inscricao.entrou_em, pk__lt=inscricao.pk)
+    ).count() + 1
+
+
+def _dia_e_horario(mesa):
+    inicio, fim = timezone.localtime(mesa.inicio), timezone.localtime(mesa.fim)
+    return f'{inicio:%d/%m}, {inicio:%H:%M}–{fim:%H:%M}'
+
+
+@transaction.atomic
+def liberar_lugares(loja, inicio, fim=None, agora=None):
+    """A loja ganhou lugares (no admin): a lista de espera do horário sobe.
+
+    Vale para mais lugares na loja, evento apagado, com menos lugares ou em
+    outro horário. Sem `fim`: de `inicio` em diante.
+    """
+    agora = agora or timezone.now()
+    loja = _travar_loja(loja)
+    return promover_espera(loja, max(inicio, agora), fim, agora=agora)
