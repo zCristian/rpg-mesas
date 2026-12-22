@@ -1,0 +1,18 @@
+{% load formularios %}
+{# Um campo de formulário no Bootstrap. Parâmetros: campo; rotulo e ajuda (no lugar dos do formulário); sem_rotulo (só para leitor de tela). #}
+{% if campo.is_hidden %}
+  {{ campo }}
+{% elif campo|e_caixa %}
+  <div class="form-check campo">
+    {{ campo|controle }}
+    <label class="form-check-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+    {% for erro in campo.errors %}<div class="invalid-feedback d-block">{{ erro }}</div>{% endfor %}
+  </div>
+{% else %}
+  <div class="campo">
+    <label class="form-label{% if sem_rotulo %} visually-hidden{% endif %}" for="{{ campo.id_for_label }}">{{ rotulo|default:campo.label }}</label>
+    {{ campo|controle }}
+    {% if ajuda or campo.help_text %}<div class="form-text">{{ ajuda|default:campo.help_text }}</div>{% endif %}
+    {% for erro in campo.errors %}<div class="invalid-feedback d-block">{{ erro }}</div>{% endfor %}
+  </div>
+{% endif %}

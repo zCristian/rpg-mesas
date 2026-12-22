@@ -1,0 +1,3 @@
+{# Os campos de um formulário do allauth, sempre com rótulo (o allauth às vezes pede sem, e o campo fica sem nome). #}
+{% for erro in attrs.form.non_field_errors %}<div class="alert alert-danger">{{ erro }}</div>{% endfor %}
+{% for campo in attrs.form %}{% include "formularios/_campo.html" with campo=campo %}{% endfor %}

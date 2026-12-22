@@ -83,6 +83,65 @@
   text-underline-offset: 0.2em;
 }
 
+.barra-links {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.barra-link {
+  color: #fff;
+  font-size: 0.95rem;
+  text-decoration: none;
+}
+
+.barra-link:hover,
+.barra-link:focus-visible {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.barra-link-destaque {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 999px;
+}
+
+.barra-perfil {
+  display: block;
+  border-radius: 50%;
+}
+
+.barra-perfil:focus-visible {
+  outline: 3px solid rgba(255, 255, 255, 0.6);
+  outline-offset: 2px;
+}
+
+/* Foto da conta Google ou a inicial do nome */
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.avatar-inicial {
+  background: var(--rm-verde);
+  color: #fff;
+  font-weight: 700;
+}
+
+.avatar-grande {
+  width: 3.5rem;
+  height: 3.5rem;
+  font-size: 1.4rem;
+}
+
 /* --- Página --- */
 
 .conteudo {
@@ -505,4 +564,81 @@ h1, h2, h3 {
   border-radius: 999px;
   background: #fff;
   font-size: 0.9rem;
+}
+
+/* --- Conta e formulários --- */
+
+.conta {
+  max-width: 26rem;
+  margin: 0 auto;
+}
+
+.conta-titulo {
+  margin-bottom: 0.35rem;
+  font-size: 1.6rem;
+}
+
+.formulario {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.campo .form-text {
+  color: var(--bs-secondary-color);
+}
+
+.btn-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 1.25rem;
+  border: 1px solid #c9c4ba;
+  background: #fff;
+  color: var(--rm-tinta);
+  font-weight: 500;
+}
+
+.btn-google:hover {
+  border-color: var(--rm-tinta);
+  background: #fff;
+  color: var(--rm-tinta);
+}
+
+/* "ou" entre o Google e o e-mail */
+.divisor {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.5rem 0 0.25rem;
+  color: var(--bs-secondary-color);
+  font-size: 0.875rem;
+}
+
+.divisor::before,
+.divisor::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--rm-borda);
+}
+
+.campo-codigo {
+  font-size: 1.5rem;
+  letter-spacing: 0.35em;
+  font-variant-numeric: tabular-nums;
+}
+
+.acoes-secundarias {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-top: 0.75rem;
+}
+
+.perfil-topo {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
 }

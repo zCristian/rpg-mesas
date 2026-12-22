@@ -1,0 +1,6 @@
+{% autoescape off %}Olá!
+
+{% block content %}{% endblock content %}
+
+RPG Mesas · mesas de RPG e tabuleiro nas lojas
+{% endautoescape %}

@@ -1,0 +1,6 @@
+{% extends "account/email/base_message.txt" %}
+{% block content %}{% autoescape off %}Alguém tentou criar uma conta no RPG Mesas com este e-mail ({{ email }}), mas ele já tem conta.
+
+Para entrar, abra a tela de entrar do site e peça um código por e-mail.
+
+Se não foi você, pode ignorar este e-mail.{% endautoescape %}{% endblock content %}

@@ -1,0 +1,8 @@
+{% extends "account/email/base_message.txt" %}
+{% block content %}{% autoescape off %}Seu código para entrar no RPG Mesas:
+
+{{ code }}
+
+Digite na tela que ficou aberta. Ele vale por 10 minutos.
+
+Se não foi você que pediu, pode ignorar este e-mail: ninguém entra sem o código.{% endautoescape %}{% endblock content %}

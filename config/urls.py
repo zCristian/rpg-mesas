@@ -7,5 +7,7 @@ from django.urls import include, path
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('contas/', include('allauth.urls')),  # entrar, sair, código por e-mail, Google
+    path('', include('contas.urls')),
     path('', include('mesas.urls')),
 ]

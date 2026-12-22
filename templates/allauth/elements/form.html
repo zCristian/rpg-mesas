@@ -1,0 +1,5 @@
+{% load allauth %}
+<form class="formulario" method="{{ attrs.method }}"{% if attrs.action %} action="{{ attrs.action }}"{% endif %}>
+  {% slot body %}{% endslot %}
+  <div class="acoes">{% slot actions %}{% endslot %}</div>
+</form>

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% comment %}
+  Tela de entrar, no lugar da do allauth (que pede e-mail e senha: aqui não há senha).
+  Google sempre que configurado; código por e-mail só onde o e-mail funciona (LOGIN_POR_EMAIL).
+  O "next" leva a pessoa de volta para onde estava (ex.: a mesa em que ia entrar).
+{% endcomment %}
+{% load socialaccount %}
+{% block title %}Entrar · RPG Mesas{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+  <section class="conta">
+    <h1 class="conta-titulo">Entrar</h1>
+    <p class="cabecalho-detalhe">Para entrar nas mesas e criar as suas. Sem senha.</p>
+
+    {% if login_com_google %}
+      <form method="post" action="{% provider_login_url 'google' next=redirect_field_value %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-google btn-lg w-100">
+          <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.5 2.9-2.2 5.4-4.7 7.1l7.6 5.9c4.4-4.1 6.9-10.1 6.9-17.5z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.5 0 20.1 0 24s1 7.5 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>
+          Continuar com o Google
+        </button>
+      </form>
+    {% endif %}
+
+    {% if login_por_email %}
+      {% if login_com_google %}<div class="divisor" role="separator"><span>ou</span></div>{% endif %}
+      <form class="formulario" method="post" action="{% url 'account_request_login_code' %}">
+        {% csrf_token %}
+        {{ redirect_field }}
+        <div class="campo">
+          <label class="form-label" for="id_email">Seu e-mail</label>
+          <input class="form-control form-control-lg" type="email" name="email" id="id_email" required autocomplete="email" inputmode="email">
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg w-100">Receber o código por e-mail</button>
+      </form>
+      <p class="nota mt-3">
+        Primeira vez?
+        <a href="{% url 'account_signup' %}{% if redirect_field_value %}?next={{ redirect_field_value|urlencode }}{% endif %}">Crie sua conta com o e-mail</a>.
+      </p>
+    {% endif %}
+
+    {% if not login_com_google and not login_por_email %}
+      <div class="alert alert-warning">O login ainda não está configurado neste site.</div>
+    {% endif %}
+  </section>
+{% endblock %}

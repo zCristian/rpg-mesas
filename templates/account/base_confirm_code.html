@@ -1,0 +1,48 @@
+{% extends "account/base_entrance.html" %}
+{% comment %}
+  Tela de digitar o código (entrar e confirmar o e-mail), no lugar da do allauth.
+  Os blocos title e action_url vêm das telas filhas do allauth
+  (confirm_login_code.html, confirm_email_verification_code.html).
+  O campo é escrito à mão para abrir o teclado numérico no celular e aceitar
+  o código que o celular sugere a partir do e-mail (autocomplete="one-time-code").
+{% endcomment %}
+{% block content %}
+  <section class="conta">
+    <h1 class="conta-titulo">Digite o código</h1>
+    <p class="cabecalho-detalhe">Mandamos um código de 6 dígitos para <strong>{{ email }}</strong>. Ele vale por 10 minutos.</p>
+
+    <form class="formulario" method="post" action="{% block action_url %}{% endblock %}">
+      {% csrf_token %}
+      {{ redirect_field }}
+      {% for erro in verify_form.non_field_errors %}<div class="alert alert-danger">{{ erro }}</div>{% endfor %}
+      <div class="campo">
+        <label class="form-label" for="id_code">Código</label>
+        <input class="form-control form-control-lg campo-codigo{% if verify_form.code.errors %} is-invalid{% endif %}" type="text" name="code" id="id_code"
+               inputmode="numeric" autocomplete="one-time-code" maxlength="6" required autofocus>
+        {% for erro in verify_form.code.errors %}<div class="invalid-feedback d-block">{{ erro }}</div>{% endfor %}
+      </div>
+      <button type="submit" class="btn btn-primary btn-lg w-100">Entrar</button>
+    </form>
+
+    <div class="acoes-secundarias">
+      {% if can_resend %}
+        <form method="post">{# sem action: envia para esta mesma tela #}
+          {% csrf_token %}
+          {{ redirect_field }}
+          <input type="hidden" name="action" value="resend">
+          <button type="submit" class="btn btn-link px-0">Mandar outro código</button>
+        </form>
+      {% endif %}
+      {% if cancel_url %}
+        <a class="btn btn-link px-0" href="{{ cancel_url }}">Usar outro e-mail</a>
+      {% else %}
+        <form method="post" action="{% url 'account_logout' %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{% url 'account_login' %}">
+          <button type="submit" class="btn btn-link px-0">Usar outro e-mail</button>
+        </form>
+      {% endif %}
+    </div>
+    <p class="nota">Não chegou? Veja a pasta de spam.</p>
+  </section>
+{% endblock content %}

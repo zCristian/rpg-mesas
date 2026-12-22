@@ -44,7 +44,16 @@
   <header class="barra">
     <nav class="container barra-conteudo" aria-label="Principal">
       <a class="barra-marca" href="{% url 'mesas:home' %}">RPG Mesas</a>
-      {# M3: "Minhas mesas" e "Entrar"/"Sair" entram aqui. #}
+      <div class="barra-links">
+        {% if user.is_authenticated %}
+          <a class="barra-perfil" href="{% url 'contas:perfil' %}" title="Seu perfil">
+            {% include "contas/_avatar.html" with pessoa=user %}
+            <span class="visually-hidden">Seu perfil</span>
+          </a>
+        {% else %}
+          <a class="barra-link" href="{% url 'account_login' %}?next={{ request.get_full_path|urlencode }}">Entrar</a>
+        {% endif %}
+      </div>
     </nav>
   </header>
 

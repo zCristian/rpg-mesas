@@ -1,0 +1,6 @@
+{# Foto da conta Google ou, sem foto, a inicial do nome. Parâmetros: pessoa; tamanho ("grande" ou nada). #}
+{% if pessoa.foto %}
+  <img class="avatar{% if tamanho %} avatar-{{ tamanho }}{% endif %}" src="{{ pessoa.foto }}" alt="" referrerpolicy="no-referrer">
+{% else %}
+  <span class="avatar avatar-inicial{% if tamanho %} avatar-{{ tamanho }}{% endif %}" aria-hidden="true">{{ pessoa.inicial }}</span>
+{% endif %}

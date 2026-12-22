@@ -92,6 +92,10 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    # Login (django-allauth): Google e código por e-mail, sem senha.
+    'allauth',
+    'allauth.account',
+    'allauth.socialaccount',
     'contas',
     'mesas',
 ]
@@ -109,6 +113,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'allauth.account.middleware.AccountMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -116,8 +121,8 @@ ROOT_URLCONF = 'config.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        # templates/ do projeto: base.html e páginas compartilhadas (e, no M3,
-        # as telas do allauth sobrescritas). Páginas de cada app ficam em
+        # templates/ do projeto: base.html, páginas compartilhadas e as telas
+        # do allauth sobrescritas (account/, allauth/). Páginas de cada app ficam em
         # <app>/templates/<app>/, encontradas via APP_DIRS.
         'DIRS': [BASE_DIR / 'templates'],
         'APP_DIRS': True,
@@ -126,6 +131,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'contas.contexto.login',
             ],
         },
     },
@@ -229,3 +235,63 @@ MAILERS = {
 # https://docs.djangoproject.com/en/6.1/ref/contrib/messages/
 # O nível de erro do Django se chama "error"; no Bootstrap, a cor é "danger".
 MESSAGE_TAGS = {mensagens.ERROR: 'danger'}
+
+
+# Login (django-allauth)
+# https://docs.allauth.org/en/latest/account/configuration.html
+# Decisões de 2026-12-22: sem senha nunca; Google sempre; código por e-mail
+# só onde o e-mail funciona. Em produção ele fica desligado até haver domínio
+# próprio (o Railway bloqueia SMTP no Free/Hobby, e sem domínio o e-mail não
+# chega). No computador local, o código aparece no terminal.
+
+AUTHENTICATION_BACKENDS = [
+    'allauth.account.auth_backends.AuthenticationBackend',
+    # O admin continua entrando com usuário e senha (o allauth só aceita
+    # e-mail). A senha do admin é forte: o garantir_admin recusa senha fraca.
+    'django.contrib.auth.backends.ModelBackend',
+]
+
+LOGIN_URL = 'account_login'
+LOGIN_REDIRECT_URL = 'mesas:home'
+ACCOUNT_LOGOUT_REDIRECT_URL = 'mesas:home'
+
+ACCOUNT_LOGIN_METHODS = {'email'}
+ACCOUNT_SIGNUP_FIELDS = ['email*']  # sem senha; nome e sobrenome vêm do formulário abaixo
+ACCOUNT_SIGNUP_FORM_CLASS = 'contas.forms.CadastroForm'
+ACCOUNT_UNIQUE_EMAIL = True
+ACCOUNT_SESSION_REMEMBER = True  # continua logado no celular
+ACCOUNT_EMAIL_SUBJECT_PREFIX = ''  # o assunto já diz RPG Mesas (textos em templates/account/email/)
+ACCOUNT_DEFAULT_HTTP_PROTOCOL = 'http' if DEBUG else 'https'
+
+# Códigos de 6 dígitos, sem traço: no celular abre o teclado numérico.
+ALLAUTH_USER_CODE_FORMAT = {'numeric': True, 'length': 6, 'dashed': False}
+
+LOGIN_POR_EMAIL = env_bool('LOGIN_POR_EMAIL', DEBUG)
+if LOGIN_POR_EMAIL:
+    ACCOUNT_LOGIN_BY_CODE_ENABLED = True
+    ACCOUNT_EMAIL_VERIFICATION = 'mandatory'  # o cadastro também confirma o e-mail por código
+    ACCOUNT_EMAIL_VERIFICATION_BY_CODE_ENABLED = True
+    # 10 minutos (a tela do código diz isso): dá tempo de abrir o e-mail no celular.
+    ACCOUNT_LOGIN_BY_CODE_TIMEOUT = ACCOUNT_EMAIL_VERIFICATION_BY_CODE_TIMEOUT = 10 * 60
+else:
+    SOCIALACCOUNT_ONLY = True  # só o Google (o allauth exige e-mail sem verificação nesse modo)
+    ACCOUNT_EMAIL_VERIFICATION = 'none'
+
+# Google: credenciais nas variáveis de ambiente, nunca no banco nem no git.
+# Sem elas (no computador local), o botão do Google não aparece.
+GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID', '')
+GOOGLE_CLIENT_SECRET = os.environ.get('GOOGLE_CLIENT_SECRET', '')
+LOGIN_COM_GOOGLE = bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET)
+if LOGIN_COM_GOOGLE:
+    INSTALLED_APPS.append('allauth.socialaccount.providers.google')
+SOCIALACCOUNT_PROVIDERS = {
+    'google': {
+        'APP': {'client_id': GOOGLE_CLIENT_ID, 'secret': GOOGLE_CLIENT_SECRET, 'key': ''},
+        'SCOPE': ['profile', 'email'],
+        'AUTH_PARAMS': {'access_type': 'online'},
+    },
+}
+# O Google já confirmou o e-mail: quem criou conta pelo e-mail e depois entra
+# pelo Google cai na mesma conta, sem duplicar.
+SOCIALACCOUNT_EMAIL_AUTHENTICATION = True
+SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = True

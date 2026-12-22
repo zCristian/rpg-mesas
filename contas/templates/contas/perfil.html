@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Seu perfil · RPG Mesas{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+  <section class="conta">
+    <div class="perfil-topo">
+      {% include "contas/_avatar.html" with pessoa=user tamanho="grande" %}
+      <div>
+        <h1 class="conta-titulo mb-0">{{ user.get_full_name|default:user.nome_publico }}</h1>
+        <div class="nota">Nas mesas: {{ user.nome_publico }}</div>
+      </div>
+    </div>
+
+    <form class="formulario" method="post">
+      {% csrf_token %}
+      {% for campo in form %}{% include "formularios/_campo.html" %}{% endfor %}
+      <div class="campo">
+        <span class="form-label">E-mail</span>
+        <div>{{ user.email }}</div>
+        <div class="form-text">Só você vê o seu e-mail.</div>
+      </div>
+      <button type="submit" class="btn btn-primary w-100">Salvar</button>
+    </form>
+
+    <form class="mt-4" method="post" action="{% url 'account_logout' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-outline-secondary w-100">Sair da conta</button>
+    </form>
+  </section>
+{% endblock %}

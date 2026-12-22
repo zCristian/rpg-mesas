@@ -1,0 +1,32 @@
+"""Formulários de conta: o cadastro por e-mail (allauth) e o perfil."""
+
+from django import forms
+from django.contrib.auth import get_user_model
+
+
+class CadastroForm(forms.Form):
+    """Campos a mais no cadastro por e-mail do allauth (ACCOUNT_SIGNUP_FORM_CLASS).
+
+    Sem senha: o e-mail é confirmado por um código. Quem entra pelo Google
+    não passa por aqui; o nome vem do Google.
+    """
+
+    first_name = forms.CharField(label='Nome', max_length=150, widget=forms.TextInput(attrs={'autocomplete': 'given-name'}))
+    last_name = forms.CharField(label='Sobrenome', max_length=150, widget=forms.TextInput(attrs={'autocomplete': 'family-name'}))
+
+    def signup(self, request, user):
+        user.first_name = self.cleaned_data['first_name'].strip()
+        user.last_name = self.cleaned_data['last_name'].strip()
+        user.save(update_fields=['first_name', 'last_name'])
+
+
+class PerfilForm(forms.ModelForm):
+    class Meta:
+        model = get_user_model()
+        fields = ['first_name', 'last_name']
+        labels = {'first_name': 'Nome', 'last_name': 'Sobrenome'}
+        help_texts = {'last_name': 'Nas mesas aparece só a inicial do sobrenome.'}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['first_name'].required = True
