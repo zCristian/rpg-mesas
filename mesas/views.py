@@ -1,7 +1,7 @@
 """Páginas públicas: lista de lojas, agenda da loja e página da mesa.
 
-Views finas: buscam os objetos, pedem as regras ao services.py e renderizam.
-Nenhuma página pede login (M3).
+Views finas: buscam os objetos, pedem as regras ao services.py e os textos ao
+compartilhar.py, e renderizam. Nenhuma página pede login (M3).
 """
 
 from django.db.models import Count, Q
@@ -9,7 +9,7 @@ from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.utils.cache import patch_vary_headers
 
-from . import services
+from . import compartilhar, services
 from .models import Inscricao, Jogo, Loja, Mesa
 
 
@@ -45,6 +45,8 @@ def loja(request, slug):
     if pedido_parcial(request):
         resposta = render(request, 'mesas/_agenda.html', contexto)
     else:
+        url = request.build_absolute_uri(url_da_loja)
+        contexto['link_whatsapp'] = compartilhar.link_whatsapp(compartilhar.texto_da_loja(loja, url))
         resposta = render(request, 'mesas/loja.html', contexto)
 
     # A mesma URL responde a página inteira ou só a agenda, conforme o
@@ -64,10 +66,12 @@ def mesa(request, pk):
         for inscricao in mesa.inscricoes.filter(status=Inscricao.Status.CONFIRMADO)
         .select_related('usuario').order_by('entrou_em')
     ]
+    url = request.build_absolute_uri(mesa.get_absolute_url())
     return render(request, 'mesas/mesa.html', {
         'mesa': mesa,
         'estado': estado,
         'jogadores': jogadores,
+        'link_whatsapp': compartilhar.link_whatsapp(compartilhar.texto_da_mesa(mesa, estado, url)),
     })
 
 

@@ -7,6 +7,7 @@ prévia do link, o aviso de demonstração e os nomes públicos.
 
 from datetime import timedelta
 from decimal import Decimal
+from urllib.parse import unquote
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -140,6 +141,14 @@ class PaginaDaMesaTests(PaginasTestCase):
 
     def test_botao_de_entrar_desativado_ate_o_m3(self):
         self.assertContains(self.get(), '<button type="button" class="btn btn-primary btn-lg" disabled>', html=False)
+
+    def test_whatsapp_com_o_texto_da_mesa(self):
+        resposta = self.get()
+        link = resposta.context['link_whatsapp']
+        self.assertContains(resposta, link.replace('&', '&amp;'))
+        texto = unquote(link.removeprefix('https://wa.me/?text='))
+        self.assertTrue(texto.startswith('Bora jogar? *Tormenta20: one-shot para iniciantes*\n'))
+        self.assertTrue(texto.endswith(f'http://testserver/m/{self.mesa.pk}/'))
 
     def test_mesa_cancelada_abre_com_aviso_e_sem_compartilhar(self):
         Mesa.objects.filter(pk=self.mesa.pk).update(status=Mesa.Status.CANCELADA)

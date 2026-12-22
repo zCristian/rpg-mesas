@@ -1,16 +1,18 @@
-"""Testes da formatação (formatos.py).
+"""Testes da formatação (formatos.py) e do texto do WhatsApp (compartilhar.py).
 
 Sem banco: objetos montados em memória, como em test_custo.py.
 """
 
 from datetime import date, datetime, timedelta, timezone as tz
 from decimal import Decimal
+from urllib.parse import unquote
 from zoneinfo import ZoneInfo
 
 from django.test import SimpleTestCase
 
-from mesas import formatos
+from mesas import compartilhar, formatos
 from mesas.models import Loja, Mesa
+from mesas.services import EstadoDaMesa, Situacao
 
 FUSO = ZoneInfo('America/Sao_Paulo')
 R = 'R$\u00a0'  # "R$" + espaço que não quebra linha
@@ -95,3 +97,27 @@ class CobrancaDaLojaTests(SimpleTestCase):
                          f'Entrada {R}15 por pessoa (vale o dia todo) + consumo')
         loja.modelo_cobranca = Loja.ModeloCobranca.CONSUMO
         self.assertEqual(formatos.cobranca_da_loja(loja), 'Sem taxa de mesa: só o consumo no local')
+
+
+class CompartilharTests(SimpleTestCase):
+    URL = 'https://rpg-mesas-production.up.railway.app/m/12/'
+
+    def test_texto_da_mesa_e_o_exemplo_aprovado(self):
+        texto = compartilhar.texto_da_mesa(mesa_da_historia(), EstadoDaMesa(Situacao.VAGAS, 2, 0), self.URL)
+        self.assertEqual(texto, '\n'.join([
+            'Bora jogar? *Tormenta20: one-shot para iniciantes*',
+            'Quinta, 24/12, das 19h às 23h, na Dalaran Games',
+            f'2 vagas · ~{R}16 por pessoa',
+            self.URL,
+        ]))
+
+    def test_texto_da_mesa_lotada(self):
+        texto = compartilhar.texto_da_mesa(mesa_da_historia(), EstadoDaMesa(Situacao.LOTADA, 0, 2), self.URL)
+        self.assertIn(f'Mesa lotada · entre na lista de espera · ~{R}16 por pessoa', texto)
+
+    def test_link_do_whatsapp_leva_o_texto_inteiro(self):
+        texto = 'Bora jogar? *Tormenta*\nQuinta & cia\nhttps://x.com/m/1/'
+        link = compartilhar.link_whatsapp(texto)
+        self.assertTrue(link.startswith('https://wa.me/?text='))
+        self.assertNotIn(' ', link)
+        self.assertEqual(unquote(link.removeprefix('https://wa.me/?text=')), texto)
