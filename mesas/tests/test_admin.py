@@ -131,7 +131,7 @@ class RecriarAgendaDaDemoTests(TestCase):
         Mesa.objects.filter(loja=demo).update(inicio=timezone.now() - timedelta(days=30),
                                               fim=timezone.now() - timedelta(days=30) + timedelta(hours=4))
         resposta = self.acao(demo)
-        self.assertContains(resposta, 'Agenda da demo recriada')
+        self.assertContains(resposta, 'Datas da demo atualizadas')
         self.assertContains(resposta, 'Mesa da história')
         self.assertTrue(Mesa.objects.filter(loja=demo, inicio__gt=timezone.now()).exists())
 

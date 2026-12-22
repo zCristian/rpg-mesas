@@ -60,7 +60,7 @@ class LojaAdmin(admin.ModelAdmin):
     inlines = [LojaMembroInline]
     actions = ['recriar_agenda_da_demo']
 
-    @admin.action(description='Recriar a agenda da demo (datas desta semana)', permissions=['change'])
+    @admin.action(description='Atualizar as datas da demo para esta semana', permissions=['change'])
     def recriar_agenda_da_demo(self, request, queryset):
         """O mesmo que `seed_demo --recriar`, sem terminal (decisão de 2026-12-22).
 
@@ -80,11 +80,11 @@ class LojaAdmin(admin.ModelAdmin):
         try:
             call_command('seed_demo', '--recriar', stdout=saida)
         except CommandError as erro:
-            self.message_user(request, f'A agenda não foi recriada: {erro}', messages.ERROR)
+            self.message_user(request, f'As datas da demo não foram atualizadas: {erro}', messages.ERROR)
             return
         # Do resumo do comando, a linha da mesa da história (dia e vagas).
         historia = next((linha.strip() for linha in saida.getvalue().splitlines() if 'Mesa da história' in linha), '')
-        self.message_user(request, f'Agenda da demo recriada com as datas desta semana. {historia}', messages.SUCCESS)
+        self.message_user(request, f'Datas da demo atualizadas: as mesas fictícias foram geradas de novo a partir de hoje. {historia}', messages.SUCCESS)
 
 
 # --- Jogo ---
