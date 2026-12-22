@@ -1,0 +1,99 @@
+/*
+ * Estilo do site, por cima do Bootstrap 5.3.
+ *
+ * As cores são provisórias: a identidade visual (nome, logo, cores) é do M5.
+ * Para trocar, mude as variáveis --rm-* abaixo; o resto do arquivo usa só elas.
+ */
+
+:root {
+  --rm-tinta: #1f2a30;        /* texto e barra do topo */
+  --rm-papel: #f5f2ec;        /* fundo, um branco quente */
+  --rm-verde: #2d6a4f;        /* cor principal (feltro de mesa de jogo) */
+  --rm-verde-escuro: #24553f; /* botão com o mouse em cima */
+  --rm-verde-fundo: #e3efe8;  /* fundo de destaques em verde */
+  --rm-ambar: #9a6412;        /* destaque de atenção (poucas vagas, espera) */
+  --rm-ambar-fundo: #f8ecd4;
+  --rm-borda: #e2ddd3;
+
+  /* O Bootstrap 5.3 lê as cores destas variáveis. */
+  --bs-body-bg: var(--rm-papel);
+  --bs-body-color: var(--rm-tinta);
+  --bs-border-color: var(--rm-borda);
+  --bs-primary: #2d6a4f;
+  --bs-primary-rgb: 45, 106, 79;
+  --bs-link-color: #2d6a4f;
+  --bs-link-color-rgb: 45, 106, 79;
+  --bs-link-hover-color: #24553f;
+  --bs-link-hover-color-rgb: 36, 85, 63;
+  --bs-secondary-color: rgba(31, 42, 48, 0.72);
+  --bs-border-radius: 0.5rem;
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--rm-verde);
+  --bs-btn-border-color: var(--rm-verde);
+  --bs-btn-hover-bg: var(--rm-verde-escuro);
+  --bs-btn-hover-border-color: var(--rm-verde-escuro);
+  --bs-btn-active-bg: var(--rm-verde-escuro);
+  --bs-btn-active-border-color: var(--rm-verde-escuro);
+  --bs-btn-disabled-bg: var(--rm-verde);
+  --bs-btn-disabled-border-color: var(--rm-verde);
+}
+
+/* Conteúdo em coluna estreita: a agenda é lida no celular, e no computador
+   uma linha muito longa fica difícil de seguir. */
+.container {
+  max-width: 46rem;
+}
+
+/* --- Topo --- */
+
+.barra {
+  background: var(--rm-tinta);
+}
+
+.barra-conteudo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.25rem;
+}
+
+.barra-marca {
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.barra-marca:hover,
+.barra-marca:focus-visible {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* --- Página --- */
+
+.conteudo {
+  padding-top: 1.5rem;
+  padding-bottom: 2.5rem;
+  min-height: calc(100vh - 3.25rem - 4rem);
+}
+
+h1, h2, h3 {
+  letter-spacing: -0.015em;
+}
+
+.mensagens {
+  margin-bottom: 1.25rem;
+}
+
+.rodape {
+  padding-top: 1.25rem;
+  padding-bottom: 2rem;
+  border-top: 1px solid var(--rm-borda);
+  color: var(--bs-secondary-color);
+  font-size: 0.875rem;
+}

@@ -1,16 +1,48 @@
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="pt-br">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}RPG Mesas{% endblock %}</title>
-  {# M2: Bootstrap 5 e HTMX via CDN, meta tags Open Graph #}
+  <meta name="description" content="{% block descricao %}Agenda de mesas de RPG e jogos de tabuleiro nas lojas: veja as vagas, o custo por pessoa e entre na mesa.{% endblock %}">
+  {# Cor da barra do navegador no celular (a mesma do topo do site). #}
+  <meta name="theme-color" content="#1f2a30">
+
+  {# Bootstrap 5.3 (só o CSS; o JS entra quando alguma tela precisar) e HTMX 2, pela CDN. #}
+  {# O integrity é o hash do arquivo original: se a CDN servir outra coisa, o navegador recusa. #}
+  {# Ao trocar de versão, troque o hash junto (está na documentação de cada um). #}
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+        integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+  <link rel="stylesheet" href="{% static 'css/site.css' %}">
+  <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js"
+          integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous" defer></script>
   {% block head %}{% endblock %}
 </head>
-{# M2: hx-headers com o token CSRF no <body> (a skill htmx-patterns assume isso) #}
-<body>
-  <main>
+{# O token CSRF vai em toda requisição do HTMX (ex.: entrar/sair da mesa, no M3); sem ele, o Django recusa o POST com 403. #}
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <a class="visually-hidden-focusable" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="barra">
+    <nav class="container barra-conteudo" aria-label="Principal">
+      <a class="barra-marca" href="{% url 'mesas:home' %}">RPG Mesas</a>
+      {# M3: "Minhas mesas" e "Entrar"/"Sair" entram aqui. #}
+    </nav>
+  </header>
+
+  <main id="conteudo" class="container conteudo">
+    {% if messages %}
+      <div class="mensagens">
+        {% for mensagem in messages %}
+          <div class="alert alert-{{ mensagem.level_tag|default:'info' }}" role="status">{{ mensagem }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
     {% block content %}{% endblock %}
   </main>
+
+  <footer class="container rodape">
+    RPG Mesas · mesas de RPG e tabuleiro nas lojas
+  </footer>
 </body>
 </html>

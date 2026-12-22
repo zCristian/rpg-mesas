@@ -15,6 +15,7 @@ import os
 from pathlib import Path
 
 import dj_database_url
+from django.contrib.messages import constants as mensagens
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
@@ -184,6 +185,10 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 
+# static/ do projeto: CSS e imagens do site todo (o base.html usa).
+# Arquivos de um app só ficam em <app>/static/<app>/.
+STATICFILES_DIRS = [BASE_DIR / 'static']
+
 # Para onde o `collectstatic` copia os arquivos no deploy (fora do git).
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
@@ -218,3 +223,9 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+
+# Mensagens ("Você entrou na mesa!", erros)
+# https://docs.djangoproject.com/en/6.1/ref/contrib/messages/
+# O nível de erro do Django se chama "error"; no Bootstrap, a cor é "danger".
+MESSAGE_TAGS = {mensagens.ERROR: 'danger'}
