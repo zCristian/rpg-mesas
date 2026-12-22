@@ -1,18 +1,22 @@
 """Formulário de criar mesa (decisões de 2026-12-22).
 
-Dia, horário em passos de 30 min e duração de 1h a 8h, também de 30 em 30:
-assim ninguém marca 19h07, e a conta do custo fica fácil de prever. As
+Dia numa lista dos próximos 30 dias, em dia/mês/ano ("Quinta, 24/12/2026"):
+o calendário do navegador segue o idioma do aparelho e mostraria 12/24/2026
+num navegador em inglês. Horário em passos de 30 min e duração de 1h a 8h,
+também de 30 em 30: assim ninguém marca 19h07, e a conta do custo fica fácil
+de prever. As
 regras que olham as outras mesas (lugares da loja, conflito de horário, até
 30 dias à frente) ficam no services.criar_mesa; este formulário só monta os
 dados e mostra os erros no campo certo.
 """
 
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 
 from django import forms
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
+from .formatos import data_completa
 from .formatos import duracao as formatar_duracao
 from .models import Jogo, Loja, Mesa
 from .services import ANTECEDENCIA_MAXIMA
@@ -30,6 +34,16 @@ CAMPO_DA_RECUSA = {
 }
 
 
+def _rotulo_do_dia(dia, hoje):
+    """"Hoje (terça, 22/12/2026)", "Amanhã (quarta, 23/12/2026)", "Quinta, 24/12/2026"."""
+    completa = data_completa(dia)
+    if dia == hoje:
+        return f'Hoje ({completa[0].lower()}{completa[1:]})'
+    if dia == hoje + timedelta(days=1):
+        return f'Amanhã ({completa[0].lower()}{completa[1:]})'
+    return completa
+
+
 def _rotulo_do_horario(h):
     """time(19, 0) → "19h"; time(19, 30) → "19h30" (como formatos.hora)."""
     return f'{h.hour}h{h.minute:02d}' if h.minute else f'{h.hour}h'
@@ -42,7 +56,7 @@ class MesaForm(forms.Form):
         label='Título', max_length=100,
         widget=forms.TextInput(attrs={'placeholder': 'Ex.: Tormenta20: one-shot para iniciantes'}),
     )
-    dia = forms.DateField(widget=forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'))
+    dia = forms.TypedChoiceField(coerce=date.fromisoformat)  # opções no __init__: de hoje a 30 dias
     horario = forms.TypedChoiceField(
         label='Horário', coerce=time.fromisoformat, initial='19:00',
         choices=[(h.isoformat('minutes'), _rotulo_do_horario(h)) for h in HORARIOS],
@@ -64,9 +78,8 @@ class MesaForm(forms.Form):
     def __init__(self, *args, agora=None, **kwargs):
         super().__init__(*args, **kwargs)
         hoje = timezone.localdate(agora or timezone.now())
-        self.fields['dia'].widget.attrs.update(
-            min=hoje.isoformat(), max=(hoje + ANTECEDENCIA_MAXIMA).isoformat(),
-        )
+        dias = (hoje + timedelta(days=n) for n in range(ANTECEDENCIA_MAXIMA.days + 1))
+        self.fields['dia'].choices = [(dia.isoformat(), _rotulo_do_dia(dia, hoje)) for dia in dias]
         # Jogos agrupados por tipo: RPG primeiro, depois tabuleiro.
         jogos = Jogo.objects.order_by('nome')
         self.fields['jogo'].choices = [('', 'Escolha o jogo')] + [

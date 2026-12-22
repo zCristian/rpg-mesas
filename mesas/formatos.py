@@ -54,6 +54,12 @@ def dia_e_data(valor):
     return f'{DIAS[data.weekday()]}, {data:%d/%m}'
 
 
+def data_completa(valor):
+    """"Quinta, 24/12/2026" (dia, mês e ano, em qualquer navegador)."""
+    data = _data(valor)
+    return f'{DIAS[data.weekday()]}, {data:%d/%m/%Y}'
+
+
 def dia_curto(valor):
     """"Qui 24/12" (para a prévia do link, onde o espaço é pouco)."""
     data = _data(valor)

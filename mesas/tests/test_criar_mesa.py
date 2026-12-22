@@ -7,7 +7,8 @@ Cenário (test_paginas.PaginasTestCase): loja de 20 lugares; amanhã às 19h, a
 Tormenta (4 vagas, 2 confirmados: ocupa 3) e a Catan (ocupa 1) → 16 livres.
 """
 
-from datetime import timedelta
+from datetime import datetime, time, timedelta
+from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.urls import reverse
@@ -76,12 +77,29 @@ class CriarMesaTests(CriarMesaTestCase):
         self.assertFormError(self.criar(horario='19:15').context['form'], 'horario',
                              'Faça uma escolha válida. 19:15 não é uma das escolhas disponíveis.')
 
-    def test_dia_no_passado_e_longe_demais_dao_erro_no_dia(self):
-        ontem = (timezone.localdate() - timedelta(days=1)).isoformat()
-        self.assertFormError(self.criar(dia=ontem).context['form'], 'dia', 'A mesa precisa começar no futuro.')
-        longe = (timezone.localdate() + timedelta(days=31)).isoformat()
-        self.assertFormError(self.criar(dia=longe).context['form'], 'dia', 'Dá para marcar mesas até 30 dias à frente.')
+    def test_dia_em_dia_mes_ano_de_hoje_a_30_dias(self):
+        hoje = timezone.localdate()
+        opcoes = self.client.get(reverse('mesas:criar_mesa')).context['form'].fields['dia'].choices
+        self.assertEqual(len(opcoes), 31)
+        self.assertEqual(opcoes[0][0], hoje.isoformat())
+        self.assertTrue(opcoes[0][1].startswith('Hoje ('))
+        self.assertTrue(opcoes[1][1].startswith('Amanhã ('))
+        self.assertTrue(opcoes[2][1].endswith(f'{hoje + timedelta(days=2):%d/%m/%Y}'))  # "Quinta, 24/12/2026"
+        self.assertEqual(opcoes[-1][0], (hoje + timedelta(days=30)).isoformat())
+
+    def test_ontem_e_daqui_a_31_dias_nem_aparecem(self):
+        for dias in (-1, 31):
+            dia = (timezone.localdate() + timedelta(days=dias)).isoformat()
+            self.assertFormError(self.criar(dia=dia).context['form'], 'dia',
+                                 f'Faça uma escolha válida. {dia} não é uma das escolhas disponíveis.')
         self.assertFalse(Mesa.objects.filter(titulo='Tormenta20: a cripta').exists())
+
+    def test_hoje_num_horario_que_ja_passou_da_erro_no_dia(self):
+        # Hoje às 20h: marcar para hoje às 19h já é passado (quem recusa é o services.criar_mesa).
+        hoje_20h = timezone.make_aware(datetime.combine(timezone.localdate(), time(20)))
+        with mock.patch('django.utils.timezone.now', return_value=hoje_20h):
+            resposta = self.criar(dia=hoje_20h.date().isoformat(), horario='19:00')
+        self.assertFormError(resposta.context['form'], 'dia', 'A mesa precisa começar no futuro.')
 
     def test_vagas_alem_dos_lugares_da_loja_da_erro_nas_vagas(self):
         form = self.criar(vagas=20).context['form']
