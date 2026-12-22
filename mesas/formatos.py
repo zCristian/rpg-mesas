@@ -70,18 +70,22 @@ def rotulo_do_dia(valor, hoje):
     return dia_e_data(data)
 
 
-def reais(valor):
-    """16 → "R$ 16"; 26.666 → "R$ 26,67"; 1234.5 → "R$ 1.234,50".
+def numero_em_reais(valor):
+    """O número, sem o "R$": 16 → "16"; 26.666 → "26,67"; 1234.5 → "1.234,50".
 
     Valor redondo sem centavos, quebrado com centavos (decisão de 2026-12-22).
+    O canhoto do cartão usa sozinho, com o "R$" menor por cima.
     """
     valor = Decimal(valor).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
     if valor == valor.to_integral_value():
-        texto = f'{int(valor):,}'.replace(',', '.')
-    else:
-        # Formato americano (1,234.50) com os separadores trocados.
-        texto = f'{valor:,.2f}'.translate(str.maketrans(',.', '.,'))
-    return f'R${ESPACO_FIXO}{texto}'
+        return f'{int(valor):,}'.replace(',', '.')
+    # Formato americano (1,234.50) com os separadores trocados.
+    return f'{valor:,.2f}'.translate(str.maketrans(',.', '.,'))
+
+
+def reais(valor):
+    """16 → "R$ 16"; 26.666 → "R$ 26,67"; 1234.5 → "R$ 1.234,50"."""
+    return f'R${ESPACO_FIXO}{numero_em_reais(valor)}'
 
 
 def vagas(n):

@@ -1,11 +1,17 @@
 {% load formatos %}
-{# Situação da mesa (services.Situacao): vagas que a pessoa conseguiria de fato, lotada, loja cheia... #}
+{# Situação da mesa (services.Situacao), no cartão da agenda e na página da mesa. #}
+{# Verde: dá para entrar. Âmbar: lista de espera, que também é um jeito de entrar. #}
 {% if estado.situacao == "vagas" %}
-  <span class="situacao situacao-vagas{% if estado.vagas == 1 %} situacao-ultima{% endif %}">{{ estado.vagas|vagas }}</span>
-{% elif estado.situacao == "lotada" %}
-  <span class="situacao situacao-lotada">Lotada{% if estado.espera %} · {{ estado.espera }} na espera{% endif %}</span>
-{% elif estado.situacao == "loja_cheia" %}
-  <span class="situacao situacao-lotada">Loja cheia nesse horário</span>
+  {% if estado.vagas == 1 %}
+    <span class="situacao situacao-ultima">Última vaga</span>
+  {% else %}
+    <span class="situacao situacao-vagas">{{ estado.vagas|vagas }}</span>
+  {% endif %}
+{% elif estado.situacao == "lotada" or estado.situacao == "loja_cheia" %}
+  <span class="situacao-espera">
+    <span class="situacao situacao-fila">Lista de espera</span>
+    {% if estado.situacao == "lotada" %}Mesa lotada{% if estado.espera %}, {{ estado.espera }} na fila{% endif %}{% else %}Loja cheia nesse horário{% endif %}
+  </span>
 {% elif estado.situacao == "andamento" %}
   <span class="situacao situacao-agora">Acontecendo agora</span>
 {% elif estado.situacao == "encerrada" %}

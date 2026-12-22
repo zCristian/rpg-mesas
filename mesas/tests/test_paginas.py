@@ -85,8 +85,26 @@ class PaginaDaLojaTests(PaginasTestCase):
         self.assertTemplateUsed(resposta, 'mesas/loja.html')
         self.assertContains(resposta, 'Tormenta20: one-shot para iniciantes')
         self.assertContains(resposta, '2 vagas')
-        self.assertContains(resposta, '~R$\u00a016 por pessoa')
+        self.assertContains(resposta, '<span class="canhoto-valor">16</span>', html=True)  # ~R$ 16 no canhoto
         self.assertContains(resposta, 'Amanhã')
+
+    def test_mesa_lotada_mostra_a_lista_de_espera(self):
+        User = get_user_model()
+        for i in range(4):  # Catan: 3 vagas, então a 4ª pessoa vai para a espera
+            Inscricao.objects.create(
+                mesa=self.mesa_catan, usuario=User.objects.create(username=f'catan{i}'),
+                status=Inscricao.Status.CONFIRMADO if i < 3 else Inscricao.Status.ESPERA,
+            )
+        resposta = self.client.get(self.url_loja())
+        self.assertContains(resposta, '<span class="situacao situacao-fila">Lista de espera</span>', html=True)
+        self.assertContains(resposta, 'Mesa lotada, 1 na fila')
+
+    def test_ultima_vaga(self):
+        Inscricao.objects.create(mesa=self.mesa_catan, usuario=get_user_model().objects.create(username='a'),
+                                 status=Inscricao.Status.CONFIRMADO)
+        Inscricao.objects.create(mesa=self.mesa_catan, usuario=get_user_model().objects.create(username='b'),
+                                 status=Inscricao.Status.CONFIRMADO)
+        self.assertContains(self.client.get(self.url_loja()), 'Última vaga')
 
     def test_loja_inexistente_da_404(self):
         self.assertEqual(self.client.get(reverse('mesas:loja', kwargs={'slug': 'nao-existe'})).status_code, 404)

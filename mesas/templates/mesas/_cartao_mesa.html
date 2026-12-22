@@ -1,15 +1,29 @@
 {% load formatos %}
+{# Cartão de mesa na agenda, como um ingresso: o canhoto à direita traz o preço (decisão de 2026-12-22). #}
 <li>
-  <a class="cartao cartao-link" href="{{ mesa.get_absolute_url }}">
-    <span class="cartao-linha">
-      <span class="horario">{{ mesa.inicio|hora }}–{{ mesa.fim|hora }}</span>
-      <span class="selo selo-{{ mesa.jogo.tipo }}">{{ mesa.jogo.get_tipo_display }}</span>
-    </span>
-    <span class="cartao-titulo">{{ mesa.titulo }}</span>
-    <span class="cartao-detalhe">{{ mesa.jogo.nome }} · com {{ mesa.organizador.nome_publico }} · {{ mesa.get_nivel_display }}</span>
-    <span class="cartao-linha cartao-rodape">
+  <a class="cartao cartao-mesa cartao-link" href="{{ mesa.get_absolute_url }}">
+    <span class="cartao-corpo">
+      <span class="cartao-topo">
+        <span class="horario">{{ mesa.inicio|hora }}–{{ mesa.fim|hora }}</span>
+        <span class="selo selo-{{ mesa.jogo.tipo }}">{{ mesa.jogo.get_tipo_display }}</span>
+      </span>
+      <span class="cartao-titulo">{{ mesa.titulo }}</span>
+      <span class="cartao-detalhe">{{ mesa.jogo.nome }} com {{ mesa.organizador.nome_publico }}, para {{ mesa.get_nivel_display|lower }}</span>
       {% include "mesas/_situacao.html" %}
-      <span class="custo">{{ mesa|custo_resumido }}</span>
+    </span>
+    <span class="canhoto">
+      {% if mesa.loja.modelo_cobranca == "hora_mesa" %}
+        <span class="canhoto-moeda">~R$</span>
+        <span class="canhoto-valor">{{ mesa.custo_por_pessoa|numero_em_reais }}</span>
+        <span class="canhoto-unidade">por pessoa</span>
+      {% elif mesa.loja.modelo_cobranca == "entrada" %}
+        <span class="canhoto-moeda">R$</span>
+        <span class="canhoto-valor">{{ mesa.loja.preco_entrada|numero_em_reais }}</span>
+        <span class="canhoto-unidade">de entrada</span>
+      {% else %}
+        <span class="canhoto-valor canhoto-valor-texto">Sem taxa</span>
+        <span class="canhoto-unidade">só consumo</span>
+      {% endif %}
     </span>
   </a>
 </li>
