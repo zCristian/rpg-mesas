@@ -303,12 +303,6 @@ class Mesa(models.Model):
         # sem erro (float não multiplicaria).
         return math.ceil(self.duracao / timedelta(hours=1))
 
-    def custo_da_mesa(self):
-        """Valor total da mesa na cobrança por hora (R$20 × 4h = R$80); None nos outros modelos."""
-        if self.loja.modelo_cobranca != Loja.ModeloCobranca.HORA_MESA:
-            return None
-        return (self.loja.preco_hora * self.horas_cobradas).quantize(CENTAVO, rounding=ROUND_HALF_UP)
-
     def custo_por_pessoa(self):
         """Custo estimado por pessoa, com a mesa cheia (organizador + vagas).
 

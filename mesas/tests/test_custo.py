@@ -75,20 +75,10 @@ class CustoOutrosModelosTests(SimpleTestCase):
         self.assertIsNone(mesa.custo_por_pessoa())
 
 
-class CustoDaMesaTests(SimpleTestCase):
-    """O total da mesa, que a página explica: "R$ 80 pela mesa (4h × R$ 20/h)"."""
+class HorasCobradasTests(SimpleTestCase):
+    """A hora é paga assim que começa: 3h30 cobra 4h."""
 
     def test_horas_cobradas_sao_horas_iniciadas(self):
         self.assertEqual(criar_mesa(timedelta(hours=4), vagas=4).horas_cobradas, 4)
         self.assertEqual(criar_mesa(timedelta(hours=3, minutes=30), vagas=4).horas_cobradas, 4)
         self.assertEqual(criar_mesa(timedelta(hours=1, minutes=1), vagas=4).horas_cobradas, 2)
-
-    def test_total_da_mesa_por_hora(self):
-        self.assertEqual(criar_mesa(timedelta(hours=4), vagas=4).custo_da_mesa(), Decimal('80.00'))
-
-    def test_sem_total_nos_outros_modelos(self):
-        entrada = criar_mesa(timedelta(hours=4), vagas=4, modelo=Loja.ModeloCobranca.ENTRADA,
-                             preco_hora=None, preco_entrada=Decimal('15.00'))
-        consumo = criar_mesa(timedelta(hours=4), vagas=4, modelo=Loja.ModeloCobranca.CONSUMO, preco_hora=None)
-        self.assertIsNone(entrada.custo_da_mesa())
-        self.assertIsNone(consumo.custo_da_mesa())
