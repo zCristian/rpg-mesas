@@ -34,6 +34,8 @@ python manage.py seed_demo --se-vazio # só cria se a loja demo estiver vazia (u
 
 As datas são relativas ao dia em que o comando roda. Os usuários da demo não têm senha; para entrar no admin, use o seu `createsuperuser`.
 
+Em produção, a agenda envelhece com o tempo. Para atualizá-la sem terminal: no admin, em **Lojas**, marque a Dalaran Games, escolha a ação **"Recriar a agenda da demo (datas desta semana)"** e clique em **Ir**. A ação faz o mesmo que o `seed_demo --recriar` e só funciona na loja de demonstração.
+
 ## Configuração
 
 Tudo que muda entre o computador local e a produção vem de variáveis de ambiente (`SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `DATABASE_URL`). Localmente elas ficam no `.env`, que não vai para o git; o `.env.example` explica cada uma.
