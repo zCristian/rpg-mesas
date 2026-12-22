@@ -22,6 +22,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Count, F, Q
+from django.urls import reverse
 from django.utils import timezone
 
 # Janelas de tempo, contadas a partir do início da mesa (como o check-in das
@@ -120,6 +121,10 @@ class Loja(models.Model):
 
     def __str__(self):
         return self.nome
+
+    def get_absolute_url(self):
+        # Convenção do Django: o admin usa este método no botão "Ver no site".
+        return reverse('mesas:loja', kwargs={'slug': self.slug})
 
 
 class LojaMembro(models.Model):
@@ -234,6 +239,9 @@ class Mesa(models.Model):
 
     def __str__(self):
         return self.titulo
+
+    def get_absolute_url(self):
+        return reverse('mesas:mesa', kwargs={'pk': self.pk})
 
     def clean(self):
         # Regra que só olha esta mesa e a sua loja: sozinha, ela precisa caber.

@@ -1,0 +1,15 @@
+{% load formatos %}
+<li>
+  <a class="cartao cartao-link" href="{{ mesa.get_absolute_url }}">
+    <span class="cartao-linha">
+      <span class="horario">{{ mesa.inicio|hora }}–{{ mesa.fim|hora }}</span>
+      <span class="selo selo-{{ mesa.jogo.tipo }}">{{ mesa.jogo.get_tipo_display }}</span>
+    </span>
+    <span class="cartao-titulo">{{ mesa.titulo }}</span>
+    <span class="cartao-detalhe">{{ mesa.jogo.nome }} · com {{ mesa.organizador.nome_publico }} · {{ mesa.get_nivel_display }}</span>
+    <span class="cartao-linha cartao-rodape">
+      {% include "mesas/_situacao.html" %}
+      <span class="custo">{{ mesa|custo_resumido }}</span>
+    </span>
+  </a>
+</li>

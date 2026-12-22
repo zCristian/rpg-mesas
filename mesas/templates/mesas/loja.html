@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load formatos %}
+
+{% block title %}{{ loja.nome }} · agenda de mesas · RPG Mesas{% endblock %}
+
+{% block head %}
+  {% if loja.demonstracao %}<meta name="robots" content="noindex">{% endif %}
+{% endblock %}
+
+{% block content %}
+  {% if loja.demonstracao %}{% include "mesas/_aviso_demonstracao.html" %}{% endif %}
+
+  <header class="cabecalho">
+    <h1>{{ loja.nome }}</h1>
+    <p class="cabecalho-detalhe">
+      {{ loja.endereco }} · {{ loja.cidade }}
+      {% if loja.instagram %}· <a href="https://www.instagram.com/{{ loja.instagram }}/" rel="noopener" target="_blank">@{{ loja.instagram }}</a>{% endif %}
+    </p>
+    <p class="cabecalho-detalhe">{{ loja|cobranca_da_loja }}</p>
+  </header>
+
+  {% include "mesas/_agenda.html" %}
+{% endblock %}

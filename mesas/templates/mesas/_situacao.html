@@ -1,0 +1,15 @@
+{% load formatos %}
+{# Situação da mesa (services.Situacao): vagas que a pessoa conseguiria de fato, lotada, loja cheia... #}
+{% if estado.situacao == "vagas" %}
+  <span class="situacao situacao-vagas{% if estado.vagas == 1 %} situacao-ultima{% endif %}">{{ estado.vagas|vagas }}</span>
+{% elif estado.situacao == "lotada" %}
+  <span class="situacao situacao-lotada">Lotada{% if estado.espera %} · {{ estado.espera }} na espera{% endif %}</span>
+{% elif estado.situacao == "loja_cheia" %}
+  <span class="situacao situacao-lotada">Loja cheia nesse horário</span>
+{% elif estado.situacao == "andamento" %}
+  <span class="situacao situacao-agora">Acontecendo agora</span>
+{% elif estado.situacao == "encerrada" %}
+  <span class="situacao">Já aconteceu</span>
+{% elif estado.situacao == "cancelada" %}
+  <span class="situacao">Cancelada</span>
+{% endif %}

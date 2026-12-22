@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Ícone provisório (aba do navegador): a mesa da prévia do link. A identidade visual é do M5. -->
+  <rect width="64" height="64" rx="14" fill="#1f2a30"/>
+  <rect x="14" y="22" width="36" height="20" rx="5" fill="#2d6a4f"/>
+  <circle cx="24" cy="13" r="5" fill="#f5f2ec"/>
+  <circle cx="40" cy="13" r="5" fill="#f5f2ec"/>
+  <circle cx="24" cy="51" r="4" fill="none" stroke="#e2b866" stroke-width="2.5"/>
+  <circle cx="40" cy="51" r="4" fill="none" stroke="#e2b866" stroke-width="2.5"/>
+</svg>

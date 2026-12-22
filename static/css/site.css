@@ -29,6 +29,15 @@
   --bs-border-radius: 0.5rem;
 }
 
+.btn-outline-primary {
+  --bs-btn-color: var(--rm-verde);
+  --bs-btn-border-color: var(--rm-verde);
+  --bs-btn-hover-bg: var(--rm-verde);
+  --bs-btn-hover-border-color: var(--rm-verde);
+  --bs-btn-active-bg: var(--rm-verde-escuro);
+  --bs-btn-active-border-color: var(--rm-verde-escuro);
+}
+
 .btn-primary {
   --bs-btn-bg: var(--rm-verde);
   --bs-btn-border-color: var(--rm-verde);
@@ -96,4 +105,303 @@ h1, h2, h3 {
   border-top: 1px solid var(--rm-borda);
   color: var(--bs-secondary-color);
   font-size: 0.875rem;
+}
+
+/* --- Textos de apoio --- */
+
+.nota {
+  color: var(--bs-secondary-color);
+  font-size: 0.875rem;
+}
+
+.vazio {
+  padding: 1rem;
+  border: 1px dashed var(--rm-borda);
+  border-radius: 0.75rem;
+  color: var(--bs-secondary-color);
+}
+
+.aviso-demo {
+  margin-bottom: 1.25rem;
+  padding: 0.6rem 0.875rem;
+  border: 1px solid #ecd3a3;
+  border-radius: var(--bs-border-radius);
+  background: var(--rm-ambar-fundo);
+  color: #5c3d0a;
+  font-size: 0.9rem;
+}
+
+/* --- Cabeçalho das páginas da loja e da mesa --- */
+
+.cabecalho {
+  margin-bottom: 1.25rem;
+}
+
+.cabecalho h1 {
+  margin: 0.35rem 0;
+}
+
+.cabecalho-detalhe {
+  margin-bottom: 0.5rem;
+  color: var(--bs-secondary-color);
+}
+
+.linha-jogo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--bs-secondary-color);
+}
+
+.voltar {
+  display: inline-block;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+/* --- Cartões (lojas, mesas e eventos) --- */
+
+.lista-cartoes {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--rm-borda);
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.cartao-link {
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.cartao-link:hover {
+  border-color: var(--rm-verde);
+  color: inherit;
+}
+
+.cartao-link:focus-visible {
+  outline: 3px solid rgba(45, 106, 79, 0.35);
+  outline-offset: 2px;
+}
+
+.cartao-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.cartao-titulo {
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.cartao-detalhe {
+  color: var(--bs-secondary-color);
+  font-size: 0.9rem;
+}
+
+.cartao-rodape {
+  margin-top: 0.2rem;
+}
+
+.cartao-evento {
+  border-left: 4px solid var(--rm-ambar);
+}
+
+.horario {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.custo {
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+/* Selos: tipo de jogo, evento, demonstração */
+.selo {
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--rm-borda);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.selo-rpg {
+  background: var(--rm-verde-fundo);
+  color: var(--rm-verde-escuro);
+}
+
+.selo-tabuleiro {
+  background: #e4e9f1;
+  color: #2f4565;
+}
+
+.selo-evento,
+.selo-demo {
+  background: var(--rm-ambar-fundo);
+  color: #6b450b;
+}
+
+/* Situação da mesa: o que a pessoa encontra ao abrir */
+.situacao {
+  color: var(--bs-secondary-color);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.situacao-vagas,
+.situacao-agora {
+  color: var(--rm-verde);
+}
+
+.situacao-ultima {
+  color: var(--rm-ambar);
+}
+
+/* --- Agenda da loja --- */
+
+.agenda {
+  transition: opacity 0.15s;
+}
+
+/* O HTMX põe a classe htmx-request enquanto o filtro carrega (hx-indicator). */
+.agenda.htmx-request {
+  opacity: 0.55;
+}
+
+.agenda-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 1.75rem 0 0.5rem;
+}
+
+.agenda-titulo {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.filtros {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--rm-borda);
+  border-radius: 999px;
+  background: #fff;
+}
+
+.filtro {
+  padding: 0.3rem 0.85rem;
+  border-radius: 999px;
+  color: var(--rm-tinta);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.filtro:hover {
+  color: var(--rm-verde);
+}
+
+.filtro.ativo {
+  background: var(--rm-tinta);
+  color: #fff;
+}
+
+.dia {
+  margin: 1.5rem 0 0.6rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.dia-data {
+  margin-left: 0.25rem;
+  color: var(--bs-secondary-color);
+  font-weight: 400;
+}
+
+/* --- Página da mesa --- */
+
+.detalhes {
+  margin: 1rem 0;
+  border: 1px solid var(--rm-borda);
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.detalhes > div {
+  display: grid;
+  grid-template-columns: 5rem 1fr;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+}
+
+.detalhes > div + div {
+  border-top: 1px solid var(--rm-borda);
+}
+
+.detalhes dt {
+  color: var(--bs-secondary-color);
+  font-weight: 500;
+}
+
+.detalhes dd {
+  margin: 0;
+}
+
+.detalhes .nota {
+  display: block;
+}
+
+.acoes {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1.25rem 0;
+}
+
+.acoes .nota {
+  margin: 0;
+  text-align: center;
+}
+
+.secao {
+  margin-top: 1.75rem;
+}
+
+.secao h2 {
+  font-size: 1.1rem;
+}
+
+.jogadores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jogadores li {
+  padding: 0.2rem 0.75rem;
+  border: 1px solid var(--rm-borda);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 0.9rem;
 }

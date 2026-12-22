@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% load formatos %}
+
+{% block title %}{{ mesa.titulo }} · {{ mesa.loja.nome }} · RPG Mesas{% endblock %}
+
+{% block head %}
+  {% if mesa.loja.demonstracao %}<meta name="robots" content="noindex">{% endif %}
+{% endblock %}
+
+{% block content %}
+  {% if mesa.loja.demonstracao %}{% include "mesas/_aviso_demonstracao.html" %}{% endif %}
+
+  <a class="voltar" href="{{ mesa.loja.get_absolute_url }}">← Agenda da {{ mesa.loja.nome }}</a>
+
+  {# O link pode ter circulado no WhatsApp: a página abre, mas avisa. #}
+  {% if estado.situacao == "cancelada" %}
+    <div class="alert alert-warning" role="status">
+      Esta mesa foi cancelada. <a href="{{ mesa.loja.get_absolute_url }}">Veja as outras mesas da {{ mesa.loja.nome }}</a>.
+    </div>
+  {% elif estado.situacao == "encerrada" %}
+    <div class="alert alert-secondary" role="status">
+      Esta mesa já aconteceu. <a href="{{ mesa.loja.get_absolute_url }}">Veja as próximas na agenda da loja</a>.
+    </div>
+  {% endif %}
+
+  <header class="cabecalho">
+    <span class="linha-jogo">
+      <span class="selo selo-{{ mesa.jogo.tipo }}">{{ mesa.jogo.get_tipo_display }}</span>
+      {{ mesa.jogo.nome }}
+    </span>
+    <h1>{{ mesa.titulo }}</h1>
+    <p class="cabecalho-detalhe">Organizada por {{ mesa.organizador.nome_publico }} · {{ mesa.get_nivel_display }}</p>
+  </header>
+
+  <dl class="detalhes">
+    <div>
+      <dt>Quando</dt>
+      <dd>{{ mesa.inicio|dia_e_data }} · {{ mesa.inicio|hora }}–{{ mesa.fim|hora }} <span class="nota">({{ mesa.duracao|duracao }})</span></dd>
+    </div>
+    <div>
+      <dt>Onde</dt>
+      <dd>{{ mesa.loja.nome }} <span class="nota">{{ mesa.loja.endereco }}, {{ mesa.loja.cidade }}</span></dd>
+    </div>
+    <div>
+      <dt>Vagas</dt>
+      <dd>
+        {% include "mesas/_situacao.html" %}
+        <span class="nota">{{ mesa.confirmados }} de {{ mesa.vagas }} jogador{{ mesa.vagas|pluralize:"es" }} confirmado{{ mesa.confirmados|pluralize }}</span>
+      </dd>
+    </div>
+    <div>
+      <dt>Custo</dt>
+      <dd>{% include "mesas/_custo.html" %}</dd>
+    </div>
+  </dl>
+
+  {% if estado.aceita_inscricao %}
+    <div class="acoes">
+      {# M3: o botão entra/sai pelo HTMX, com login. Até lá, aparece desativado (decisão de 2026-12-22). #}
+      <button type="button" class="btn btn-primary btn-lg" disabled>
+        {% if estado.situacao == "vagas" %}Entrar na mesa{% else %}Entrar na lista de espera{% endif %}
+      </button>
+      <p class="nota">Inscrições pelo app chegam em breve.</p>
+    </div>
+  {% endif %}
+
+  <section class="secao">
+    <h2>Quem vai jogar</h2>
+    {% if jogadores %}
+      <ul class="jogadores">
+        {% for jogador in jogadores %}<li>{{ jogador.nome_publico }}</li>{% endfor %}
+      </ul>
+    {% else %}
+      <p class="nota">Ninguém confirmado ainda.</p>
+    {% endif %}
+    {% if estado.espera %}
+      <p class="nota">{{ estado.espera }} {% if estado.espera == 1 %}pessoa{% else %}pessoas{% endif %} na lista de espera.</p>
+    {% endif %}
+  </section>
+
+  {% if mesa.descricao %}
+    <section class="secao">
+      <h2>Sobre a mesa</h2>
+      {{ mesa.descricao|linebreaks }}
+    </section>
+  {% endif %}
+{% endblock %}

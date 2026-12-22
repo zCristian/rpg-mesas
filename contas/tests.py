@@ -6,7 +6,7 @@ from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core.management import CommandError, call_command
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 
 VARIAVEIS = {
     'DJANGO_SUPERUSER_USERNAME': 'dono',
@@ -42,3 +42,22 @@ class GarantirAdminTests(TestCase):
         with self.assertRaisesMessage(CommandError, 'Senha do admin recusada'):
             rodar({**VARIAVEIS, 'DJANGO_SUPERUSER_PASSWORD': '12345678'})
         self.assertFalse(get_user_model().objects.exists())
+
+
+class NomePublicoTests(SimpleTestCase):
+    """Nas páginas públicas: primeiro nome + inicial do sobrenome (LGPD)."""
+
+    def nome(self, first_name='', last_name='', username='usuario'):
+        return get_user_model()(username=username, first_name=first_name, last_name=last_name).nome_publico
+
+    def test_primeiro_nome_e_inicial(self):
+        self.assertEqual(self.nome('Bruno', 'Almeida'), 'Bruno A.')
+        self.assertEqual(self.nome('Bruno', 'almeida'), 'Bruno A.')
+
+    def test_nome_composto_e_particula(self):
+        self.assertEqual(self.nome('Ana Paula', 'da Silva'), 'Ana S.')
+        self.assertEqual(self.nome('João', 'dos Santos e Souza'), 'João S.')
+
+    def test_sem_sobrenome_ou_sem_nome(self):
+        self.assertEqual(self.nome('Bruno'), 'Bruno')
+        self.assertEqual(self.nome(username='dono'), 'dono')

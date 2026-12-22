@@ -1,0 +1,16 @@
+{% load formatos %}
+{# Custo conforme a cobrança da loja (nota 10 do vault e decisões de 2026-12-22). #}
+{% if mesa.loja.modelo_cobranca == "hora_mesa" %}
+  <strong>~{{ mesa.custo_por_pessoa|reais }} por pessoa</strong>
+  <span class="nota">
+    {{ mesa.custo_da_mesa|reais }} pela mesa ({{ mesa.horas_cobradas }}h × {{ mesa.loja.preco_hora|reais }}/h),
+    dividido por {{ mesa.vagas|add:1 }} pessoas com a mesa cheia
+    ({{ mesa.vagas }} jogador{{ mesa.vagas|pluralize:"es" }} + quem organiza)
+  </span>
+{% elif mesa.loja.modelo_cobranca == "entrada" %}
+  <strong>Entrada {{ mesa.loja.preco_entrada|reais }} por pessoa</strong>
+  <span class="nota">vale o dia todo · + consumo</span>
+{% else %}
+  <strong>Sem taxa de mesa</strong>
+  <span class="nota">só o consumo no local</span>
+{% endif %}

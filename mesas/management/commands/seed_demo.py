@@ -150,7 +150,7 @@ PROGRAMACAO = [
 
 EVENTOS = [  # sempre nos próximos 7 dias
     Evento('sab', '14:00', '18:00', 'Torneio de Catan', lugares=12,
-           descricao='Inscrições no balcão. Ocupa 12 lugares durante o torneio.'),
+           descricao='Inscrições no balcão.'),
     Evento('qua', '18:00', '22:00', 'Noite de lançamentos', lugares=0,
            descricao='Demonstração de jogos novos da loja.'),
 ]
