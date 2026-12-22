@@ -6,7 +6,11 @@ compartilhar.py, e renderizam. As páginas são abertas; só as ações pedem lo
 
 from urllib.parse import urlencode
 
+from datetime import timedelta
+
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.db.models import Count, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -16,6 +20,7 @@ from django.utils.cache import patch_vary_headers
 from django.views.decorators.http import require_POST
 
 from . import compartilhar, services
+from .forms import MesaForm
 from .models import Inscricao, Jogo, Loja, Mesa
 
 
@@ -99,6 +104,64 @@ def cancelar(request, pk):
     else:
         messages.success(request, 'Mesa cancelada. Avise quem estava inscrito: a página da mesa já mostra o aviso.')
     return _ir_para(request, mesa.get_absolute_url())
+
+
+@login_required
+def criar_mesa(request):
+    """Formulário de criar mesa; a mesa é publicada na hora (sem aprovação da loja)."""
+    lojas = Loja.objects.order_by('nome')
+    loja_inicial = lojas.filter(slug=request.GET.get('loja')).first() or (lojas.first() if lojas.count() == 1 else None)
+    amanha = timezone.localdate() + timedelta(days=1)
+    form = MesaForm(request.POST or None, initial={'loja': loja_inicial, 'dia': amanha})
+    if request.method == 'POST' and form.is_valid():
+        try:
+            mesa = services.criar_mesa(organizador=request.user, **form.dados_da_mesa())
+        except ValidationError as recusa:
+            form.mostrar_recusa(recusa)
+        else:
+            messages.success(request, 'Mesa criada! Agora é chamar o pessoal: o link mostra dia, vagas e custo no WhatsApp.')
+            return redirect(mesa)
+    estimativa = _estimativa(MesaForm({nome: form[nome].value() for nome in form.fields}), request.user)
+    if estimativa and form.has_error('horario'):
+        # A recusa (loja cheia, conflito) já está no campo do horário: não repete na caixa.
+        estimativa |= {'conflito': None, 'livres': None}
+    return render(request, 'mesas/criar_mesa.html', {'form': form, 'estimativa': estimativa})
+
+
+@login_required
+def estimativa_da_mesa(request):
+    """Custo por pessoa e lugares livres, enquanto a pessoa preenche (HTMX, a cada mudança)."""
+    resposta = render(request, 'mesas/_estimativa.html', {'estimativa': _estimativa(MesaForm(request.GET), request.user)})
+    patch_vary_headers(resposta, ['HX-Request'])
+    return resposta
+
+
+def _estimativa(form, usuario):
+    """O que dá para prever com os campos já válidos (os outros podem estar vazios).
+
+    - Custo: precisa da loja, das vagas e da duração.
+    - Lugares livres e conflito de horário: precisam também do dia e do horário.
+    """
+    form.is_valid()  # o cleaned_data guarda só os campos válidos
+    dados = form.cleaned_data
+    if not {'loja', 'vagas', 'duracao'} <= dados.keys():
+        return None
+    loja, vagas, duracao = dados['loja'], dados['vagas'], timedelta(minutes=dados['duracao'])
+    estimativa = {'vagas': vagas, 'duracao': duracao}
+    if {'dia', 'horario'} <= dados.keys():
+        inicio, fim = form.inicio_e_fim()
+        livres = services.lugares_livres(loja, inicio, fim)
+        estimativa |= {
+            'livres': livres,
+            'jogadores_livres': max(livres - 1, 0),  # o organizador ocupa um lugar
+            'conflito': services.conflito_de_horario(usuario, inicio, fim),
+        }
+    else:
+        inicio = timezone.now()
+    mesa = Mesa(loja=loja, vagas=vagas, inicio=inicio, fim=inicio + duracao)
+    estimativa |= {'mesa': mesa, 'horas_cobradas': mesa.horas_cobradas}
+    estimativa['cobra_a_mais'] = mesa.horas_cobradas * 60 != dados['duracao']
+    return estimativa
 
 
 def _participar(request, pk, operacao):

@@ -1,0 +1,135 @@
+"""Testes da página de criar mesa: formulário, erros no campo certo e a estimativa ao vivo.
+
+As regras em si (futuro, 30 dias, conflito, loja cheia) são do services.criar_mesa
+e estão em test_participacao.py; aqui fica o caminho pela tela.
+
+Cenário (test_paginas.PaginasTestCase): loja de 20 lugares; amanhã às 19h, a
+Tormenta (4 vagas, 2 confirmados: ocupa 3) e a Catan (ocupa 1) → 16 livres.
+"""
+
+from datetime import timedelta
+
+from django.contrib.auth import get_user_model
+from django.urls import reverse
+from django.utils import timezone
+
+from mesas.models import EventoLoja, Mesa
+
+from .test_paginas import HTMX, PaginasTestCase, amanha_as
+
+
+class CriarMesaTestCase(PaginasTestCase):
+    def setUp(self):
+        self.caio = get_user_model().objects.create(username='caio', first_name='Caio', last_name='Souza')
+        self.client.force_login(self.caio)
+
+    def dados(self, **mudar):
+        dados = {
+            'loja': self.loja.pk, 'jogo': self.tormenta.pk, 'titulo': 'Tormenta20: a cripta',
+            'dia': (timezone.localdate() + timedelta(days=2)).isoformat(), 'horario': '19:00',
+            'duracao': 240, 'vagas': 4, 'nivel': Mesa.Nivel.TODOS, 'descricao': '',
+        }
+        return dados | mudar
+
+    def criar(self, **mudar):
+        return self.client.post(reverse('mesas:criar_mesa'), self.dados(**mudar))
+
+    def estimativa(self, **mudar):
+        return self.client.get(reverse('mesas:estimativa_da_mesa'), self.dados(**mudar), headers=HTMX)
+
+
+class CriarMesaTests(CriarMesaTestCase):
+    def test_pede_login_e_volta_para_o_formulario(self):
+        self.client.logout()
+        resposta = self.client.get(reverse('mesas:criar_mesa') + '?loja=dalaran')
+        self.assertRedirects(resposta, reverse('account_login') + '?next=/criar-mesa/%3Floja%3Ddalaran',
+                             fetch_redirect_response=False)
+
+    def test_atalhos_no_topo_e_na_agenda_da_loja(self):
+        resposta = self.client.get(self.url_loja())
+        self.assertContains(resposta, '<a class="btn btn-primary btn-sm" href="/criar-mesa/?loja=dalaran">Criar mesa aqui</a>', html=True)
+        self.assertContains(resposta, '<a class="barra-link barra-link-destaque" href="/criar-mesa/">Criar mesa</a>', html=True)
+
+    def test_formulario_ja_mostra_o_custo_com_os_valores_iniciais(self):
+        resposta = self.client.get(reverse('mesas:criar_mesa') + '?loja=dalaran')
+        self.assertContains(resposta, '<option value="{}" selected>Dalaran Games</option>'.format(self.loja.pk), html=True)
+        self.assertContains(resposta, 'Com 4 vagas e 4h, cada pessoa paga <strong>R$\u00a016</strong>')
+
+    def test_cria_publica_e_leva_para_a_mesa(self):
+        resposta = self.criar()
+        mesa = Mesa.objects.get(titulo='Tormenta20: a cripta')
+        self.assertRedirects(resposta, mesa.get_absolute_url(), fetch_redirect_response=False)
+        self.assertEqual(mesa.organizador, self.caio)
+        self.assertEqual(mesa.status, Mesa.Status.ABERTA)
+        inicio = timezone.localtime(mesa.inicio)
+        self.assertEqual((inicio.date(), inicio.hour, inicio.minute), (timezone.localdate() + timedelta(days=2), 19, 0))
+        self.assertEqual(mesa.duracao, timedelta(hours=4))
+        self.assertContains(self.client.get(mesa.get_absolute_url()), 'Mesa criada!')
+
+    def test_duracao_de_3h30_e_passar_da_meia_noite(self):
+        self.criar(horario='22:30', duracao=210)
+        mesa = Mesa.objects.get(titulo='Tormenta20: a cripta')
+        fim = timezone.localtime(mesa.fim)
+        self.assertEqual((fim.date(), fim.hour), (timezone.localdate() + timedelta(days=3), 2))
+
+    def test_horario_fora_dos_passos_de_30_min_e_recusado(self):
+        self.assertFormError(self.criar(horario='19:15').context['form'], 'horario',
+                             'Faça uma escolha válida. 19:15 não é uma das escolhas disponíveis.')
+
+    def test_dia_no_passado_e_longe_demais_dao_erro_no_dia(self):
+        ontem = (timezone.localdate() - timedelta(days=1)).isoformat()
+        self.assertFormError(self.criar(dia=ontem).context['form'], 'dia', 'A mesa precisa começar no futuro.')
+        longe = (timezone.localdate() + timedelta(days=31)).isoformat()
+        self.assertFormError(self.criar(dia=longe).context['form'], 'dia', 'Dá para marcar mesas até 30 dias à frente.')
+        self.assertFalse(Mesa.objects.filter(titulo='Tormenta20: a cripta').exists())
+
+    def test_vagas_alem_dos_lugares_da_loja_da_erro_nas_vagas(self):
+        form = self.criar(vagas=20).context['form']
+        self.assertFormError(form, 'vagas', 'A loja tem 20 lugares. Contando o organizador, a mesa aceita no máximo 19 jogadores.')
+
+    def test_conflito_de_horario_da_erro_no_horario_uma_vez_so(self):
+        Mesa.objects.create(loja=self.loja, jogo=self.catan, organizador=self.caio, vagas=3, titulo='Catan do Caio',
+                            inicio=amanha_as(19) + timedelta(days=1), fim=amanha_as(22) + timedelta(days=1))
+        resposta = self.criar()
+        self.assertFormError(resposta.context['form'], 'horario', [
+            f'Você já está na mesa "Catan do Caio" nesse horário ({timezone.localtime(amanha_as(19) + timedelta(days=1)):%d/%m}, 19:00–22:00). '
+            'Uma pessoa ocupa um lugar só por vez.',
+        ])
+        self.assertContains(resposta, 'Catan do Caio', count=1)  # a caixa da estimativa não repete
+
+
+class EstimativaTests(CriarMesaTestCase):
+    """A caixa que atualiza enquanto a pessoa preenche (HTMX)."""
+
+    def amanha(self):
+        return (timezone.localdate() + timedelta(days=1)).isoformat()
+
+    def test_devolve_so_a_caixa(self):
+        resposta = self.estimativa()
+        self.assertTemplateUsed(resposta, 'mesas/_estimativa.html')
+        self.assertTemplateNotUsed(resposta, 'base.html')
+
+    def test_custo_conta_a_hora_comecada(self):
+        resposta = self.estimativa(duracao=210, vagas=6)
+        self.assertContains(resposta, 'Com 6 vagas e 3h30, cada pessoa paga <strong>R$\u00a011,43</strong>')
+        self.assertContains(resposta, 'A Dalaran Games cobra por hora começada: 3h30 pagam 4h.')
+
+    def test_vagas_alem_dos_lugares_livres_avisa_a_lista_de_espera(self):
+        # Amanhã às 19h: 16 livres; um evento de 13 deixa 3 (você e mais 2).
+        EventoLoja.objects.create(loja=self.loja, titulo='Torneio', inicio=amanha_as(18), fim=amanha_as(23), lugares=13)
+        resposta = self.estimativa(dia=self.amanha(), vagas=4)
+        self.assertContains(resposta, 'Nesse horário a loja tem 3 lugares livres: você e mais 2 jogadores. '
+                                      'Quem entrar depois vai para a lista de espera.')
+        self.assertNotContains(self.estimativa(dia=self.amanha(), vagas=2), 'lista de espera')
+
+    def test_um_lugar_livre_e_o_de_quem_organiza(self):
+        EventoLoja.objects.create(loja=self.loja, titulo='Torneio', inicio=amanha_as(18), fim=amanha_as(23), lugares=15)
+        self.assertContains(self.estimativa(dia=self.amanha()),
+                            'Nesse horário a loja tem 1 lugar livre: o seu. Quem entrar vai para a lista de espera.')
+
+    def test_loja_cheia(self):
+        EventoLoja.objects.create(loja=self.loja, titulo='Torneio', inicio=amanha_as(18), fim=amanha_as(23), lugares=16)
+        self.assertContains(self.estimativa(dia=self.amanha()), 'A loja está cheia nesse horário.')
+
+    def test_sem_loja_ou_vagas_nao_estima(self):
+        self.assertContains(self.estimativa(vagas=''), 'class="estimativa d-none"')

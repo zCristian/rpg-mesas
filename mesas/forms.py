@@ -1,0 +1,102 @@
+"""Formulário de criar mesa (decisões de 2026-12-22).
+
+Dia, horário em passos de 30 min e duração de 1h a 8h, também de 30 em 30:
+assim ninguém marca 19h07, e a conta do custo fica fácil de prever. As
+regras que olham as outras mesas (lugares da loja, conflito de horário, até
+30 dias à frente) ficam no services.criar_mesa; este formulário só monta os
+dados e mostra os erros no campo certo.
+"""
+
+from datetime import datetime, time, timedelta
+
+from django import forms
+from django.core.exceptions import ValidationError
+from django.utils import timezone
+
+from .formatos import duracao as formatar_duracao
+from .models import Jogo, Loja, Mesa
+from .services import ANTECEDENCIA_MAXIMA
+
+# 8h às 23h30. A mesa pode passar da meia-noite (começa 22h, dura 4h: até 2h).
+HORARIOS = [time(h, m) for h in range(8, 24) for m in (0, 30)]
+DURACOES = range(60, 8 * 60 + 1, 30)  # em minutos: 1h, 1h30, ..., 8h
+
+# Recusas do services.criar_mesa que pertencem a um campo do formulário.
+CAMPO_DA_RECUSA = {
+    'no_passado': 'dia',
+    'longe_demais': 'dia',
+    'loja_cheia': 'horario',
+    'conflito_de_horario': 'horario',
+}
+
+
+def _rotulo_do_horario(h):
+    """time(19, 0) → "19h"; time(19, 30) → "19h30" (como formatos.hora)."""
+    return f'{h.hour}h{h.minute:02d}' if h.minute else f'{h.hour}h'
+
+
+class MesaForm(forms.Form):
+    loja = forms.ModelChoiceField(Loja.objects.order_by('nome'), empty_label=None)
+    jogo = forms.ChoiceField(help_text='Não achou o jogo? Peça para a loja incluir.')
+    titulo = forms.CharField(
+        label='Título', max_length=100,
+        widget=forms.TextInput(attrs={'placeholder': 'Ex.: Tormenta20: one-shot para iniciantes'}),
+    )
+    dia = forms.DateField(widget=forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'))
+    horario = forms.TypedChoiceField(
+        label='Horário', coerce=time.fromisoformat, initial='19:00',
+        choices=[(h.isoformat('minutes'), _rotulo_do_horario(h)) for h in HORARIOS],
+    )
+    duracao = forms.TypedChoiceField(
+        label='Duração', coerce=int, initial=240,
+        choices=[(minutos, formatar_duracao(timedelta(minutes=minutos))) for minutos in DURACOES],
+    )
+    vagas = forms.IntegerField(
+        min_value=1, initial=4, help_text='Quantos jogadores, sem contar você.',
+        widget=forms.NumberInput(attrs={'inputmode': 'numeric'}),
+    )
+    nivel = forms.ChoiceField(label='Nível', choices=Mesa.Nivel.choices, initial=Mesa.Nivel.TODOS)
+    descricao = forms.CharField(
+        label='Descrição', required=False,
+        widget=forms.Textarea(attrs={'rows': 4, 'placeholder': 'O que vão jogar, se precisa trazer algo, se tem ficha pronta...'}),
+    )
+
+    def __init__(self, *args, agora=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        hoje = timezone.localdate(agora or timezone.now())
+        self.fields['dia'].widget.attrs.update(
+            min=hoje.isoformat(), max=(hoje + ANTECEDENCIA_MAXIMA).isoformat(),
+        )
+        # Jogos agrupados por tipo: RPG primeiro, depois tabuleiro.
+        jogos = Jogo.objects.order_by('nome')
+        self.fields['jogo'].choices = [('', 'Escolha o jogo')] + [
+            (rotulo, [(str(jogo.pk), jogo.nome) for jogo in jogos if jogo.tipo == valor])
+            for valor, rotulo in Jogo.Tipo.choices
+        ]
+
+    def clean_jogo(self):
+        return Jogo.objects.get(pk=self.cleaned_data['jogo'])
+
+    def inicio_e_fim(self):
+        """Início e fim no fuso da loja (America/Sao_Paulo), a partir de dia, horário e duração."""
+        dados = self.cleaned_data
+        inicio = timezone.make_aware(datetime.combine(dados['dia'], dados['horario']))
+        return inicio, inicio + timedelta(minutes=dados['duracao'])
+
+    def dados_da_mesa(self):
+        """Os argumentos do services.criar_mesa (menos organizador e agora)."""
+        dados = self.cleaned_data
+        inicio, fim = self.inicio_e_fim()
+        return {
+            'loja': dados['loja'], 'jogo': dados['jogo'], 'titulo': dados['titulo'].strip(),
+            'descricao': dados['descricao'].strip(), 'inicio': inicio, 'fim': fim,
+            'vagas': dados['vagas'], 'nivel': dados['nivel'],
+        }
+
+    def mostrar_recusa(self, erro: ValidationError):
+        """Põe o erro do services.criar_mesa no campo a que ele se refere."""
+        if hasattr(erro, 'error_dict'):  # do full_clean da mesa: {'vagas': [...]}
+            for campo, erros in erro.error_dict.items():
+                self.add_error(campo if campo in self.fields else None, erros)
+        else:
+            self.add_error(CAMPO_DA_RECUSA.get(erro.code), erro)

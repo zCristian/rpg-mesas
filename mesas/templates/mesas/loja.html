@@ -17,7 +17,10 @@
       {% if loja.instagram %}· <a href="https://www.instagram.com/{{ loja.instagram }}/" rel="noopener" target="_blank">@{{ loja.instagram }}</a>{% endif %}
     </p>
     <p class="cabecalho-detalhe">{{ loja|cobranca_da_loja }}</p>
-    <a class="btn btn-outline-primary btn-sm" href="{{ link_whatsapp }}" target="_blank" rel="noopener">Compartilhar no WhatsApp</a>
+    <div class="botoes-loja">
+      <a class="btn btn-primary btn-sm" href="{% url 'mesas:criar_mesa' %}?loja={{ loja.slug }}">Criar mesa aqui</a>
+      <a class="btn btn-outline-primary btn-sm" href="{{ link_whatsapp }}" target="_blank" rel="noopener">Compartilhar no WhatsApp</a>
+    </div>
   </header>
 
   {% include "mesas/_agenda.html" %}

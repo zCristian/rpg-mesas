@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% comment %}
+  Criar mesa. O formulário envia por POST comum (sem HTMX); o HTMX só atualiza a
+  estimativa (custo e lugares livres) a cada mudança, num GET à parte.
+{% endcomment %}
+{% block title %}Criar mesa · RPG Mesas{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+  <section class="conta conta-larga">
+    <h1 class="conta-titulo">Criar mesa</h1>
+    <p class="cabecalho-detalhe">Ela entra na agenda da loja assim que você criar.</p>
+
+    <form class="formulario" method="post" action="{% url 'mesas:criar_mesa' %}" novalidate
+          hx-get="{% url 'mesas:estimativa_da_mesa' %}" hx-target="#estimativa" hx-swap="outerHTML"
+          hx-trigger="change, keyup changed delay:400ms from:#id_vagas">
+      {% csrf_token %}
+      {% for erro in form.non_field_errors %}<div class="alert alert-danger mb-0" role="alert">{{ erro }}</div>{% endfor %}
+
+      {% include "formularios/_campo.html" with campo=form.loja %}
+      {% include "formularios/_campo.html" with campo=form.jogo %}
+      {% include "formularios/_campo.html" with campo=form.titulo %}
+
+      <div class="campos-linha">
+        <div class="campo-dia">{% include "formularios/_campo.html" with campo=form.dia %}</div>
+        {% include "formularios/_campo.html" with campo=form.horario %}
+        {% include "formularios/_campo.html" with campo=form.duracao %}
+      </div>
+
+      <div class="campos-linha campos-linha-2">
+        {% include "formularios/_campo.html" with campo=form.vagas %}
+        {% include "formularios/_campo.html" with campo=form.nivel %}
+      </div>
+
+      {% include "mesas/_estimativa.html" %}
+
+      {% include "formularios/_campo.html" with campo=form.descricao %}
+
+      <button type="submit" class="btn btn-primary btn-lg w-100">Criar mesa</button>
+    </form>
+  </section>
+{% endblock %}
