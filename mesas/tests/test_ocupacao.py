@@ -4,14 +4,9 @@ Regras na nota "10 - Modelos de dados": cada mesa aberta ocupa organizador +
 confirmados; cada evento, os seus lugares; o pico nunca passa da loja.
 """
 
-from datetime import datetime, timedelta
-from decimal import Decimal
-from zoneinfo import ZoneInfo
+from datetime import timedelta
 
-from django.contrib.auth import get_user_model
-from django.test import TestCase
-
-from mesas.models import EventoLoja, Inscricao, Jogo, Loja, Mesa
+from mesas.models import Inscricao, Loja, Mesa
 from mesas.services import (
     CapacidadeExcedida,
     ocupacao_maxima,
@@ -20,46 +15,10 @@ from mesas.services import (
     validar_lugares_da_loja,
 )
 
-FUSO = ZoneInfo('America/Sao_Paulo')
-ANTES = datetime(2026, 12, 1, 12, 0, tzinfo=FUSO)  # "agora" dos testes: antes de tudo
+from .base import ANTES, LojaTestCase, as_
 
 
-def as_(hora, minuto=0):
-    """Quinta-feira, 10/12/2026, no horário dado."""
-    return datetime(2026, 12, 10, hora, minuto, tzinfo=FUSO)
-
-
-class OcupacaoTestCase(TestCase):
-    @classmethod
-    def setUpTestData(cls):
-        User = get_user_model()
-        cls.jogadores = [User.objects.create(username=f'jogador{i}') for i in range(12)]
-        cls.mestre = User.objects.create(username='mestre')
-        cls.loja = Loja.objects.create(
-            nome='Dalaran', slug='dalaran', endereco='Rua', cidade='Joinville',
-            lugares=12, modelo_cobranca=Loja.ModeloCobranca.HORA_MESA,
-            preco_hora=Decimal('20.00'),
-        )
-        cls.jogo = Jogo.objects.create(nome='Tormenta20', slug='tormenta20', tipo=Jogo.Tipo.RPG)
-
-    def criar_mesa(self, inicio, fim, confirmados=0, espera=0, loja=None, **extra):
-        """Mesa com `confirmados` jogadores confirmados (ocupa 1 + confirmados)."""
-        mesa = Mesa.objects.create(
-            loja=loja or self.loja, jogo=self.jogo, organizador=self.mestre,
-            titulo=extra.pop('titulo', 'Mesa'), inicio=inicio, fim=fim, vagas=10, **extra,
-        )
-        pessoas = iter(self.jogadores)
-        for _ in range(confirmados):
-            Inscricao.objects.create(mesa=mesa, usuario=next(pessoas), status=Inscricao.Status.CONFIRMADO)
-        for _ in range(espera):
-            Inscricao.objects.create(mesa=mesa, usuario=next(pessoas), status=Inscricao.Status.ESPERA)
-        return mesa
-
-    def criar_evento(self, inicio, fim, lugares, titulo='Torneio'):
-        return EventoLoja.objects.create(loja=self.loja, titulo=titulo, inicio=inicio, fim=fim, lugares=lugares)
-
-
-class OcupacaoMaximaTests(OcupacaoTestCase):
+class OcupacaoMaximaTests(LojaTestCase):
     def test_loja_vazia(self):
         self.assertEqual(ocupacao_maxima(self.loja, as_(19), as_(23)), 0)
 
@@ -126,7 +85,7 @@ class OcupacaoMaximaTests(OcupacaoTestCase):
         self.assertIn(tarde, [o.objeto for o in pico.ocupantes])
 
 
-class ValidarEventoTests(OcupacaoTestCase):
+class ValidarEventoTests(LojaTestCase):
     def test_evento_que_cabe(self):
         self.criar_mesa(as_(19), as_(23), confirmados=3)  # 4 de 12
         validar_evento(self.loja, as_(19), as_(22), lugares=8, agora=ANTES)  # 4 + 8 = 12: cabe
@@ -151,7 +110,7 @@ class ValidarEventoTests(OcupacaoTestCase):
         validar_evento(self.loja, as_(15), as_(22), lugares=12, agora=as_(19))
 
 
-class ValidarLugaresDaLojaTests(OcupacaoTestCase):
+class ValidarLugaresDaLojaTests(LojaTestCase):
     def test_reduzir_ate_a_ocupacao_do_pico_pode(self):
         self.criar_mesa(as_(19), as_(23), confirmados=5)  # 6
         validar_lugares_da_loja(self.loja, 6, agora=ANTES)

@@ -21,7 +21,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
-from django.db.models import F, Q
+from django.db.models import Count, F, Q
 from django.utils import timezone
 
 # Janelas de tempo, contadas a partir do início da mesa (como o check-in das
@@ -51,6 +51,18 @@ class IntervaloQuerySet(models.QuerySet):
 class MesaQuerySet(IntervaloQuerySet):
     def abertas(self):
         return self.filter(status=Mesa.Status.ABERTA)
+
+    def com_contagens(self):
+        """Conta confirmados e espera na mesma consulta (n_confirmados, n_espera).
+
+        Sem isso, uma lista de mesas faz uma consulta por mesa para cada
+        contagem. As propriedades `confirmados` e `na_espera` usam estes
+        números quando existem.
+        """
+        return self.annotate(
+            n_confirmados=Count('inscricoes', filter=Q(inscricoes__status=Inscricao.Status.CONFIRMADO)),
+            n_espera=Count('inscricoes', filter=Q(inscricoes__status=Inscricao.Status.ESPERA)),
+        )
 
 
 class Loja(models.Model):
@@ -242,8 +254,23 @@ class Mesa(models.Model):
 
     @property
     def confirmados(self):
-        """Quantos jogadores confirmados (faz uma consulta ao banco)."""
+        """Quantos jogadores confirmados.
+
+        Usa o `n_confirmados` se a consulta trouxe (`com_contagens()`, o admin
+        e `services.ocupantes` trazem); senão, consulta o banco. O número
+        anotado é o do momento da consulta: depois de mudar inscrições,
+        busque a mesa de novo.
+        """
+        if hasattr(self, 'n_confirmados'):
+            return self.n_confirmados
         return self.inscricoes.filter(status=Inscricao.Status.CONFIRMADO).count()
+
+    @property
+    def na_espera(self):
+        """Quantas pessoas na lista de espera (mesma regra do `confirmados`)."""
+        if hasattr(self, 'n_espera'):
+            return self.n_espera
+        return self.inscricoes.filter(status=Inscricao.Status.ESPERA).count()
 
     @property
     def vagas_restantes(self):
@@ -259,6 +286,20 @@ class Mesa(models.Model):
         if self.status == self.Status.CANCELADA:
             return 0
         return 1 + self.confirmados
+
+    @property
+    def horas_cobradas(self):
+        """Horas *iniciadas*: a hora é paga assim que começa (1h01 → 2h; 3h30 → 4h)."""
+        # Dividir timedelta por timedelta dá um número (1h01 → 1.016…), e o
+        # ceil arredonda para cima (→ 2). Por ser int, multiplica com Decimal
+        # sem erro (float não multiplicaria).
+        return math.ceil(self.duracao / timedelta(hours=1))
+
+    def custo_da_mesa(self):
+        """Valor total da mesa na cobrança por hora (R$20 × 4h = R$80); None nos outros modelos."""
+        if self.loja.modelo_cobranca != Loja.ModeloCobranca.HORA_MESA:
+            return None
+        return (self.loja.preco_hora * self.horas_cobradas).quantize(CENTAVO, rounding=ROUND_HALF_UP)
 
     def custo_por_pessoa(self):
         """Custo estimado por pessoa, com a mesa cheia (organizador + vagas).
@@ -282,11 +323,7 @@ class Mesa(models.Model):
         if modelo == Loja.ModeloCobranca.ENTRADA:
             valor = self.loja.preco_entrada
         else:
-            # Hora iniciada é hora paga. Dividir timedelta por timedelta dá
-            # um número (1h01 → 1.016…), e o ceil arredonda para cima (→ 2).
-            # Por ser int, multiplica com Decimal sem erro (float não multiplicaria).
-            horas_cobradas = math.ceil(self.duracao / timedelta(hours=1))
-            valor = self.loja.preco_hora * horas_cobradas / (self.vagas + 1)
+            valor = self.loja.preco_hora * self.horas_cobradas / (self.vagas + 1)
         return valor.quantize(CENTAVO, rounding=ROUND_HALF_UP)
 
     # --- Estados que dependem do relógio ---
@@ -301,6 +338,10 @@ class Mesa(models.Model):
         """O check-in vale de 1h30 antes do início até o fim: [início − 1h30, fim)."""
         agora = agora or timezone.now()
         return self.inicio - JANELA_CHECKIN <= agora < self.fim
+
+    def em_andamento(self, agora=None):
+        agora = agora or timezone.now()
+        return self.inicio <= agora < self.fim
 
     def encerrada(self, agora=None):
         agora = agora or timezone.now()

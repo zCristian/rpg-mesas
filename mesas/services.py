@@ -5,6 +5,7 @@ dados" do vault):
 
 - ocupação da loja: o pico de lugares ocupados num horário (este arquivo);
 - capacidade: evento ou redução de lugares só se couber (este arquivo);
+- vagas disponíveis e agenda da loja, que as páginas públicas mostram (este arquivo);
 - entrar e sair de uma mesa, lista de espera e check-in (M3/M4).
 
 Por que um módulo separado, e não métodos nos modelos ou nas views:
@@ -19,13 +20,16 @@ violada. As que dependem do relógio recebem `agora=None`.
 """
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime, time, timedelta
+from enum import StrEnum
 
 from django.core.exceptions import ValidationError
 from django.db.models import Count, Q
 from django.utils import timezone
 
 from .models import EventoLoja, Inscricao, Mesa
+
+DIAS_DA_AGENDA = 7  # a agenda mostra hoje e os 7 dias seguintes
 
 
 class CapacidadeExcedida(ValidationError):
@@ -94,12 +98,21 @@ def pico_de_ocupacao(loja, inicio, fim=None, excluir_evento=None):
     algo começa, então o pico está no próprio `inicio` ou no início de alguma
     mesa/evento dentro do intervalo; basta medir nesses instantes.
     """
-    lista = ocupantes(loja, inicio, fim, excluir_evento)
-    instantes = {inicio} | {o.inicio for o in lista if o.inicio > inicio}
+    return _pico(ocupantes(loja, inicio, fim, excluir_evento), inicio, fim)
+
+
+def _pico(lista, inicio, fim=None):
+    """O cálculo do `pico_de_ocupacao` sobre ocupantes já buscados.
+
+    Separado para a agenda: ela busca os ocupantes da semana uma vez só e
+    calcula o pico de cada mesa em memória, sem uma consulta por mesa.
+    """
+    dentro = [o for o in lista if o.fim > inicio and (fim is None or o.inicio < fim)]
+    instantes = {inicio} | {o.inicio for o in dentro if o.inicio > inicio}
 
     pico = Pico(lugares=0, instante=inicio, ocupantes=())
     for instante in sorted(instantes):
-        ativos = tuple(o for o in lista if o.inicio <= instante < o.fim)
+        ativos = tuple(o for o in dentro if o.inicio <= instante < o.fim)
         total = sum(o.lugares for o in ativos)
         if total > pico.lugares:
             pico = Pico(lugares=total, instante=instante, ocupantes=ativos)
@@ -152,6 +165,133 @@ def validar_lugares_da_loja(loja, novos_lugares, agora=None):
 
 
 # --- Formatação das mensagens (no fuso da loja, America/Sao_Paulo) ---
+
+# --- Vagas e agenda (o que as páginas públicas mostram) ---
+
+class Situacao(StrEnum):
+    """O que uma pessoa encontra ao abrir a mesa agora."""
+
+    VAGAS = 'vagas'            # dá para entrar como confirmado
+    LOTADA = 'lotada'          # a mesa não tem vaga (sobra a lista de espera)
+    LOJA_CHEIA = 'loja_cheia'  # a mesa tem vaga, mas a loja não tem lugar no horário
+    ANDAMENTO = 'andamento'    # já começou: não entra mais ninguém
+    ENCERRADA = 'encerrada'
+    CANCELADA = 'cancelada'
+
+
+@dataclass(frozen=True)
+class EstadoDaMesa:
+    situacao: Situacao
+    vagas: int   # quantas pessoas ainda entram como confirmadas agora (0 se ninguém)
+    espera: int  # quantas estão na lista de espera
+
+    @property
+    def aceita_inscricao(self):
+        """Ainda não começou: dá para entrar (com vaga) ou ir para a espera."""
+        return self.situacao in (Situacao.VAGAS, Situacao.LOTADA, Situacao.LOJA_CHEIA)
+
+
+def estado_da_mesa(mesa, agora=None):
+    """Situação e vagas disponíveis de uma mesa (a página da mesa usa).
+
+    Vagas disponíveis = o menor entre as vagas da mesa e os lugares livres da
+    loja no horário dela. Ex.: loja com 20 lugares; torneio usando 12 e uma
+    mesa de D&D com 4 pessoas no mesmo horário; a Tormenta tem 4 vagas e 1
+    inscrito (ocupa 2). Pico: 12 + 4 + 2 = 18 → sobram 2 lugares → "2 vagas",
+    não 3. É a mesma conta que o "entrar" (M3) vai usar, então a página nunca
+    promete uma vaga que o botão não cumpre.
+    """
+    agora = agora or timezone.now()
+    lista = []
+    if mesa.status == Mesa.Status.ABERTA and agora < mesa.inicio:
+        lista = ocupantes(mesa.loja, mesa.inicio, mesa.fim)
+    return _estado(mesa, lista, agora)
+
+
+def _estado(mesa, lista, agora):
+    """O `estado_da_mesa` com os ocupantes já buscados (a agenda busca uma vez só)."""
+    espera = mesa.na_espera
+    if mesa.status == Mesa.Status.CANCELADA:
+        return EstadoDaMesa(Situacao.CANCELADA, 0, espera)
+    if mesa.encerrada(agora):
+        return EstadoDaMesa(Situacao.ENCERRADA, 0, espera)
+    if mesa.em_andamento(agora):
+        return EstadoDaMesa(Situacao.ANDAMENTO, 0, espera)
+
+    # O pico já inclui esta mesa (organizador + confirmados): entrar soma 1.
+    livres = mesa.loja.lugares - _pico(lista, mesa.inicio, mesa.fim).lugares
+    vagas = max(0, min(mesa.vagas_restantes, livres))
+    if vagas:
+        return EstadoDaMesa(Situacao.VAGAS, vagas, espera)
+    if mesa.lotada:
+        return EstadoDaMesa(Situacao.LOTADA, 0, espera)
+    return EstadoDaMesa(Situacao.LOJA_CHEIA, 0, espera)
+
+
+@dataclass(frozen=True)
+class ItemDaAgenda:
+    """Uma linha da agenda: uma mesa (com o seu estado) ou um evento da loja."""
+
+    inicio: datetime
+    fim: datetime
+    mesa: Mesa | None = None
+    estado: EstadoDaMesa | None = None
+    evento: EventoLoja | None = None
+
+
+@dataclass(frozen=True)
+class DiaDaAgenda:
+    data: date
+    itens: tuple[ItemDaAgenda, ...]
+
+
+def agenda_da_loja(loja, tipo=None, agora=None):
+    """Mesas abertas e eventos da loja, de agora até o fim do 7º dia, por dia.
+
+    - Janela: de `agora` até a meia-noite que fecha o 7º dia depois de hoje
+      (terça 15h → até a meia-noite da terça seguinte). O `seed_demo` marca
+      mesas de 1 a 7 dias à frente, e todas aparecem.
+    - Mesa que já começou e não acabou entra (situação ANDAMENTO), no dia de hoje.
+    - Mesa cancelada não entra. Dias sem nada não aparecem.
+    - `tipo` ('rpg' ou 'tabuleiro') filtra as mesas pelo jogo; os eventos
+      entram sempre, porque valem para a loja toda.
+    - Os dias são os do fuso da loja (America/Sao_Paulo): uma mesa às 22h
+      fica no dia dela, mesmo sendo 1h do dia seguinte em UTC.
+    """
+    agora = agora or timezone.now()
+    hoje = timezone.localdate(agora)
+    fim_da_janela = timezone.make_aware(
+        datetime.combine(hoje + timedelta(days=DIAS_DA_AGENDA + 1), time.min)
+    )
+
+    mesas = (
+        Mesa.objects.abertas()
+        .filter(loja=loja)
+        .no_intervalo(agora, fim_da_janela)
+        .select_related('loja', 'jogo', 'organizador')
+        .com_contagens()
+    )
+    if tipo:
+        mesas = mesas.filter(jogo__tipo=tipo)
+    mesas = list(mesas)
+    eventos = EventoLoja.objects.filter(loja=loja).no_intervalo(agora, fim_da_janela)
+
+    # Os ocupantes da semana inteira, numa busca só, de todos os tipos de jogo:
+    # o filtro muda o que aparece, não quem ocupa a loja.
+    lista = ocupantes(loja, agora, max(m.fim for m in mesas)) if mesas else []
+
+    itens = [ItemDaAgenda(m.inicio, m.fim, mesa=m, estado=_estado(m, lista, agora)) for m in mesas]
+    itens += [ItemDaAgenda(e.inicio, e.fim, evento=e) for e in eventos]
+    # Mesmo horário: o evento da loja vem antes das mesas.
+    itens.sort(key=lambda i: (i.inicio, i.evento is None))
+
+    dias = {}
+    for item in itens:
+        # O que começou ontem e ainda acontece aparece em "hoje".
+        dia = max(timezone.localdate(item.inicio), hoje)
+        dias.setdefault(dia, []).append(item)
+    return [DiaDaAgenda(dia, tuple(lista_do_dia)) for dia, lista_do_dia in dias.items()]
+
 
 def _hora(momento):
     return timezone.localtime(momento).strftime('%H:%M')

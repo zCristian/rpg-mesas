@@ -11,7 +11,6 @@ from io import StringIO
 from django import forms
 from django.contrib import admin, messages
 from django.core.management import CommandError, call_command
-from django.db.models import Count, Q
 
 from . import services
 from .management.commands.seed_demo import LOJA as LOJA_DA_DEMO
@@ -125,9 +124,7 @@ class MesaAdmin(admin.ModelAdmin):
 
     def get_queryset(self, request):
         # Conta os confirmados na mesma consulta da lista (senão: uma por linha).
-        return super().get_queryset(request).annotate(
-            n_confirmados=Count('inscricoes', filter=Q(inscricoes__status=Inscricao.Status.CONFIRMADO))
-        )
+        return super().get_queryset(request).com_contagens()
 
     @admin.display(description='confirmados', ordering='n_confirmados')
     def confirmados_e_vagas(self, mesa):
