@@ -208,3 +208,8 @@ class PrivacidadeTests(TestCase):
     @override_settings(EMAIL_DE_CONTATO='')
     def test_sem_email_de_contato_nao_quebra(self):
         self.assertContains(self.client.get(reverse('contas:privacidade')), 'fale com quem administra o site')
+
+    def test_conta_o_checkin_e_o_que_a_loja_ve(self):
+        resposta = self.client.get(reverse('contas:privacidade'))
+        self.assertContains(resposta, 'Check-in:')
+        self.assertContains(resposta, 'sem dizer quem faltou')
