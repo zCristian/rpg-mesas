@@ -18,23 +18,6 @@
         <c-situacao :estado="estado" compacta />
       </span>
     </span>
-    <span class="cartao-lado">
-      <span class="cartao-hora">
-        <span class="cartao-inicio">{{ mesa.inicio|hora }}</span>
-        <span class="cartao-fim">até {{ mesa.fim|hora }}</span>
-      </span>
-      <span class="cartao-preco">
-        {% if mesa.loja.modelo_cobranca == "hora_mesa" %}
-          <span class="cartao-preco-valor"><span class="cartao-preco-moeda">R$</span> {{ mesa.custo_por_pessoa|numero_em_reais }}</span>
-          <span class="cartao-preco-unidade">por pessoa</span>
-        {% elif mesa.loja.modelo_cobranca == "entrada" %}
-          <span class="cartao-preco-valor"><span class="cartao-preco-moeda">R$</span> {{ mesa.loja.preco_entrada|numero_em_reais }}</span>
-          <span class="cartao-preco-unidade">de entrada</span>
-        {% else %}
-          <span class="cartao-preco-valor cartao-preco-texto">Sem taxa</span>
-          <span class="cartao-preco-unidade">só consumo</span>
-        {% endif %}
-      </span>
-    </span>
+    <c-cartao.lado :mesa="mesa" />
   </a>
 </li>

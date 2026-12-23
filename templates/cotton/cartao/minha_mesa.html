@@ -1,24 +1,23 @@
 {% load formatos %}
 {% comment %}
-  Uma mesa em "Minhas mesas" (services.MinhaMesa): o destaque é o lugar da pessoa nela.
-  Recebe: item; passada (a mesa já acabou).
+  Uma das próximas mesas em "Minhas mesas" (services.MinhaMesa): o mesmo desenho
+  da agenda, com o dia no alto e, no lugar das vagas, o lugar da pessoa nela.
+  As passadas ficam numa lista compacta (minhas_mesas.html).
+  Recebe: item.
 {% endcomment %}
-<c-vars item passada />
+<c-vars item />
 {% with mesa=item.mesa %}
   <li>
     <a class="cartao cartao-mesa cartao-link{% if mesa.status == 'cancelada' %} cartao-cancelado{% endif %}" href="{{ mesa.get_absolute_url }}">
       <span class="cartao-corpo">
         <span class="cartao-topo">
-          <span class="horario">{{ mesa.inicio|dia_e_data }} · {{ mesa.inicio|hora }}–{{ mesa.fim|hora }}</span>
+          <span class="horario">{{ mesa.inicio|dia_e_data }}</span>
           <c-tipo-de-jogo :jogo="mesa.jogo" />
         </span>
         <span class="cartao-titulo">{{ mesa.titulo }}</span>
-        <span class="cartao-detalhe">{{ mesa.loja.nome }} · {{ mesa|custo_resumido }}</span>
+        <span class="cartao-detalhe">{{ mesa.loja.nome }}</span>
         {% if mesa.status == "cancelada" %}
           <span class="situacao situacao-cancelada">Mesa cancelada</span>
-        {% elif passada %}
-          {# "Você jogou" só com check-in: sem ele, o fato, sem julgamento (decisão de 2026-12-22). #}
-          <span class="situacao">{% if item.papel == "organizador" %}Você organizou{% elif item.checkin_em %}Você jogou{% else %}Sem check-in{% endif %}</span>
         {% elif item.papel == "organizador" %}
           <span class="situacao situacao-agora">Você organiza</span>
         {% elif item.checkin_em %}
@@ -29,6 +28,7 @@
           <span class="situacao situacao-fila">Lista de espera, em {{ item.posicao }}º</span>
         {% endif %}
       </span>
+      <c-cartao.lado :mesa="mesa" />
     </a>
   </li>
 {% endwith %}

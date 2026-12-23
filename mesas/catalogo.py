@@ -70,7 +70,6 @@ def exemplos(filtro=None, agora=None):
     one_shot = mesa('Tormenta20: one-shot', tormenta, bruno, por_hora, noite, Mesa.Nivel.INICIANTE)
     catan_entrada = mesa('Catan com regras explicadas', catan, camila, com_entrada, noite, confirmados=4)
     catan_consumo = mesa('Catan para quem já joga', catan, diego, so_consumo, noite, Mesa.Nivel.EXPERIENTE)
-    ja_foi = mesa('Tormenta20: a campanha', tormenta, bruno, por_hora, passada)
     cancelada = mesa('Catan de quinta', catan, camila, com_entrada, passada, status=Mesa.Status.CANCELADA)
 
     horas = [10, 14, 12, 18, 16, 20, 22, 19]
@@ -123,10 +122,6 @@ def exemplos(filtro=None, agora=None):
             MinhaMesa(catan_entrada, 'confirmado'),
             MinhaMesa(catan_consumo, 'espera', posicao=2),
             MinhaMesa(one_shot, 'confirmado', checkin_em=noite),
-        ],
-        'minhas_passadas': [
-            MinhaMesa(ja_foi, 'confirmado', checkin_em=passada),
-            MinhaMesa(ja_foi, 'confirmado'),
             MinhaMesa(cancelada, 'confirmado'),
         ],
         'destaques': [
