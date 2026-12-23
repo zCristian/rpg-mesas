@@ -41,8 +41,13 @@
         <dt>Vagas</dt>
         <dd>
           <c-lugares :mesa="mesa" :estado="estado" />
-          <c-situacao :estado="estado" />
-          <span class="nota">{{ mesa.confirmados }} de {{ mesa.vagas }} jogador{{ mesa.vagas|pluralize:"es" }} confirmado{{ mesa.confirmados|pluralize }}</span>
+          {% if estado.situacao == "lotada" %}
+            {# Só as bolinhas cheias e uma pílula: o botão já diz "lista de espera" (pedido de 2026-12-23). #}
+            <span class="situacao situacao-fila">Lotada{% if estado.espera %}, {{ estado.espera }} na fila{% endif %}</span>
+          {% else %}
+            <c-situacao :estado="estado" />
+            {% if estado.situacao != "cancelada" %}<span class="nota">{{ mesa.confirmados }} de {{ mesa.vagas }} jogador{{ mesa.vagas|pluralize:"es" }} confirmado{{ mesa.confirmados|pluralize }}</span>{% endif %}
+          {% endif %}
         </dd>
       </div>
       <div class="ficha-caixa">
@@ -68,7 +73,9 @@
 
     {% partial participacao %}
 
-    <c-secao titulo="Quem vai jogar" nome="jogadores">
+    {# Na encerrada, "tinha lugar" e não "jogou": quem veio é o check-in que diz. Na cancelada, ninguém vai. #}
+    {% if estado.situacao != "cancelada" %}
+    <c-secao titulo="{% if estado.situacao == 'encerrada' %}Quem tinha lugar{% elif estado.situacao == 'andamento' %}Quem está na mesa{% else %}Quem vai jogar{% endif %}" nome="jogadores">
       {% if jogadores %}
         <ul class="jogadores">
           {% for jogador in jogadores %}
@@ -76,12 +83,13 @@
           {% endfor %}
         </ul>
       {% else %}
-        <p class="nota">Ninguém confirmado ainda.</p>
+        <p class="nota">{% if estado.aceita_inscricao %}Ninguém confirmado ainda.{% else %}Ninguém se inscreveu.{% endif %}</p>
       {% endif %}
-      {% if estado.espera %}
+      {% if estado.espera and estado.aceita_inscricao and estado.situacao != "lotada" %}
         <p class="nota">{{ estado.espera }} {% if estado.espera == 1 %}pessoa{% else %}pessoas{% endif %} na lista de espera.</p>
       {% endif %}
     </c-secao>
+    {% endif %}
   </div>
   {% endpartialdef %}
 
@@ -98,6 +106,8 @@
     Os botões são formulários comuns, com o HTMX por cima (componente c-botao): entrar
     e sair trocam o #mesa-corpo pela resposta; cancelar recarrega a página toda.
     Ordem: o lugar da pessoa, o botão principal, compartilhar e, por último, sair ou cancelar.
+    Para quem organiza, o principal antes do dia é chamar gente (com vaga); com o
+    check-in aberto, é o QR.
   {% endcomment %}
   <div class="acoes">
     {% if erro %}<div class="alert alert-danger mb-0" role="alert">{{ erro }}</div>{% endif %}
@@ -126,6 +136,10 @@
 
     {% if participacao.aviso %}<p class="nota">{{ participacao.aviso }}</p>{% endif %}
 
+    {% if chamar_primeiro %}
+      <a class="btn btn-primary btn-lg" href="{{ link_whatsapp }}" target="_blank" rel="noopener">Chamar amigos no WhatsApp</a>
+    {% endif %}
+
     {% if participacao.pode_mostrar_qr %}
       {# Quem organiza e a equipe da loja. Com o check-in aberto, é o botão principal. #}
       <a class="btn {% if participacao.checkin_aberto %}btn-primary btn-lg{% else %}btn-outline-primary{% endif %}" href="{% url 'mesas:qr_da_mesa' mesa.pk %}">Mostrar QR do check-in</a>
@@ -141,7 +155,7 @@
         {% endif %}
       {% endif %}
 
-      {% if estado.aceita_inscricao %}
+      {% if estado.aceita_inscricao and not chamar_primeiro %}
         <a class="btn btn-outline-primary" href="{{ link_whatsapp }}" target="_blank" rel="noopener">{% if participacao.papel == "confirmado" or participacao.papel == "organizador" %}Chamar amigos no WhatsApp{% else %}Compartilhar no WhatsApp{% endif %}</a>
       {% endif %}
 

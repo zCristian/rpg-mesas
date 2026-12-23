@@ -18,6 +18,10 @@
   list-style: none;
 }
 
+.jogadores + .nota {
+  margin-top: 0.5rem;
+}
+
 .jogadores li {
   padding: 0.25rem 0.8rem;
   border-radius: 999px;

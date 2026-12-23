@@ -306,10 +306,14 @@ def _contexto_da_mesa(request, pk):
         .select_related('usuario').order_by('entrou_em')
     ]
     url = request.build_absolute_uri(mesa.get_absolute_url())
+    participacao = services.participacao_na_mesa(mesa, request.user, estado, agora=agora)
     return {
         'mesa': mesa,
         'estado': estado,
-        'participacao': services.participacao_na_mesa(mesa, request.user, estado, agora=agora),
+        'participacao': participacao,
+        # Quem organiza, com vaga e antes do check-in: chamar gente é o botão principal.
+        'chamar_primeiro': (participacao.papel == 'organizador' and not participacao.checkin_aberto
+                            and estado.situacao == services.Situacao.VAGAS),
         'jogadores': jogadores,
         'url_de_entrar': _url_de_entrar(mesa),
         'link_whatsapp': compartilhar.link_whatsapp(compartilhar.texto_da_mesa(mesa, estado, url)),
