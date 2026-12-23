@@ -2,7 +2,7 @@
  * Página de criar mesa: os campos lado a lado e a estimativa do custo.
  */
 
-/* Dia, horário e duração: no celular, o dia ocupa a linha e os outros dois dividem a de baixo. */
+/* O dia ocupa a linha ("Amanhã (quinta, 24/12/2026)" não cabe dividido); horário e duração dividem a de baixo. */
 .campos-linha {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -11,20 +11,6 @@
 
 .campo-dia {
   grid-column: 1 / -1;
-}
-
-@media (min-width: 576px) {
-  .campos-linha {
-    grid-template-columns: 2fr 1fr 1fr;
-  }
-
-  .campo-dia {
-    grid-column: auto;
-  }
-
-  .campos-linha-2 {
-    grid-template-columns: 1fr 1fr;
-  }
 }
 
 /* Estimativa do custo e dos lugares, enquanto a pessoa preenche. */
