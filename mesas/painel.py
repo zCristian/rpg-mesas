@@ -421,7 +421,7 @@ def _destaques(organizadores, jogos, por_dia_e_hora):
 
     fieis = max((item for item in jogos if not item.jogo.variados), key=lambda item: item.repetiram, default=None)
     if fieis and fieis.repetiram >= REPETIRAM_QUE_IMPORTA:
-        publico = 'expansões' if fieis.jogo.tipo == Jogo.Tipo.TABULEIRO else 'livros e suplementos'
+        publico = 'expansões' if fieis.jogo.tipo == Jogo.Tipo.TABULEIRO else 'suplementos'
         destaques.append(Destaque(
             str(fieis.repetiram), f'pessoas jogaram {fieis.jogo.nome} {VEZES_PARA_REPETIR} vezes ou mais.',
             f'Público para {publico}.', 'bom',
