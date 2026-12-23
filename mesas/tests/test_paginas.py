@@ -100,13 +100,16 @@ class PaginaDaLojaTests(PaginasTestCase):
                 mesa=self.mesa_catan, usuario=User.objects.create(username=f'catan{i}'),
                 status=Inscricao.Status.CONFIRMADO if i < 3 else Inscricao.Status.ESPERA,
             )
-        # No cartão, uma pílula só (pedido de 2026-12-23); a página da mesa explica mais.
+        # No cartão, uma pílula só (pedido de 2026-12-23).
         resposta = self.client.get(self.url_loja())
         self.assertContains(resposta, '<span class="situacao situacao-fila">Lista de espera, 1 na fila</span>', html=True)
         self.assertNotContains(resposta, 'Mesa lotada')
         pagina = self.client.get(self.mesa_catan.get_absolute_url())
-        self.assertContains(pagina, '<span class="situacao situacao-fila">Lista de espera</span>', html=True)
-        self.assertContains(pagina, 'Mesa lotada, 1 na fila')
+        # Na página também, sem repetir a contagem (pedido de 2026-12-23).
+        self.assertContains(pagina, '<span class="situacao situacao-fila">Lotada, 1 na fila</span>', html=True)
+        self.assertNotContains(pagina, '3 de 3')
+        self.assertNotContains(pagina, 'pessoa na lista de espera')
+        self.assertContains(pagina, 'Entrar na lista de espera')
 
     def test_ultima_vaga(self):
         Inscricao.objects.create(mesa=self.mesa_catan, usuario=get_user_model().objects.create(username='a'),
@@ -313,7 +316,8 @@ class MinhasMesasPaginaTests(PaginasTestCase):
         resposta = self.client.get(reverse('mesas:minhas_mesas'))
         self.assertContains(resposta, '<a class="barra-link" href="/minhas-mesas/">Minhas mesas</a>', html=True)
         self.assertContains(resposta, 'Você está na mesa')  # a Tormenta
-        self.assertContains(resposta, 'R$\u00a016 por pessoa')
+        self.assertContains(resposta, '<span class="cartao-inicio">19h</span>', html=True)
+        self.assertContains(resposta, '<span class="cartao-preco-moeda">R$</span> 16')
         self.assertContains(resposta, 'Mesa cancelada')  # a Catan
         self.assertContains(resposta, 'cartao-cancelado')
 
@@ -332,6 +336,57 @@ class MinhasMesasPaginaTests(PaginasTestCase):
         self.assertContains(resposta, 'Você não está em nenhuma mesa marcada.')
         self.assertContains(resposta, f'href="{reverse("mesas:criar_mesa")}">crie uma</a>')
         self.assertNotContains(resposta, 'Passadas')
+
+
+class TextosDaMesaTests(PaginasTestCase):
+    """Os textos e a ordem dos botões mudam com o momento da mesa."""
+
+    def pagina(self):
+        return self.client.get(self.mesa.get_absolute_url())
+
+    def test_quem_tinha_lugar_na_mesa_que_ja_aconteceu(self):
+        ontem = timezone.now() - timedelta(days=1)
+        Mesa.objects.filter(pk=self.mesa.pk).update(inicio=ontem, fim=ontem + timedelta(hours=4))
+        resposta = self.pagina()
+        self.assertContains(resposta, 'Quem tinha lugar')
+        self.assertNotContains(resposta, 'Quem vai jogar')
+
+    def test_cancelada_nao_lista_jogadores(self):
+        Mesa.objects.filter(pk=self.mesa.pk).update(status=Mesa.Status.CANCELADA)
+        resposta = self.pagina()
+        self.assertNotContains(resposta, 'Quem vai jogar')
+        self.assertNotContains(resposta, 'class="jogadores"')
+
+    def test_quem_organiza_chama_gente_antes_de_mostrar_o_qr(self):
+        self.client.force_login(self.mestre)
+        resposta = self.pagina()
+        html = resposta.content.decode()
+        self.assertContains(resposta, 'Chamar amigos no WhatsApp', count=1)
+        self.assertLess(html.index('Chamar amigos no WhatsApp'), html.index('Mostrar QR do check-in'))
+
+    def test_com_o_checkin_aberto_o_qr_vem_primeiro(self):
+        agora = timezone.now()
+        Mesa.objects.filter(pk=self.mesa.pk).update(inicio=agora + timedelta(hours=1), fim=agora + timedelta(hours=5))
+        self.client.force_login(self.mestre)
+        resposta = self.pagina()
+        html = resposta.content.decode()
+        self.assertContains(resposta, 'Chamar amigos no WhatsApp', count=1)
+        self.assertLess(html.index('Mostrar QR do check-in'), html.index('Chamar amigos no WhatsApp'))
+
+    def test_tela_de_entrar_diz_para_qual_mesa_a_pessoa_volta(self):
+        for destino in (self.mesa.get_absolute_url(),
+                        reverse('mesas:checkin', kwargs={'pk': self.mesa.pk, 'token': self.mesa.checkin_token})):
+            with self.subTest(destino=destino):
+                resposta = self.client.get(reverse('account_login'), {'next': destino})
+                self.assertContains(resposta, 'Depois você volta para a mesa')
+                self.assertContains(resposta, self.mesa.titulo)
+
+    def test_tela_de_entrar_sem_mesa_no_destino(self):
+        for destino in ('', '/perfil/', '/m/999999/', '/nao-existe/', f'https://outro.com/m/{self.mesa.pk}/'):
+            with self.subTest(destino=destino):
+                resposta = self.client.get(reverse('account_login'), {'next': destino})
+                self.assertEqual(resposta.status_code, 200)
+                self.assertNotContains(resposta, 'Depois você volta para a mesa')
 
 
 class MesaComCheckinAberto(PaginasTestCase):
