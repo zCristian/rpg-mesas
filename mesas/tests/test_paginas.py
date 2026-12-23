@@ -552,6 +552,8 @@ class PainelDaLojaPaginaTests(PaginasTestCase):
         resposta = self.client.get(self.url)
         self.assertContains(resposta, 'Clientes mais frequentes')
         self.assertContains(resposta, '<span class="ranking-nome">Ana S.</span>', html=True)
+        self.assertContains(resposta, '<span aria-hidden="true">dias</span>', html=True)  # em cima dos números
+        self.assertNotContains(resposta, 'só organizou')  # a regra vale, mas a tela não explica
         self.assertNotContains(resposta, 'Ana Silva')
 
     def test_demanda_com_as_mesas_com_fila(self):

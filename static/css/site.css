@@ -1099,6 +1099,25 @@ h1, h2, h3 {
   text-align: right;
 }
 
+/* Título do ranking com o nome da coluna dos números do lado oposto ("dias"). */
+.ranking-cabecalho {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0.25rem 0 0.5rem;
+}
+
+.ranking-cabecalho .titulo-barras {
+  margin: 0;
+}
+
+.ranking-cabecalho > span {
+  color: var(--bs-secondary-color);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
 .ranking-item {
   display: grid;
   grid-template-columns: 1fr auto;

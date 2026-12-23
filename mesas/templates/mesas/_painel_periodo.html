@@ -197,7 +197,11 @@
             </p>
             <span class="medidor" aria-hidden="true"><span style="--largura: {{ frequencia.percentual }}%"></span></span>
             {% if frequencia.frequentes %}
-              <h3 class="titulo-barras">Clientes mais frequentes</h3>
+              {# "dias" fica em cima da coluna dos números; o leitor de tela ouve "7 dias" em cada linha. #}
+              <div class="ranking-cabecalho">
+                <h3 class="titulo-barras">Clientes mais frequentes</h3>
+                <span aria-hidden="true">dias</span>
+              </div>
               <ol class="ranking ranking-curto">
                 {% with maior=frequencia.frequentes.0.dias %}
                   {% for frequente in frequencia.frequentes %}
@@ -209,7 +213,6 @@
                   {% endfor %}
                 {% endwith %}
               </ol>
-              <p class="nota">Dias em que a pessoa jogou (os dias em que só organizou não contam).</p>
             {% endif %}
           {% else %}
             <p class="vazio">Nenhuma mesa realizada no período.</p>
