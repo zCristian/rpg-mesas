@@ -4,6 +4,7 @@ import struct
 from pathlib import Path
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.contrib.staticfiles import finders
 from django.template.loader import render_to_string
 from django.test import SimpleTestCase, TestCase
@@ -37,6 +38,22 @@ class ManifestoTests(TestCase):
         self.assertContains(resposta, '<link rel="manifest" href="/manifest.webmanifest">')
         self.assertContains(resposta, 'rel="apple-touch-icon"')
         self.assertContains(resposta, 'js/pwa.js')
+
+
+class InstalarTests(TestCase):
+    """O botão "Adicionar à tela inicial". Quando ele aparece é o pwa.js que decide, no navegador."""
+
+    def test_fica_na_pagina_inicial_e_no_perfil_escondido_ate_dar_para_instalar(self):
+        self.client.force_login(get_user_model().objects.create(username='ana', first_name='Ana'))
+        for pagina in ('mesas:home', 'contas:perfil'):
+            with self.subTest(pagina):
+                resposta = self.client.get(reverse(pagina))
+                self.assertContains(resposta, '<div class="instalar" data-instalar hidden>', count=1)
+                self.assertContains(resposta, 'Adicionar à tela inicial')
+                self.assertContains(resposta, 'id="instalar-passos" hidden>')
+
+    def test_nao_aparece_no_meio_de_uma_tarefa(self):
+        self.assertNotContains(self.client.get(reverse('contas:termos')), 'data-instalar')
 
 
 class SemInternetTests(SimpleTestCase):

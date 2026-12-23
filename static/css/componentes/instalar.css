@@ -1,0 +1,35 @@
+/*
+ * O botão "Adicionar à tela inicial" e os passos do iPhone. O static/js/pwa.js
+ * mostra o botão só no celular em que dá para instalar.
+ *
+ * Template: templates/cotton/instalar.html: <c-instalar />
+ */
+
+.instalar {
+  margin-top: 2rem;
+}
+
+.instalar-botao .icone {
+  width: 1.5em;
+  height: 1.5em;
+  margin-right: 0.35rem;
+  vertical-align: -0.4em;
+  color: var(--rm-principal);
+}
+
+/* Só para ler: chapado, sem a espessura das peças. */
+.instalar-passos {
+  margin: 1rem 0 0;
+  padding: 1rem 1rem 1rem 2.25rem;
+  border-radius: var(--bs-border-radius);
+  background: var(--rm-superficie);
+}
+
+.instalar-passos li + li {
+  margin-top: 0.5rem;
+}
+
+.instalar-passos li::marker {
+  color: var(--rm-principal);
+  font-weight: 700;
+}

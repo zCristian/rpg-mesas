@@ -1,0 +1,19 @@
+{% comment %}
+  O botão "Adicionar à tela inicial", que põe o site no celular como aplicativo.
+  Vem escondido, e o static/js/pwa.js mostra só onde funciona: no Android, o
+  toque abre a pergunta do próprio celular; no iPhone, em que nenhum site
+  consegue instalar sozinho, abre os passos. No computador e dentro do
+  aplicativo já instalado, continua escondido.
+  Fica no fim da página, porque aparece um instante depois dela: no meio,
+  empurraria o que a pessoa vai tocar.
+  Recebe: exemplo (só o catálogo usa: tudo à vista e sem ação).
+{% endcomment %}
+<c-vars exemplo />
+<div class="instalar"{% if not exemplo %} data-instalar hidden{% endif %}>
+  <button type="button" class="btn btn-light w-100 instalar-botao"><c-icone nome="celular" />Adicionar à tela inicial</button>
+  <ol class="instalar-passos"{% if not exemplo %} id="instalar-passos" hidden{% endif %}>
+    <li>Toque em <c-icone nome="compartilhar" /><strong>Compartilhar</strong>. Se ele não aparecer, toque antes em <strong aria-label="Mais">•••</strong>.</li>
+    <li>Role a lista e escolha <strong>Adicionar à Tela de Início</strong>.</li>
+    <li>Toque em <strong>Adicionar</strong>.</li>
+  </ol>
+</div>

@@ -23,7 +23,7 @@
   <c-cabecalho titulo="Componentes" detalhe="As peças das páginas, com exemplos de mentira. Só a equipe do site vê." />
 
   <nav class="catalogo-indice" aria-label="Índice dos componentes">
-    <p><a href="#gerais">Gerais</a>: <a href="#c-cabecalho">cabecalho</a>, <a href="#c-secao">secao</a>, <a href="#c-aviso-demo">aviso-demo</a>, <a href="#c-avatar">avatar</a>, <a href="#c-botao">botao</a>, <a href="#c-campo">campo</a>, <a href="#c-filtros">filtros</a>, <a href="#c-icone">icone</a>, <a href="#c-tipo-de-jogo">tipo-de-jogo</a>, <a href="#c-situacao">situacao</a>, <a href="#c-assentos">assentos</a>, <a href="#c-lugares">lugares</a>, <a href="#c-aceite">aceite</a></p>
+    <p><a href="#gerais">Gerais</a>: <a href="#c-cabecalho">cabecalho</a>, <a href="#c-secao">secao</a>, <a href="#c-aviso-demo">aviso-demo</a>, <a href="#c-avatar">avatar</a>, <a href="#c-botao">botao</a>, <a href="#c-campo">campo</a>, <a href="#c-filtros">filtros</a>, <a href="#c-icone">icone</a>, <a href="#c-instalar">instalar</a>, <a href="#c-tipo-de-jogo">tipo-de-jogo</a>, <a href="#c-situacao">situacao</a>, <a href="#c-assentos">assentos</a>, <a href="#c-lugares">lugares</a>, <a href="#c-aceite">aceite</a></p>
     <p><a href="#cartoes">Cartões</a>: <a href="#c-cartao.loja">cartao.loja</a>, <a href="#c-cartao.mesa">cartao.mesa</a>, <a href="#c-cartao.evento">cartao.evento</a>, <a href="#c-cartao.minha-mesa">cartao.minha-mesa</a>, <a href="#c-cartao.lado">cartao.lado</a></p>
     <p><a href="#painel">Painel</a>: <a href="#c-destaque">destaque</a>, <a href="#c-indicador">indicador</a>, <a href="#c-variacao">variacao</a>, <a href="#c-medidor">medidor</a>, <a href="#c-medida">medida</a>, <a href="#c-divisao">divisao</a>, <a href="#c-ranking.item">ranking.item</a>, <a href="#c-coluna">coluna</a>, <a href="#c-mapa-de-calor">mapa-de-calor</a>, <a href="#c-mais-mesas">mais-mesas</a>, <a href="#c-lista-compacta.item">lista-compacta.item</a></p>
     <p><a href="#so-css">Só CSS</a>: <a href="#css-alert">alert</a>, <a href="#css-selo">selo</a>, <a href="#css-legenda">legenda</a>, <a href="#css-lugar">lugar</a></p>
@@ -158,7 +158,20 @@
         <li><c-icone nome="mais" /> <code>mais</code></li>
         <li><c-icone nome="menos" /> <code>menos</code></li>
         <li><c-icone nome="seta" /> <code>seta</code></li>
+        <li><c-icone nome="celular" /> <code>celular</code></li>
+        <li><c-icone nome="compartilhar" /> <code>compartilhar</code></li>
       </ul>
+    </article>
+
+    <article class="catalogo-item" id="c-instalar">
+      <h3><code>&lt;c-instalar&gt;</code></h3>
+      <p class="catalogo-descricao">Põe o site na tela inicial do celular. Fica escondido até o <code>static/js/pwa.js</code> ver que dá para instalar: no Android, o toque abre a pergunta do celular; no iPhone, abre os passos. Vai no fim da página. Aqui, com <code>exemplo</code>, tudo aparece e o botão não faz nada.</p>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        <c-instalar />
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <div class="catalogo-exemplo">
+        <c-instalar exemplo />
+      </div>
     </article>
 
     <article class="catalogo-item" id="c-tipo-de-jogo">
