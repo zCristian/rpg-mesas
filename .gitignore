@@ -19,3 +19,6 @@ staticfiles/
 .vscode/
 .idea/
 .DS_Store
+
+# Bibliotecas de ícones para consulta do agente designer (ver design/BIBLIOTECAS.md)
+design/bibliotecas/
