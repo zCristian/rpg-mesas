@@ -30,11 +30,12 @@ from django.db.models import Prefetch
 from django.utils import timezone
 
 from . import formatos
-from .models import Inscricao, Loja, Mesa
+from .models import Inscricao, Jogo, Loja, Mesa
 from .services import ATIVAS
 
 SEMANA = timedelta(weeks=1)
 MINIMO_DOS_MAIS_CHEIOS = 4  # semanas: em 7 dias há pouco para dizer que dia enche
+VEZES_PARA_REPETIR = 3      # dias diferentes jogando o mesmo jogo: público para expansões
 
 
 @dataclass(frozen=True)
@@ -113,6 +114,37 @@ class Organizador:
 
 
 @dataclass(frozen=True)
+class JogoDoPainel:
+    """Um jogo no período, com os sinais de gargalo (decisão de 2026-12-22)."""
+
+    jogo: Jogo
+    mesas: int            # realizadas
+    pessoas: int          # presentes, uma vez cada
+    horas: timedelta
+    com_fila: int         # mesas que acabaram com gente na lista de espera
+    de_fora: int          # quem continuou na espera até o fim, somando as mesas
+    ao_mesmo_tempo: int   # tabuleiro: o máximo de mesas realizadas que se cruzaram (exemplares em uso)
+    repetiram: int        # pessoas que jogaram em 3 dias diferentes ou mais
+
+
+@dataclass(frozen=True)
+class TipoDoPainel:
+    rotulo: str   # 'RPG' ou 'Tabuleiro'
+    mesas: int
+    pessoas: int
+    horas: timedelta
+
+
+@dataclass(frozen=True)
+class AoMesmoTempo:
+    """Aviso dos próximos 7 dias: mesas do mesmo jogo de tabuleiro que se cruzam."""
+
+    jogo: Jogo
+    quando: datetime  # quando o número de mesas ao mesmo tempo chega ao máximo
+    mesas: int
+
+
+@dataclass(frozen=True)
 class Barra:
     rotulo: str
     pessoas: int
@@ -125,10 +157,13 @@ class PainelDaLoja:
     ultimos: NumerosDoPeriodo             # o período escolhido
     anteriores: NumerosDoPeriodo | None   # o de mesmo tamanho antes dele; None sem mesas nele
     organizadores: list            # Organizador, de quem mais trouxe gente para quem menos
+    jogos: list                    # JogoDoPainel, do que juntou mais gente para o que juntou menos
+    tipos: list                    # TipoDoPainel: RPG e tabuleiro
     hoje: list                     # MesaDoPainel de hoje que ainda não acabaram (com o QR)
     proximas: int                  # mesas que começam nos próximos 7 dias
     inscritos: int                 # pessoas com lugar nelas
     na_espera: int
+    ao_mesmo_tempo: list           # AoMesmoTempo nos próximos 7 dias
     recentes: list                 # MesaDoPainel dos últimos 7 dias, canceladas incluídas
     semanas_dos_cheios: int        # o período dos mais cheios: o escolhido, com no mínimo 4 semanas
     dias: list                     # Barra por dia da semana
@@ -174,10 +209,14 @@ def painel_da_loja(loja, periodo=PERIODO_PADRAO, agora=None):
         ultimos=_numeros(loja, no_periodo, estreias),
         anteriores=_numeros(loja, anteriores, estreias) if anteriores else None,
         organizadores=_organizadores(loja, no_periodo, estreias, periodo, agora),
+        jogos=_jogos(no_periodo),
+        tipos=_tipos(no_periodo),
         hoje=[item for item in abertas if item.mesa.fim > agora and item.mesa.inicio < amanha],
         proximas=len(proximas),
         inscritos=sum(item.com_lugar for item in proximas),
         na_espera=sum(item.espera for item in proximas),
+        ao_mesmo_tempo=_avisos_ao_mesmo_tempo([item.mesa for item in abertas if item.mesa.fim > agora
+                                               and item.mesa.inicio <= agora + SEMANA]),
         recentes=sorted(recentes, key=lambda item: item.mesa.inicio, reverse=True),
         semanas_dos_cheios=semanas_dos_cheios,
         dias=dias,
@@ -267,6 +306,92 @@ def _organizadores(loja, acabaram, estreias, periodo, agora):
             semanas=len({(agora - item.mesa.fim) // SEMANA for item in mesas}) if periodo.semanas > 1 else None,
         ))
     return sorted(organizadores, key=lambda o: (-o.trouxe, -o.novas, -o.mesas, o.pessoa.nome_publico))
+
+
+def _jogos(acabaram):
+    """Cada jogo do período: mesas, pessoas e horas, e os sinais de gargalo.
+
+    - ficaram de fora: quem continuou na lista de espera até o fim da mesa (a
+      espera congela 30 min antes; quem saiu dela não conta);
+    - ao mesmo tempo: só nos jogos de tabuleiro, quantas mesas se cruzaram
+      (duas de Catan das 19h às 22h: precisou de 2 exemplares);
+    - repetiram: presentes em 3 dias diferentes ou mais (público para expansões).
+
+    "Jogos de tabuleiro variados" fica sem os dois últimos: o app não sabe
+    que jogo saiu da prateleira.
+    """
+    por_jogo = defaultdict(list)
+    for item in acabaram:
+        if item.realizada or item.espera:
+            por_jogo[item.mesa.jogo].append(item)
+
+    jogos = []
+    for jogo, itens in por_jogo.items():
+        realizadas = [item for item in itens if item.realizada]
+        dias = defaultdict(set)  # pessoa -> dias em que jogou
+        for item in realizadas:
+            for pessoa in item.presentes:
+                dias[pessoa].add(timezone.localdate(item.mesa.inicio))
+        exemplares = jogo.tipo == Jogo.Tipo.TABULEIRO and not jogo.variados
+        jogos.append(JogoDoPainel(
+            jogo=jogo,
+            mesas=len(realizadas),
+            pessoas=len(dias),
+            horas=sum((item.mesa.duracao for item in realizadas), timedelta()),
+            com_fila=sum(1 for item in itens if item.espera),
+            de_fora=sum(item.espera for item in itens),
+            ao_mesmo_tempo=max((n for _, n in _picos([item.mesa for item in realizadas])), default=1)
+            if exemplares and realizadas else 0,
+            repetiram=0 if jogo.variados else sum(1 for d in dias.values() if len(d) >= VEZES_PARA_REPETIR),
+        ))
+    return sorted(jogos, key=lambda j: (-j.pessoas, -j.mesas, j.jogo.nome))
+
+
+def _tipos(acabaram):
+    """RPG e tabuleiro lado a lado: mesas realizadas, pessoas e horas."""
+    tipos = []
+    for tipo in Jogo.Tipo:
+        realizadas = [item for item in acabaram if item.realizada and item.mesa.jogo.tipo == tipo]
+        if realizadas:
+            tipos.append(TipoDoPainel(
+                rotulo=tipo.label,
+                mesas=len(realizadas),
+                pessoas=len(set().union(*(item.presentes for item in realizadas))),
+                horas=sum((item.mesa.duracao for item in realizadas), timedelta()),
+            ))
+    return tipos
+
+
+def _avisos_ao_mesmo_tempo(mesas):
+    """Mesas do mesmo jogo de tabuleiro que se cruzam: "confira se há 2 exemplares livres"."""
+    por_jogo = defaultdict(list)
+    for mesa in mesas:
+        if mesa.jogo.tipo == Jogo.Tipo.TABULEIRO and not mesa.jogo.variados:
+            por_jogo[mesa.jogo].append(mesa)
+    avisos = [AoMesmoTempo(jogo, quando, n) for jogo, lista in por_jogo.items() for quando, n in _picos(lista)]
+    return sorted(avisos, key=lambda aviso: aviso.quando)
+
+
+def _picos(mesas):
+    """Os momentos em que 2 ou mais mesas se cruzam: (quando, quantas), um por grupo encadeado.
+
+    Ex.: A das 19h às 22h, B das 20h às 23h e C das 21h à meia-noite formam um
+    grupo; às 21h, as 3 estão acontecendo → [(21h, 3)]. Com as mesas em ordem de
+    início, o máximo sempre acontece no início de alguma delas.
+    """
+    picos, grupo, fim_do_grupo, maior = [], [], None, None
+    for mesa in sorted(mesas, key=lambda mesa: mesa.inicio):
+        if fim_do_grupo is not None and mesa.inicio >= fim_do_grupo:  # não cruza com o grupo: fecha
+            picos.append(maior)
+            grupo, maior = [], None
+        grupo.append(mesa)
+        fim_do_grupo = max(fim_do_grupo, mesa.fim) if len(grupo) > 1 else mesa.fim
+        agora_juntas = sum(1 for outra in grupo if outra.fim > mesa.inicio)
+        if maior is None or agora_juntas > maior[1]:
+            maior = (mesa.inicio, agora_juntas)
+    if maior:
+        picos.append(maior)
+    return [pico for pico in picos if pico[1] >= 2]
 
 
 def _quem_ja_veio(loja, ate):

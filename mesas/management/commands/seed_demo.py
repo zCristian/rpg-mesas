@@ -39,13 +39,13 @@ LOJA = {
     'demonstracao': True,  # aviso nas páginas e fora do Google: a agenda é inventada
 }
 
-JOGOS = [  # slug, nome, tipo
-    ('tormenta20', 'Tormenta20', Jogo.Tipo.RPG),
-    ('dnd-5e', 'Dungeons & Dragons 5e', Jogo.Tipo.RPG),
-    ('ordem-paranormal', 'Ordem Paranormal', Jogo.Tipo.RPG),
-    ('catan', 'Catan', Jogo.Tipo.TABULEIRO),
-    ('terraforming-mars', 'Terraforming Mars', Jogo.Tipo.TABULEIRO),
-    ('tabuleiro-variados', 'Jogos de tabuleiro variados', Jogo.Tipo.TABULEIRO),
+JOGOS = [  # slug, nome, tipo, variados (a mesa escolhe o jogo na hora)
+    ('tormenta20', 'Tormenta20', Jogo.Tipo.RPG, False),
+    ('dnd-5e', 'Dungeons & Dragons 5e', Jogo.Tipo.RPG, False),
+    ('ordem-paranormal', 'Ordem Paranormal', Jogo.Tipo.RPG, False),
+    ('catan', 'Catan', Jogo.Tipo.TABULEIRO, False),
+    ('terraforming-mars', 'Terraforming Mars', Jogo.Tipo.TABULEIRO, False),
+    ('tabuleiro-variados', 'Jogos de tabuleiro variados', Jogo.Tipo.TABULEIRO, True),
 ]
 
 EQUIPE = ('equipe.dalaran', 'Equipe', 'Dalaran')
@@ -239,8 +239,8 @@ class Command(BaseCommand):
 
     def criar_jogos(self):
         return {
-            slug: Jogo.objects.update_or_create(slug=slug, defaults={'nome': nome, 'tipo': tipo})[0]
-            for slug, nome, tipo in JOGOS
+            slug: Jogo.objects.update_or_create(slug=slug, defaults={'nome': nome, 'tipo': tipo, 'variados': variados})[0]
+            for slug, nome, tipo, variados in JOGOS
         }
 
     def criar_usuarios(self, loja):

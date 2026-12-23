@@ -171,7 +171,7 @@ class Jogo(models.Model):
     """Catálogo global e curto: só nome e tipo, nunca conteúdo de regras.
 
     Para noites de tabuleiro com troca livre de jogo, use o item genérico
-    "Jogos de tabuleiro variados".
+    "Jogos de tabuleiro variados" (`variados`).
     """
 
     class Tipo(models.TextChoices):
@@ -181,6 +181,11 @@ class Jogo(models.Model):
     nome = models.CharField(max_length=100, unique=True)
     slug = models.SlugField(unique=True)
     tipo = models.CharField(max_length=10, choices=Tipo)
+    variados = models.BooleanField(
+        'vários jogos', default=False,
+        help_text='A mesa escolhe o jogo na hora (ex.: "Jogos de tabuleiro variados"). Como o app não '
+                  'sabe que jogo saiu da prateleira, o painel deixa este item fora dos sinais de exemplar.',
+    )
 
     class Meta:
         ordering = ['nome']

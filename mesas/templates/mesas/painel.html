@@ -45,6 +45,12 @@
       {{ painel.proximas }} mesa{{ painel.proximas|pluralize }}, {{ painel.inscritos }} inscrito{{ painel.inscritos|pluralize }} e {{ painel.na_espera }} na lista de espera.
       <a href="{{ loja.get_absolute_url }}">Ver a agenda</a>
     </p>
+    {% for aviso in painel.ao_mesmo_tempo %}
+      <p class="aviso-painel">
+        {{ aviso.quando|dia_e_data }}, às {{ aviso.quando|hora }}: {{ aviso.mesas }} mesas de {{ aviso.jogo.nome }} ao mesmo tempo.
+        Confira se há {{ aviso.mesas }} exemplares livres.
+      </p>
+    {% endfor %}
   </section>
 
   <section class="secao" aria-labelledby="titulo-recentes">

@@ -79,6 +79,40 @@
     {% endif %}
   </section>
 
+  <section class="secao" aria-labelledby="titulo-jogos">
+    <h2 id="titulo-jogos">Jogos</h2>
+    {% if painel.jogos %}
+      <p class="nota">
+        {% for tipo in painel.tipos %}{{ tipo.rotulo }}: {{ tipo.mesas }} mesa{{ tipo.mesas|pluralize }}, {{ tipo.horas|duracao }} e {{ tipo.pessoas }} pessoa{{ tipo.pessoas|pluralize }}.{% if not forloop.last %} {% endif %}{% endfor %}
+      </p>
+      <ul class="lista-painel">
+        {% for item in painel.jogos %}
+          <li class="linha-painel linha-painel-par">
+            <span class="linha-painel-nome">{{ item.jogo.nome }}</span>
+            <span class="linha-painel-valor">{{ item.pessoas }} pessoa{{ item.pessoas|pluralize }}</span>
+            <span class="nota">{{ item.mesas }} mesa{{ item.mesas|pluralize }} · {{ item.horas|duracao }}</span>
+            {% if item.de_fora or item.ao_mesmo_tempo > 1 or item.repetiram %}
+              {# Os sinais de gargalo: fila, exemplares em uso ao mesmo tempo e público para expansões. #}
+              <ul class="sinais">
+                {% if item.de_fora %}
+                  <li class="situacao situacao-fila">{{ item.de_fora }} {{ item.de_fora|pluralize:"ficou,ficaram" }} de fora</li>
+                {% endif %}
+                {% if item.ao_mesmo_tempo > 1 %}
+                  <li class="situacao">até {{ item.ao_mesmo_tempo }} mesas ao mesmo tempo</li>
+                {% endif %}
+                {% if item.repetiram %}
+                  <li class="situacao situacao-vagas">{{ item.repetiram }} {{ item.repetiram|pluralize:"jogou,jogaram" }} 3 vezes ou mais</li>
+                {% endif %}
+              </ul>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="vazio">Nenhuma mesa realizada no período.</p>
+    {% endif %}
+  </section>
+
   <section class="secao" aria-labelledby="titulo-cheios">
     <h2 id="titulo-cheios">Dias e horários mais cheios</h2>
     {% if painel.horarios %}

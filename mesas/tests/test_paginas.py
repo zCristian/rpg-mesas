@@ -510,6 +510,25 @@ class PainelDaLojaPaginaTests(PaginasTestCase):
         self.assertNotContains(resposta, 'mesa em 1 de')  # regularidade só em 4 e 12 semanas
         self.assertContains(self.client.get(self.url, {'semanas': '4'}), 'mesa em 1 de 4 semanas')
 
+    def test_jogos_com_os_sinais_de_gargalo(self):
+        ontem = timezone.now() - timedelta(days=1)
+        j0, j1 = get_user_model().objects.filter(username__in=['j0', 'j1']).order_by('username')
+        mesa = Mesa.objects.create(loja=self.loja, jogo=self.catan, organizador=self.mestre, vagas=1,
+                                   titulo='Catan de ontem', inicio=ontem - timedelta(hours=3), fim=ontem)
+        Inscricao.objects.create(mesa=mesa, usuario=j0, status=Inscricao.Status.CONFIRMADO, checkin_em=mesa.inicio)
+        Inscricao.objects.create(mesa=mesa, usuario=j1, status=Inscricao.Status.ESPERA)
+        self.client.force_login(self.equipe)
+        resposta = self.client.get(self.url)
+        self.assertContains(resposta, 'Tabuleiro: 1 mesa, 3h e 2 pessoas.')
+        self.assertContains(resposta, '1 ficou de fora')
+
+    def test_aviso_de_mesas_do_mesmo_jogo_ao_mesmo_tempo(self):
+        outro = get_user_model().objects.create(username='outro')
+        Mesa.objects.create(loja=self.loja, jogo=self.catan, organizador=outro, vagas=3, titulo='Outro Catan',
+                            inicio=self.mesa_catan.inicio, fim=self.mesa_catan.fim)
+        self.client.force_login(self.equipe)
+        self.assertContains(self.client.get(self.url), 'Confira se há 2 exemplares livres.')
+
     def test_link_do_painel_na_agenda_so_para_a_equipe(self):
         link = f'href="{self.url}">Painel da loja</a>'
         self.assertNotContains(self.client.get(self.url_loja()), link)

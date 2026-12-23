@@ -867,6 +867,29 @@ h1, h2, h3 {
   text-align: right;
 }
 
+/* Os sinais de gargalo de um jogo (fila, mesas ao mesmo tempo, quem repetiu). */
+.sinais {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.15rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sinais .situacao {
+  white-space: normal;
+}
+
+.aviso-painel {
+  margin: 0.75rem 0 0;
+  padding: 0.6rem 0.9rem;
+  border-left: 3px solid var(--rm-ambar);
+  border-radius: 0.5rem;
+  background: var(--rm-ambar-fundo);
+  color: #6b450b;
+}
+
 .grupo-barras {
   display: grid;
   gap: 1.25rem;

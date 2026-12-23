@@ -97,8 +97,8 @@ class LojaAdmin(admin.ModelAdmin):
 
 @admin.register(Jogo)
 class JogoAdmin(admin.ModelAdmin):
-    list_display = ['nome', 'tipo']
-    list_filter = ['tipo']
+    list_display = ['nome', 'tipo', 'variados']
+    list_filter = ['tipo', 'variados']
     search_fields = ['nome']
     prepopulated_fields = {'slug': ['nome']}
 

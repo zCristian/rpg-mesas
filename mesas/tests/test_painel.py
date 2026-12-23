@@ -23,7 +23,7 @@ from django.contrib.auth import get_user_model
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
-from mesas.models import Inscricao, Loja, Mesa
+from mesas.models import Inscricao, Jogo, Loja, Mesa
 from mesas.painel import PERIODO_PADRAO, PERIODOS, Barra, painel_da_loja, periodo_por_semanas
 
 from .base import LojaTestCase, as_
@@ -48,8 +48,10 @@ class PainelTestCase(LojaTestCase):
         self.sabado = self.mesa('Sábado', dia(2, 15), dia(2, 19), faltaram=[j[10]], vagas=1)
         Inscricao.objects.create(mesa=self.sabado, usuario=j[11], status=Inscricao.Status.ESPERA)
 
-    def mesa(self, titulo, inicio, fim, vieram=(), faltaram=(), **extra):
+    def mesa(self, titulo, inicio, fim, vieram=(), faltaram=(), espera=(), **extra):
         mesa = self.criar_mesa(inicio, fim, titulo=titulo, **extra)
+        for pessoa in espera:
+            Inscricao.objects.create(mesa=mesa, usuario=pessoa, status=Inscricao.Status.ESPERA)
         for pessoa in vieram:
             Inscricao.objects.create(mesa=mesa, usuario=pessoa, status=Inscricao.Status.CONFIRMADO,
                                      checkin_em=inicio - timedelta(minutes=10))
@@ -255,3 +257,100 @@ class OrganizadoresTests(PainelTestCase):
         self.assertEqual(self.painel(semanas=1).organizadores[1].pessoa, self.rita)
         Inscricao.objects.filter(mesa__titulo='Catan da Rita').update(checkin_em=None)
         self.assertEqual([o.pessoa for o in self.painel().organizadores], [self.mestre])
+
+
+class JogosTests(PainelTestCase):
+    """Os jogos do período e os sinais de gargalo. As mesas do PainelTestCase são de Tormenta20 (RPG).
+
+    Catan nos últimos 7 dias:
+    - A, segunda 7/12, 19h–22h (mestre): j5 e j6 vieram; j7 e j8 ficaram na espera;
+    - B, segunda 7/12, 20h–23h (Rita), ao mesmo tempo que A: j9 veio; j10 ficou na espera;
+    - C, sábado 5/12, 14h–17h (mestre): j5 e j6; D, sexta 4/12, 14h–17h (mestre): j5.
+    """
+
+    def setUp(self):
+        super().setUp()
+        j = self.jogadores
+        self.rita = get_user_model().objects.create(username='rita', first_name='Rita')
+        catan = {'jogo': self.catan}
+        self.mesa('Catan A', dia(-3, 19), dia(-3, 22), vieram=[j[5], j[6]], espera=[j[7], j[8]], **catan)
+        self.mesa('Catan B', dia(-3, 20), dia(-3, 23), vieram=[j[9]], espera=[j[10]], organizador=self.rita, **catan)
+        self.mesa('Catan C', dia(-5, 14), dia(-5, 17), vieram=[j[5], j[6]], **catan)
+        self.mesa('Catan D', dia(-6, 14), dia(-6, 17), vieram=[j[5]], **catan)
+
+    def do_jogo(self, nome, semanas=1):
+        return next(item for item in self.painel(semanas=semanas).jogos if item.jogo.nome == nome)
+
+    def test_mesas_pessoas_e_horas_por_jogo(self):
+        jogos = self.painel().jogos
+        # Os dois juntaram 5 pessoas; o Catan vem antes por ter mais mesas.
+        self.assertEqual([item.jogo.nome for item in jogos], ['Catan', 'Tormenta20'])
+        catan, tormenta = jogos
+        # Catan: j5, j6, j9, o mestre e a Rita; 4 mesas de 3h.
+        self.assertEqual((catan.mesas, catan.pessoas, catan.horas), (4, 5, timedelta(hours=12)))
+        self.assertEqual((tormenta.mesas, tormenta.pessoas, tormenta.horas), (2, 5, timedelta(hours=7, minutes=30)))
+
+    def test_ficaram_de_fora(self):
+        catan = self.do_jogo('Catan')
+        self.assertEqual((catan.com_fila, catan.de_fora), (2, 3))  # A (2) e B (1)
+        # Quem saiu da espera não conta.
+        Inscricao.objects.filter(mesa__titulo='Catan B', status=Inscricao.Status.ESPERA).update(
+            status=Inscricao.Status.CANCELADO)
+        self.assertEqual((self.do_jogo('Catan').com_fila, self.do_jogo('Catan').de_fora), (1, 2))
+
+    def test_mesa_sem_ninguem_mas_com_fila_conta(self):
+        # Lotou pela espera, mas ninguém fez check-in: a fila mostra a procura.
+        self.mesa('Catan E', dia(-2, 9), dia(-2, 12), faltaram=[self.jogadores[11]], espera=[self.jogadores[3]],
+                  jogo=self.catan)
+        catan = self.do_jogo('Catan')
+        self.assertEqual((catan.mesas, catan.com_fila, catan.de_fora), (4, 3, 4))
+
+    def test_ao_mesmo_tempo_so_no_tabuleiro(self):
+        self.assertEqual(self.do_jogo('Catan').ao_mesmo_tempo, 2)  # A e B na segunda à noite
+        self.assertEqual(self.do_jogo('Tormenta20').ao_mesmo_tempo, 0)  # RPG: sem exemplar da loja
+
+    def test_quem_repetiu_o_jogo(self):
+        # j5 jogou na sexta, no sábado e na segunda; o mestre organizou nos três dias. j6, só dois.
+        self.assertEqual(self.do_jogo('Catan').repetiram, 2)
+        # Duas mesas no mesmo dia contam como uma vez.
+        self.mesa('Catan cedo', dia(-3, 9), dia(-3, 12), vieram=[self.jogadores[6]], jogo=self.catan)
+        self.assertEqual(self.do_jogo('Catan').repetiram, 2)
+
+    def test_tabuleiro_variados_sem_os_sinais_de_exemplar(self):
+        variados = Jogo.objects.create(nome='Jogos de tabuleiro variados', slug='tabuleiro-variados',
+                                       tipo=Jogo.Tipo.TABULEIRO, variados=True)
+        j = self.jogadores
+        for n, dia_ in enumerate([-6, -5, -4]):  # j11 em três dias, e duas mesas juntas no último
+            self.mesa(f'Tarde {n}', dia(dia_, 9), dia(dia_, 12), vieram=[j[11]], jogo=variados, espera=[j[3]])
+        self.mesa('Tarde junto', dia(-4, 10), dia(-4, 12), vieram=[j[10]], organizador=self.rita, jogo=variados)
+        item = self.do_jogo('Jogos de tabuleiro variados')
+        self.assertEqual((item.mesas, item.pessoas, item.de_fora), (4, 4, 3))  # a fila continua valendo
+        self.assertEqual((item.ao_mesmo_tempo, item.repetiram), (0, 0))
+
+    def test_rpg_e_tabuleiro(self):
+        rpg, tabuleiro = self.painel().tipos
+        self.assertEqual((rpg.rotulo, rpg.mesas, rpg.pessoas, rpg.horas), ('RPG', 2, 5, timedelta(hours=7, minutes=30)))
+        self.assertEqual((tabuleiro.rotulo, tabuleiro.mesas, tabuleiro.pessoas), ('Tabuleiro', 4, 5))
+
+    def test_aviso_de_mesas_ao_mesmo_tempo_nos_proximos_7_dias(self):
+        j = self.jogadores
+        outra = get_user_model().objects.create(username='outra')
+        # Sexta, 11/12: Catan das 19h às 22h, das 20h às 23h e das 21h à 0h; às 21h são 3.
+        self.mesa('Catan 1', dia(1, 19), dia(1, 22), faltaram=[j[0]], jogo=self.catan)
+        self.mesa('Catan 2', dia(1, 20), dia(1, 23), faltaram=[j[1]], jogo=self.catan, organizador=self.rita)
+        self.mesa('Catan 3', dia(1, 21), dia(2, 0), faltaram=[j[2]], jogo=self.catan, organizador=outra)
+        # Duas de Tormenta (RPG) juntas não precisam de exemplar da loja.
+        self.mesa('Tormenta junto', dia(0, 20), dia(0, 22), faltaram=[j[3]], organizador=self.rita)
+        avisos = self.painel().ao_mesmo_tempo
+        self.assertEqual([(aviso.jogo, aviso.quando, aviso.mesas) for aviso in avisos], [(self.catan, dia(1, 21), 3)])
+
+    def test_mesas_que_so_encostam_nao_estao_juntas(self):
+        self.mesa('Catan 1', dia(1, 14), dia(1, 17), faltaram=[self.jogadores[0]], jogo=self.catan)
+        self.mesa('Catan 2', dia(1, 17), dia(1, 20), faltaram=[self.jogadores[1]], jogo=self.catan, organizador=self.rita)
+        self.assertEqual(self.painel().ao_mesmo_tempo, [])
+        # Com mais uma em cada horário, são dois avisos: às 14h e às 17h.
+        outra = get_user_model().objects.create(username='outra')
+        self.mesa('Catan 3', dia(1, 14), dia(1, 17), faltaram=[self.jogadores[2]], jogo=self.catan, organizador=outra)
+        self.mesa('Catan 4', dia(1, 17), dia(1, 20), faltaram=[self.jogadores[3]], jogo=self.catan, organizador=outra)
+        self.assertEqual([(aviso.quando, aviso.mesas) for aviso in self.painel().ao_mesmo_tempo],
+                         [(dia(1, 14), 2), (dia(1, 17), 2)])
