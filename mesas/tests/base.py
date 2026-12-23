@@ -8,12 +8,23 @@ from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 
 from mesas.models import EventoLoja, Inscricao, Jogo, Loja, Mesa
 
 FUSO = ZoneInfo('America/Sao_Paulo')
 ANTES = datetime(2026, 12, 1, 12, 0, tzinfo=FUSO)  # "agora" dos testes: antes de tudo
+
+
+def assert_pedaco(teste: SimpleTestCase, resposta, inicio):
+    """A resposta é só o pedaço que o HTMX troca: começa pelo elemento dele, sem a página em volta.
+
+    Um {% partialdef %} renderizado sozinho não avisa o cliente de testes (o
+    assertTemplateUsed não o vê), então o teste olha o HTML.
+    """
+    teste.assertEqual(resposta.status_code, 200)
+    teste.assertTrue(resposta.content.decode().lstrip().startswith(inicio), resposta.content.decode()[:200])
+    teste.assertTemplateNotUsed(resposta, 'base.html')
 
 
 def as_(hora, minuto=0):

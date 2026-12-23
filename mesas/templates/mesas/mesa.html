@@ -32,11 +32,134 @@
     </c-slot>
   </c-cabecalho>
 
-  {% include "mesas/_mesa_corpo.html" %}
+  {# O miolo: o que muda quando alguém entra ou sai. Com HTMX, a view devolve "mesas/mesa.html#corpo". #}
+  {% partialdef corpo inline %}
+  <div id="mesa-corpo">
+    <dl class="detalhes">
+      <div>
+        <dt>Quando</dt>
+        <dd>{{ mesa.inicio|dia_e_data }} · {{ mesa.inicio|hora }}–{{ mesa.fim|hora }} <span class="nota">({{ mesa.duracao|duracao }})</span></dd>
+      </div>
+      <div>
+        <dt>Onde</dt>
+        <dd>{{ mesa.loja.nome }} <span class="nota">{{ mesa.loja.endereco }}, {{ mesa.loja.cidade }}</span></dd>
+      </div>
+      <div>
+        <dt>Vagas</dt>
+        <dd>
+          <c-situacao :estado="estado" />
+          <span class="nota">{{ mesa.confirmados }} de {{ mesa.vagas }} jogador{{ mesa.vagas|pluralize:"es" }} confirmado{{ mesa.confirmados|pluralize }}</span>
+        </dd>
+      </div>
+      <div class="detalhe-custo">
+        <dt>Custo</dt>
+        <dd>{% partial custo %}</dd>
+      </div>
+    </dl>
+
+    {% partial participacao %}
+
+    <c-secao titulo="Quem vai jogar" nome="jogadores">
+      {% if jogadores %}
+        <ul class="jogadores">
+          {% for jogador in jogadores %}
+            <li{% if jogador.pk == user.pk %} class="jogador-voce"{% endif %}>{{ jogador.nome_publico }}{% if jogador.pk == user.pk %} (você){% endif %}</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="nota">Ninguém confirmado ainda.</p>
+      {% endif %}
+      {% if estado.espera %}
+        <p class="nota">{{ estado.espera }} {% if estado.espera == 1 %}pessoa{% else %}pessoas{% endif %} na lista de espera.</p>
+      {% endif %}
+    </c-secao>
+  </div>
+  {% endpartialdef %}
 
   {% if mesa.descricao %}
     <c-secao titulo="Sobre a mesa" nome="sobre">
       {{ mesa.descricao|linebreaks }}
     </c-secao>
   {% endif %}
+
+  {# Pedaços do miolo, definidos aqui e usados lá com {% partial %} (não aparecem aqui). #}
+  {% partialdef participacao %}
+  {% comment %}
+    O lugar da pessoa na mesa e o botão do momento (services.participacao_na_mesa).
+    Os botões são formulários comuns, com o HTMX por cima (componente c-botao): entrar
+    e sair trocam o #mesa-corpo pela resposta; cancelar recarrega a página toda.
+    Ordem: o lugar da pessoa, o botão principal, compartilhar e, por último, sair ou cancelar.
+  {% endcomment %}
+  <div class="acoes">
+    {% if erro %}<div class="alert alert-danger mb-0" role="alert">{{ erro }}</div>{% endif %}
+
+    {% if participacao.papel == "organizador" %}
+      <p class="lugar">{% if estado.situacao == "encerrada" %}Você organizou esta mesa.{% else %}Você organiza esta mesa.{% endif %}</p>
+    {% elif participacao.papel == "confirmado" %}
+      {% if participacao.checkin_em %}
+        <p class="lugar lugar-dentro" role="status">Presença confirmada às {{ participacao.checkin_em|hora }}.{% if estado.situacao != "encerrada" %} Bom jogo!{% endif %}</p>
+      {% elif estado.situacao == "encerrada" %}
+        <p class="lugar">Você tinha lugar nesta mesa, sem check-in.</p>
+      {% elif participacao.checkin_aberto %}
+        <p class="lugar lugar-dentro" role="status">
+          Você está na mesa! O check-in está aberto.
+          <span class="nota">Leia o QR code da mesa com a câmera do celular.</span>
+        </p>
+      {% else %}
+        <p class="lugar lugar-dentro" role="status">Você está na mesa! No dia, faça check-in na loja a partir das {{ mesa.checkin_abre_em|hora }}.</p>
+      {% endif %}
+    {% elif participacao.papel == "espera" %}
+      <div class="lugar lugar-espera" role="status">
+        Você está na lista de espera, em {{ participacao.posicao }}º.
+        <span class="nota">Se abrir uma vaga até 30 min antes do início, você entra na mesa automaticamente.</span>
+      </div>
+    {% endif %}
+
+    {% if participacao.aviso %}<p class="nota">{{ participacao.aviso }}</p>{% endif %}
+
+    {% if participacao.pode_mostrar_qr %}
+      {# Quem organiza e a equipe da loja. Com o check-in aberto, é o botão principal. #}
+      <a class="btn {% if participacao.checkin_aberto %}btn-primary btn-lg{% else %}btn-outline-primary{% endif %}" href="{% url 'mesas:qr_da_mesa' mesa.pk %}">Mostrar QR do check-in</a>
+    {% endif %}
+
+    {% with acao=participacao.acao %}
+      {% if acao == "entrar" or acao == "espera" %}
+        {% if user.is_authenticated %}
+          <c-botao url="{% url 'mesas:entrar' mesa.pk %}" alvo="#mesa-corpo" classe="btn btn-primary btn-lg w-100">{% if acao == "entrar" %}Entrar na mesa{% else %}Entrar na lista de espera{% endif %}</c-botao>
+        {% else %}
+          <a class="btn btn-primary btn-lg" href="{{ url_de_entrar }}">{% if acao == "entrar" %}Entrar na mesa{% else %}Entrar na lista de espera{% endif %}</a>
+          <p class="nota">Para garantir o lugar, entre no site: é rápido e sem senha.</p>
+        {% endif %}
+      {% endif %}
+
+      {% if estado.aceita_inscricao %}
+        <a class="btn btn-outline-primary" href="{{ link_whatsapp }}" target="_blank" rel="noopener">{% if participacao.papel == "confirmado" or participacao.papel == "organizador" %}Chamar amigos no WhatsApp{% else %}Compartilhar no WhatsApp{% endif %}</a>
+      {% endif %}
+
+      {% if acao == "sair" or acao == "sair_da_espera" %}
+        <c-botao url="{% url 'mesas:sair' mesa.pk %}" alvo="#mesa-corpo" classe="btn btn-sair w-100"
+                 confirmar="{% if acao == 'sair' %}Sair da mesa? Sua vaga vai para o próximo da lista de espera.{% endif %}">{% if acao == "sair" %}Sair da mesa{% else %}Sair da lista de espera{% endif %}</c-botao>
+      {% endif %}
+    {% endwith %}
+
+    {% if participacao.pode_cancelar %}
+      <c-botao url="{% url 'mesas:cancelar' mesa.pk %}" classe="btn btn-sair btn-sair-perigo w-100"
+               confirmar="Cancelar a mesa? Ela fica marcada como cancelada para quem abrir o link, e não dá para desfazer.">Cancelar a mesa</c-botao>
+    {% endif %}
+  </div>
+  {% endpartialdef %}
+
+  {% partialdef custo %}
+  {# Custo conforme a cobrança da loja, em destaque e sem a conta (decisões de 2026-12-22). #}
+  {% if mesa.loja.modelo_cobranca == "hora_mesa" %}
+    <span class="preco">{{ mesa.custo_por_pessoa|reais }} por pessoa</span>
+    <span class="nota">dividido entre quem joga</span>
+  {% elif mesa.loja.modelo_cobranca == "entrada" %}
+    <span class="preco">Entrada {{ mesa.loja.preco_entrada|reais }}</span>
+    <span class="nota">vale o dia todo</span>
+  {% else %}
+    <span class="preco">Sem taxa de mesa</span>
+    <span class="nota">só o consumo no local</span>
+  {% endif %}
+  {% endpartialdef %}
 {% endblock %}

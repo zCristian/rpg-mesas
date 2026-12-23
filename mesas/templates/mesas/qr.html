@@ -34,5 +34,30 @@
     </div>
   {% endif %}
 
-  <div class="nao-imprimir">{% include "mesas/_presenca.html" %}</div>
+  <div class="nao-imprimir">
+    {# Com HTMX, a view presenca_da_mesa devolve só este pedaço: "mesas/qr.html#presenca". #}
+    {% partialdef presenca inline %}
+    {% comment %}
+      Quem já chegou, na tela do QR. Até a mesa acabar, o HTMX pede este pedaço de
+      novo a cada 5 s (só com a aba visível) e troca o bloco inteiro: quando a mesa
+      acaba, o pedaço volta sem o hx-trigger, e as perguntas param.
+    {% endcomment %}
+    <section id="presenca" class="secao presenca" aria-labelledby="presenca-titulo"
+             {% if not encerrada %}hx-get="{% url 'mesas:presenca_da_mesa' mesa.pk %}" hx-trigger="every 5s [!document.hidden]" hx-swap="outerHTML"{% endif %}>
+      <h2 id="presenca-titulo">Quem já chegou <span class="presenca-conta">{{ chegaram }} de {{ inscricoes|length }}</span></h2>
+      {% if inscricoes %}
+        <ul class="jogadores">
+          {% for inscricao in inscricoes %}
+            <li{% if inscricao.checkin_em %} class="jogador-chegou"{% endif %}>
+              {% if inscricao.checkin_em %}<span aria-hidden="true">✓</span> {% endif %}{{ inscricao.usuario.nome_publico }}
+              {% if inscricao.checkin_em %}<span class="nota">{{ inscricao.checkin_em|hora }}</span>{% else %}<span class="visually-hidden">(ainda não chegou)</span>{% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="nota">Ninguém tem lugar na mesa ainda.</p>
+      {% endif %}
+    </section>
+    {% endpartialdef %}
+  </div>
 {% endblock %}

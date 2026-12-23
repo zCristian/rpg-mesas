@@ -17,6 +17,8 @@ from django.utils import timezone
 
 from mesas.models import Inscricao, Jogo, Loja, LojaMembro, Mesa
 
+from .base import assert_pedaco
+
 HTMX = {'HX-Request': 'true'}
 
 
@@ -122,9 +124,7 @@ class PaginaDaLojaTests(PaginasTestCase):
 
     def test_pedido_do_htmx_recebe_so_a_agenda(self):
         resposta = self.client.get(self.url_loja(tipo='rpg'), headers=HTMX)
-        self.assertTemplateUsed(resposta, 'mesas/_agenda.html')
-        self.assertTemplateNotUsed(resposta, 'base.html')
-        self.assertContains(resposta, 'id="agenda"')
+        assert_pedaco(self, resposta, '<section id="agenda"')
         self.assertNotContains(resposta, '<html')
 
     def test_voltar_no_navegador_sem_cache_recebe_a_pagina_inteira(self):
@@ -220,8 +220,7 @@ class EntrarESairPelaPaginaTests(PaginasTestCase):
     def test_entrar_pelo_htmx_devolve_so_o_miolo_com_o_lugar_da_pessoa(self):
         resposta = self.client.post(self.url('entrar'), headers=HTMX)
         self.assertEqual(self.inscricao().status, Inscricao.Status.CONFIRMADO)
-        self.assertTemplateUsed(resposta, 'mesas/_mesa_corpo.html')
-        self.assertTemplateNotUsed(resposta, 'base.html')
+        assert_pedaco(self, resposta, '<div id="mesa-corpo">')
         self.assertContains(resposta, 'Você está na mesa! No dia, faça check-in na loja a partir das 17h30.')
         self.assertContains(resposta, 'Caio S. (você)')
         self.assertContains(resposta, 'Última vaga')  # 4 vagas, agora 3 confirmados
@@ -427,6 +426,7 @@ class QrDoCheckinPaginaTests(MesaComCheckinAberto):
     def test_quem_ja_chegou_atualiza_ate_o_fim_da_mesa(self):
         self.client.force_login(self.mestre)
         resposta = self.client.get(self.url_qr('presenca_da_mesa'), headers=HTMX)
+        assert_pedaco(self, resposta, '<section id="presenca"')
         self.assertContains(resposta, '0 de 1')
         self.assertContains(resposta, 'hx-trigger="every 5s [!document.hidden]"')
         Inscricao.objects.filter(mesa=self.agora, usuario=self.ana).update(checkin_em=timezone.now())
@@ -494,7 +494,7 @@ class PainelDaLojaPaginaTests(PaginasTestCase):
     def test_htmx_recebe_so_o_bloco_do_periodo(self):
         self.client.force_login(self.equipe)
         resposta = self.client.get(self.url, {'semanas': '12'}, headers={'HX-Request': 'true'})
-        self.assertContains(resposta, '<div id="periodo" class="periodo">')
+        assert_pedaco(self, resposta, '<div id="periodo" class="periodo">')
         self.assertContains(resposta, 'Últimas 12 semanas')
         self.assertNotContains(resposta, '<html')
         self.assertNotContains(resposta, 'Próximos 7 dias')

@@ -16,6 +16,7 @@ from django.utils import timezone
 
 from mesas.models import EventoLoja, Mesa
 
+from .base import assert_pedaco
 from .test_paginas import HTMX, PaginasTestCase, amanha_as
 
 
@@ -123,9 +124,7 @@ class EstimativaTests(CriarMesaTestCase):
         return (timezone.localdate() + timedelta(days=1)).isoformat()
 
     def test_devolve_so_a_caixa(self):
-        resposta = self.estimativa()
-        self.assertTemplateUsed(resposta, 'mesas/_estimativa.html')
-        self.assertTemplateNotUsed(resposta, 'base.html')
+        assert_pedaco(self, self.estimativa(), '<div id="estimativa"')
 
     def test_custo_conta_a_hora_comecada(self):
         resposta = self.estimativa(duracao=210, vagas=6)

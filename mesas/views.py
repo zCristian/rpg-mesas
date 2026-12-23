@@ -2,6 +2,9 @@
 
 Views finas: buscam os objetos, pedem as regras ao services.py e os textos ao
 compartilhar.py, e renderizam. As páginas são abertas; só as ações pedem login.
+
+Ao HTMX, uma view devolve só um pedaço da página, pelo nome que ele tem nela:
+"mesas/loja.html#agenda" é o {% partialdef agenda %} do loja.html.
 """
 
 from urllib.parse import urlencode
@@ -57,7 +60,7 @@ def loja(request, slug):
     }
 
     if pedido_parcial(request):
-        resposta = render(request, 'mesas/_agenda.html', contexto)
+        resposta = render(request, 'mesas/loja.html#agenda', contexto)
     else:
         url = request.build_absolute_uri(url_da_loja)
         n_mesas = sum(1 for dia in agenda for item in dia.itens if item.mesa)
@@ -148,7 +151,7 @@ def painel(request, slug):
             for opcao in PERIODOS
         ],
     }
-    modelo = 'mesas/_painel_periodo.html' if pedido_parcial(request) else 'mesas/painel.html'
+    modelo = 'mesas/painel.html#periodo' if pedido_parcial(request) else 'mesas/painel.html'
     resposta = render(request, modelo, contexto)
     patch_vary_headers(resposta, ['HX-Request'])
     return resposta
@@ -179,7 +182,7 @@ def presenca_da_mesa(request, pk):
     if not mesa.pode_mostrar_qr(request.user):
         # Sessão vencida ou sem acesso: 286 é o código que manda o HTMX parar de perguntar.
         return HttpResponse(status=286)
-    resposta = render(request, 'mesas/_presenca.html', {'mesa': mesa, **_presenca(mesa)})
+    resposta = render(request, 'mesas/qr.html#presenca', {'mesa': mesa, **_presenca(mesa)})
     patch_vary_headers(resposta, ['HX-Request'])
     return resposta
 
@@ -216,7 +219,8 @@ def criar_mesa(request):
 @login_required
 def estimativa_da_mesa(request):
     """Custo por pessoa e lugares livres, enquanto a pessoa preenche (HTMX, a cada mudança)."""
-    resposta = render(request, 'mesas/_estimativa.html', {'estimativa': _estimativa(MesaForm(request.GET), request.user)})
+    resposta = render(request, 'mesas/criar_mesa.html#estimativa',
+                      {'estimativa': _estimativa(MesaForm(request.GET), request.user)})
     patch_vary_headers(resposta, ['HX-Request'])
     return resposta
 
@@ -266,7 +270,7 @@ def _participar(request, pk, operacao):
         return redirect(mesa)
     # O texto do lugar da pessoa ("Você está na mesa!") já confirma o que aconteceu;
     # só a recusa precisa de mensagem.
-    resposta = render(request, 'mesas/_mesa_corpo.html', _contexto_da_mesa(request, pk) | {'erro': erro})
+    resposta = render(request, 'mesas/mesa.html#corpo', _contexto_da_mesa(request, pk) | {'erro': erro})
     patch_vary_headers(resposta, ['HX-Request'])
     return resposta
 

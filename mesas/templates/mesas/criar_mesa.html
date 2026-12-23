@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load formatos %}
 {% comment %}
   Criar mesa. O formulário envia por POST comum (sem HTMX); o HTMX só atualiza a
   estimativa (custo e lugares livres) a cada mudança, num GET à parte.
@@ -31,7 +32,48 @@
         <c-campo :campo="form.nivel" />
       </div>
 
-      {% include "mesas/_estimativa.html" %}
+      {# Com HTMX, a view estimativa_da_mesa devolve só este pedaço: "mesas/criar_mesa.html#estimativa". #}
+      {% partialdef estimativa inline %}
+      {% comment %}
+        Estimativa enquanto a pessoa preenche o formulário de criar mesa (views._estimativa).
+        Avisa antes do envio o que o services.criar_mesa recusaria (loja cheia, conflito)
+        e quando as vagas passam dos lugares livres (a mesa é criada, mas parte vai para a espera).
+      {% endcomment %}
+      <div id="estimativa" class="estimativa{% if not estimativa %} d-none{% endif %}" aria-live="polite">
+        {% if estimativa %}
+          {% with mesa=estimativa.mesa %}
+            <p class="estimativa-custo">
+              {% if mesa.loja.modelo_cobranca == "hora_mesa" %}
+                Com {{ estimativa.vagas|vagas }} e {{ estimativa.duracao|duracao }}, cada pessoa paga <strong>{{ mesa.custo_por_pessoa|reais }}</strong>.
+                {% if estimativa.cobra_a_mais %}<span class="nota">A {{ mesa.loja.nome }} cobra por hora começada: {{ estimativa.duracao|duracao }} pagam {{ estimativa.horas_cobradas }}h.</span>{% endif %}
+              {% elif mesa.loja.modelo_cobranca == "entrada" %}
+                Cada pessoa paga a entrada da loja, <strong>{{ mesa.loja.preco_entrada|reais }}</strong>, que vale o dia todo.
+              {% else %}
+                <strong>Sem taxa de mesa:</strong> cada um paga só o que consumir.
+              {% endif %}
+            </p>
+          {% endwith %}
+
+          {% if estimativa.conflito %}
+            <div class="alert alert-danger mb-0" role="alert">
+              Você já está na mesa "{{ estimativa.conflito }}" nesse horário. Uma pessoa ocupa um lugar só por vez.
+            </div>
+          {% elif estimativa.livres is not None %}
+            {% if estimativa.livres < 1 %}
+              <div class="alert alert-danger mb-0" role="alert">A loja está cheia nesse horário. Escolha outro dia ou horário.</div>
+            {% elif estimativa.vagas > estimativa.jogadores_livres %}
+              <div class="alert alert-warning mb-0" role="status">
+                {% if estimativa.livres == 1 %}
+                  Nesse horário a loja tem 1 lugar livre: o seu. Quem entrar vai para a lista de espera.
+                {% else %}
+                  Nesse horário a loja tem {{ estimativa.livres }} lugares livres: você e mais {{ estimativa.jogadores_livres }} jogador{{ estimativa.jogadores_livres|pluralize:"es" }}. Quem entrar depois vai para a lista de espera.
+                {% endif %}
+              </div>
+            {% endif %}
+          {% endif %}
+        {% endif %}
+      </div>
+      {% endpartialdef %}
 
       <c-campo :campo="form.descricao" />
 
