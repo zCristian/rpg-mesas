@@ -2,32 +2,64 @@
  * Estilo do site, por cima do Bootstrap 5.3.
  *
  * As cores são provisórias: a identidade visual (nome, logo, cores) é do M6.
- * Para trocar, mude as variáveis --rm-* abaixo; o resto do arquivo usa só elas.
+ * Para trocar, mude as variáveis --rm-* abaixo: o resto do arquivo usa só elas.
+ * Os nomes dizem o papel da cor (superfície, texto sobre cor...), e não a cor:
+ * assim dá para mudar uma sem mexer nas outras que hoje têm o mesmo valor.
  */
 
 :root {
-  --rm-tinta: #1f2a30;        /* texto e barra do topo */
-  --rm-papel: #f5f2ec;        /* fundo, um branco quente */
-  --rm-verde: #2d6a4f;        /* cor principal (feltro de mesa de jogo) */
-  --rm-verde-escuro: #24553f; /* botão com o mouse em cima */
-  --rm-verde-fundo: #e3efe8;  /* fundo de destaques em verde */
-  --rm-ambar: #9a6412;        /* destaque de atenção (poucas vagas, espera) */
-  --rm-ambar-fundo: #f8ecd4;
+  --rm-tinta: #1f2a30;          /* texto e barra do topo */
+  --rm-tinta-suave: rgba(31, 42, 48, 0.72);   /* textos de apoio */
+  --rm-tinta-riscada: rgba(31, 42, 48, 0.45); /* o risco no título da mesa cancelada */
+  --rm-papel: #f5f2ec;          /* fundo, um branco quente */
+  --rm-papel-claro: #faf7f1;    /* o canhoto do ingresso */
+  --rm-superficie: #fff;        /* fundo dos cartões, sobre o papel */
+  --rm-sobre-cor: #fff;         /* texto sobre fundo escuro ou colorido */
+  --rm-impressao: #fff;         /* a folha impressa (o QR do check-in) */
   --rm-borda: #e2ddd3;
-  --rm-contexto: #868b88;     /* dados de contexto nos gráficos (3:1 com o papel) */
-  --rm-azul: #2f4565;         /* tabuleiro: o texto do selo e a cor nos gráficos */
+  --rm-borda-forte: #c9c4ba;    /* botões discretos (sair, Google) */
 
-  /* O Bootstrap 5.3 lê as cores destas variáveis. */
+  --rm-verde: #2d6a4f;          /* cor principal (feltro de mesa de jogo) */
+  --rm-verde-escuro: #24553f;   /* botão com o mouse em cima; texto verde */
+  --rm-verde-fundo: #e3efe8;    /* fundo de destaques em verde */
+  --rm-foco: rgba(45, 106, 79, 0.35);  /* contorno do foco pelo teclado nos cartões */
+
+  --rm-ambar: #9a6412;          /* destaque de atenção (poucas vagas, espera) */
+  --rm-ambar-fundo: #f8ecd4;
+  --rm-ambar-borda: #ecd3a3;    /* o aviso de demonstração */
+  --rm-ambar-texto: #6b450b;    /* texto âmbar sobre fundo claro */
+  --rm-ambar-numero: #7a4f0e;   /* o número grande de um destaque de atenção */
+  --rm-ambar-aviso: #5c3d0a;    /* o texto do aviso de demonstração */
+
+  --rm-vermelho: #a3271d;       /* cancelar a mesa */
+  --rm-vermelho-texto: #8a2219; /* texto sobre o fundo vermelho */
+  --rm-vermelho-fundo: #f3dcd9; /* mesa cancelada */
+
+  --rm-azul: #2f4565;           /* tabuleiro: o texto do selo e a cor nos gráficos */
+  --rm-azul-fundo: #e4e9f1;
+
+  --rm-contexto: #868b88;       /* dados de contexto nos gráficos (3:1 com o papel) */
+  /* Mapa de calor: do verde claro ao cheio, 4 tons (os 3 claros levam texto escuro). */
+  --rm-calor-1: #d9e4df;
+  --rm-calor-2: #abc3b9;
+  --rm-calor-3: #7da392;
+  --rm-calor-4: var(--rm-verde);
+
+  --rm-barra-borda: rgba(255, 255, 255, 0.55); /* "Criar mesa" no topo */
+  --rm-barra-foco: rgba(255, 255, 255, 0.6);   /* foco pelo teclado na foto do topo */
+
+  /* O Bootstrap 5.3 lê as cores destas variáveis. As que terminam em -rgb
+     são as mesmas cores em números (o Bootstrap precisa assim): mude junto. */
   --bs-body-bg: var(--rm-papel);
   --bs-body-color: var(--rm-tinta);
   --bs-border-color: var(--rm-borda);
-  --bs-primary: #2d6a4f;
+  --bs-primary: var(--rm-verde);
   --bs-primary-rgb: 45, 106, 79;
-  --bs-link-color: #2d6a4f;
+  --bs-link-color: var(--rm-verde);
   --bs-link-color-rgb: 45, 106, 79;
-  --bs-link-hover-color: #24553f;
+  --bs-link-hover-color: var(--rm-verde-escuro);
   --bs-link-hover-color-rgb: 36, 85, 63;
-  --bs-secondary-color: rgba(31, 42, 48, 0.72);
+  --bs-secondary-color: var(--rm-tinta-suave);
   --bs-border-radius: 0.5rem;
 }
 
@@ -72,7 +104,7 @@
 }
 
 .barra-marca {
-  color: #fff;
+  color: var(--rm-sobre-cor);
   font-weight: 700;
   letter-spacing: -0.01em;
   text-decoration: none;
@@ -81,7 +113,7 @@
 
 .barra-marca:hover,
 .barra-marca:focus-visible {
-  color: #fff;
+  color: var(--rm-sobre-cor);
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
@@ -94,7 +126,7 @@
 }
 
 .barra-link {
-  color: #fff;
+  color: var(--rm-sobre-cor);
   font-size: 0.875rem;
   text-decoration: none;
   white-space: nowrap;
@@ -102,14 +134,14 @@
 
 .barra-link:hover,
 .barra-link:focus-visible {
-  color: #fff;
+  color: var(--rm-sobre-cor);
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
 
 .barra-link-destaque {
   padding: 0.2rem 0.6rem;
-  border: 1px solid rgba(255, 255, 255, 0.55);
+  border: 1px solid var(--rm-barra-borda);
   border-radius: 999px;
 }
 
@@ -119,7 +151,7 @@
 }
 
 .barra-perfil:focus-visible {
-  outline: 3px solid rgba(255, 255, 255, 0.6);
+  outline: 3px solid var(--rm-barra-foco);
   outline-offset: 2px;
 }
 
@@ -137,7 +169,7 @@
 
 .avatar-inicial {
   background: var(--rm-verde);
-  color: #fff;
+  color: var(--rm-sobre-cor);
   font-weight: 700;
 }
 
@@ -188,10 +220,10 @@ h1, h2, h3 {
 .aviso-demo {
   margin-bottom: 1.25rem;
   padding: 0.6rem 0.875rem;
-  border: 1px solid #ecd3a3;
+  border: 1px solid var(--rm-ambar-borda);
   border-radius: var(--bs-border-radius);
   background: var(--rm-ambar-fundo);
-  color: #5c3d0a;
+  color: var(--rm-ambar-aviso);
   font-size: 0.9rem;
 }
 
@@ -241,7 +273,7 @@ h1, h2, h3 {
   padding: 0.875rem 1rem;
   border: 1px solid var(--rm-borda);
   border-radius: 0.75rem;
-  background: #fff;
+  background: var(--rm-superficie);
 }
 
 .cartao-link {
@@ -256,7 +288,7 @@ h1, h2, h3 {
 }
 
 .cartao-link:focus-visible {
-  outline: 3px solid rgba(45, 106, 79, 0.35);
+  outline: 3px solid var(--rm-foco);
   outline-offset: 2px;
 }
 
@@ -305,18 +337,18 @@ h1, h2, h3 {
 }
 
 .selo-tabuleiro {
-  background: #e4e9f1;
+  background: var(--rm-azul-fundo);
   color: var(--rm-azul);
 }
 
 .selo-evento {
   background: var(--rm-tinta);
-  color: #fff;
+  color: var(--rm-sobre-cor);
 }
 
 .selo-demo {
   background: var(--rm-ambar-fundo);
-  color: #6b450b;
+  color: var(--rm-ambar-texto);
 }
 
 /* Situação da mesa. Verde: dá para entrar. Âmbar: lista de espera. */
@@ -338,28 +370,28 @@ h1, h2, h3 {
 
 .situacao-ultima {
   background: var(--rm-verde);
-  color: #fff;
+  color: var(--rm-sobre-cor);
 }
 
 .situacao-fila {
   background: var(--rm-ambar);
-  color: #fff;
+  color: var(--rm-sobre-cor);
 }
 
 .situacao-agora {
   background: var(--rm-tinta);
-  color: #fff;
+  color: var(--rm-sobre-cor);
 }
 
 .situacao-cancelada {
-  background: #f3dcd9;
-  color: #8a2219;
+  background: var(--rm-vermelho-fundo);
+  color: var(--rm-vermelho-texto);
 }
 
 /* Em "Minhas mesas": a mesa cancelada continua na lista, apagada. */
 .cartao-cancelado .cartao-titulo {
   text-decoration: line-through;
-  text-decoration-color: rgba(31, 42, 48, 0.45);
+  text-decoration-color: var(--rm-tinta-riscada);
 }
 
 .situacao-espera {
@@ -367,7 +399,7 @@ h1, h2, h3 {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem 0.5rem;
-  color: #6b450b;
+  color: var(--rm-ambar-texto);
   font-size: 0.85rem;
   font-weight: 500;
 }
@@ -404,7 +436,7 @@ h1, h2, h3 {
   justify-content: center;
   padding: 0.75rem 0.5rem;
   border-left: 2px dashed var(--rm-borda); /* o picote do ingresso */
-  background: #faf7f1;
+  background: var(--rm-papel-claro);
   line-height: 1.1;
   text-align: center;
 }
@@ -462,7 +494,7 @@ h1, h2, h3 {
   padding: 3px;
   border: 1px solid var(--rm-borda);
   border-radius: 999px;
-  background: #fff;
+  background: var(--rm-superficie);
 }
 
 .filtro {
@@ -479,7 +511,7 @@ h1, h2, h3 {
 
 .filtro.ativo {
   background: var(--rm-tinta);
-  color: #fff;
+  color: var(--rm-sobre-cor);
 }
 
 .dia {
@@ -501,7 +533,7 @@ h1, h2, h3 {
   overflow: hidden; /* o fundo da linha do custo respeita os cantos arredondados */
   border: 1px solid var(--rm-borda);
   border-radius: 0.75rem;
-  background: #fff;
+  background: var(--rm-superficie);
 }
 
 .detalhes > div {
@@ -563,7 +595,7 @@ h1, h2, h3 {
   padding: 0.75rem 1rem;
   border: 1px solid var(--rm-borda);
   border-radius: 0.75rem;
-  background: #fff;
+  background: var(--rm-superficie);
   font-weight: 600;
 }
 
@@ -576,7 +608,7 @@ h1, h2, h3 {
 .lugar-espera {
   border-color: var(--rm-ambar);
   background: var(--rm-ambar-fundo);
-  color: #6b450b;
+  color: var(--rm-ambar-texto);
 }
 
 .acoes .lugar .nota {
@@ -590,19 +622,19 @@ h1, h2, h3 {
 /* Sair e cancelar: discretos (sem fundo), mas com cara de botão que funciona. */
 .btn-sair {
   --bs-btn-color: var(--rm-tinta);
-  --bs-btn-border-color: #c9c4ba;
+  --bs-btn-border-color: var(--rm-borda-forte);
   --bs-btn-hover-color: var(--rm-tinta);
-  --bs-btn-hover-bg: #fff;
+  --bs-btn-hover-bg: var(--rm-superficie);
   --bs-btn-hover-border-color: var(--rm-tinta);
-  --bs-btn-active-bg: #fff;
+  --bs-btn-active-bg: var(--rm-superficie);
   --bs-btn-active-border-color: var(--rm-tinta);
 }
 
 .btn-sair-perigo {
-  --bs-btn-color: #a3271d;
-  --bs-btn-hover-color: #a3271d;
-  --bs-btn-hover-border-color: #a3271d;
-  --bs-btn-active-border-color: #a3271d;
+  --bs-btn-color: var(--rm-vermelho);
+  --bs-btn-hover-color: var(--rm-vermelho);
+  --bs-btn-hover-border-color: var(--rm-vermelho);
+  --bs-btn-active-border-color: var(--rm-vermelho);
 }
 
 .jogadores .jogador-voce {
@@ -632,7 +664,7 @@ h1, h2, h3 {
   padding: 0.2rem 0.75rem;
   border: 1px solid var(--rm-borda);
   border-radius: 999px;
-  background: #fff;
+  background: var(--rm-superficie);
   font-size: 0.9rem;
 }
 
@@ -646,7 +678,7 @@ h1, h2, h3 {
   padding: 1.75rem 1.25rem;
   border: 1px solid var(--rm-borda);
   border-radius: 0.75rem;
-  background: #fff;
+  background: var(--rm-superficie);
   text-align: center;
 }
 
@@ -664,7 +696,7 @@ h1, h2, h3 {
   margin: 0;
   border-radius: 50%;
   background: var(--rm-verde);
-  color: #fff;
+  color: var(--rm-sobre-cor);
   font-size: 2rem;
   font-weight: 700;
   line-height: 1;
@@ -702,7 +734,7 @@ h1, h2, h3 {
   padding: 1.25rem;
   border: 1px solid var(--rm-borda);
   border-radius: 0.75rem;
-  background: #fff;
+  background: var(--rm-superficie);
   text-align: center;
 }
 
@@ -762,7 +794,7 @@ h1, h2, h3 {
   }
 
   body {
-    background: #fff;
+    background: var(--rm-impressao);
   }
 
   .qr-cartao {
@@ -822,7 +854,7 @@ h1, h2, h3 {
   border: 1px solid var(--rm-borda);
   border-left: 4px solid var(--rm-contexto);
   border-radius: 0.75rem;
-  background: #fff;
+  background: var(--rm-superficie);
 }
 
 .destaque-numero {
@@ -855,7 +887,7 @@ h1, h2, h3 {
 }
 
 .destaque-atencao .destaque-numero {
-  color: #7a4f0e;
+  color: var(--rm-ambar-numero);
 }
 
 /* Números grandes: o principal (o dinheiro, ou o tempo na loja) ocupa a linha toda. */
@@ -880,7 +912,7 @@ h1, h2, h3 {
   padding: 0.75rem 0.9rem;
   border: 1px solid var(--rm-borda);
   border-radius: 0.75rem;
-  background: #fff;
+  background: var(--rm-superficie);
 }
 
 .indicador dt {
@@ -959,12 +991,12 @@ h1, h2, h3 {
 }
 
 .indicador-principal .variacao-subiu {
-  background: #fff;
+  background: var(--rm-superficie);
 }
 
 .variacao-caiu {
   background: var(--rm-ambar-fundo);
-  color: #6b450b;
+  color: var(--rm-ambar-texto);
 }
 
 /* Medidor: uma parte de 100% (presença, quem voltou, vagas preenchidas). */
@@ -1010,7 +1042,7 @@ h1, h2, h3 {
   padding: 1rem;
   border: 1px solid var(--rm-borda);
   border-radius: 0.75rem;
-  background: #fff;
+  background: var(--rm-superficie);
 }
 
 .secao.cartao-painel {
@@ -1221,7 +1253,7 @@ h1, h2, h3 {
   min-width: 0;
   padding: 0 0.5rem;
   border-radius: 4px;
-  color: #fff;
+  color: var(--rm-sobre-cor);
   font-size: 0.8rem;
   font-weight: 600;
   white-space: nowrap;
@@ -1322,20 +1354,20 @@ ul.lista-compacta.cartao-painel {
 /* Mapa de calor: dia × horário de início, de um verde claro ao verde cheio.
    O número fica na célula; o tom só ajuda a achar o mais cheio. */
 .calor-1 {
-  --calor: #d9e4df;
+  --calor: var(--rm-calor-1);
 }
 
 .calor-2 {
-  --calor: #abc3b9;
+  --calor: var(--rm-calor-2);
 }
 
 .calor-3 {
-  --calor: #7da392;
+  --calor: var(--rm-calor-3);
 }
 
 .calor-4 {
-  --calor: var(--rm-verde);
-  color: #fff;
+  --calor: var(--rm-calor-4);
+  color: var(--rm-sobre-cor);
 }
 
 .mapa-rolagem {
@@ -1404,7 +1436,7 @@ ul.lista-compacta.cartao-painel {
   padding: 0.75rem 1rem;
   border: 1px solid var(--rm-borda);
   border-radius: 0.75rem;
-  background: #fff;
+  background: var(--rm-superficie);
 }
 
 .linha-painel-mesa {
@@ -1430,7 +1462,7 @@ ul.lista-compacta.cartao-painel {
   border-left: 3px solid var(--rm-ambar);
   border-radius: 0.5rem;
   background: var(--rm-ambar-fundo);
-  color: #6b450b;
+  color: var(--rm-ambar-texto);
 }
 
 .ver-agenda {
@@ -1539,7 +1571,7 @@ ul.lista-compacta.cartao-painel {
   padding: 0.2rem 0.5rem;
   border-radius: 0.375rem;
   background: var(--rm-tinta);
-  color: #fff;
+  color: var(--rm-sobre-cor);
   font-size: 0.8rem;
   white-space: nowrap;
   opacity: 0;
@@ -1621,15 +1653,15 @@ ul.lista-compacta.cartao-painel {
   justify-content: center;
   gap: 0.6rem;
   margin-top: 1.25rem;
-  border: 1px solid #c9c4ba;
-  background: #fff;
+  border: 1px solid var(--rm-borda-forte);
+  background: var(--rm-superficie);
   color: var(--rm-tinta);
   font-weight: 500;
 }
 
 .btn-google:hover {
   border-color: var(--rm-tinta);
-  background: #fff;
+  background: var(--rm-superficie);
   color: var(--rm-tinta);
 }
 
