@@ -103,7 +103,7 @@ sem listar tudo.
 
 Para usar um, copie só o desenho para `templates/icones/<nome>.svg`, no formato
 descrito em `templates/cotton/icone.html`. Nunca aponte o site para
-`design/bibliotecas/`. O logo está em `design/logo/`; o usuário vai redesenhar os dados e o logo à mão.
+`design/bibliotecas/`. O logo está em `design/logo/` e é o definitivo.
 
 ## Relatório
 
