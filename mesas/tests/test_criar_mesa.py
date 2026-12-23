@@ -111,8 +111,7 @@ class CriarMesaTests(CriarMesaTestCase):
                             inicio=amanha_as(19) + timedelta(days=1), fim=amanha_as(22) + timedelta(days=1))
         resposta = self.criar()
         self.assertFormError(resposta.context['form'], 'horario', [
-            f'Você já está na mesa "Catan do Caio" nesse horário ({timezone.localtime(amanha_as(19) + timedelta(days=1)):%d/%m}, 19h–22h). '
-            'Uma pessoa ocupa um lugar só por vez.',
+            f'Você já está na mesa "Catan do Caio" nesse horário ({timezone.localtime(amanha_as(19) + timedelta(days=1)):%d/%m}, 19h–22h).',
         ])
         self.assertContains(resposta, 'Catan do Caio', count=1)  # a caixa da estimativa não repete
 

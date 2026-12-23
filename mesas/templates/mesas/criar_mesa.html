@@ -62,7 +62,7 @@
 
           {% if estimativa.conflito %}
             <div class="alert alert-danger mb-0" role="alert">
-              Você já está na mesa "{{ estimativa.conflito }}" nesse horário. Uma pessoa ocupa um lugar só por vez.
+              Você já está na mesa "{{ estimativa.conflito }}" nesse horário.
             </div>
           {% elif estimativa.livres is not None %}
             {% if estimativa.livres < 1 %}

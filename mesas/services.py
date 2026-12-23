@@ -395,8 +395,7 @@ def conflito_de_horario(usuario, inicio, fim, excluir_mesa=None):
 
 def _recusar_conflito(outra, quem='Você'):
     raise OperacaoRecusada(
-        f'{quem} já está na mesa "{outra}" nesse horário ({_dia_e_horario(outra)}). '
-        'Uma pessoa ocupa um lugar só por vez.',
+        f'{quem} já está na mesa "{outra}" nesse horário ({_dia_e_horario(outra)}).',
         code='conflito_de_horario',
     )
 
