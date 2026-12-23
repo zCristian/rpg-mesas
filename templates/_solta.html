@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+{% comment %}
+  Página solta: não usa o base.html, o banco nem os arquivos de static/. É para
+  quando um deles pode ser o problema (500.html) ou quando não há rede
+  (pwa/sem_internet.html). Por isso as cores estão escritas aqui (as de
+  static/css/base/tokens.css).
+{% endcomment %}
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#f3f4f7">
+  <title>{% block title %}{% endblock %} · Vai Rolar</title>
+  <style>
+    body { max-width: 26rem; margin: 0 auto; padding: 4rem 0.75rem; background: #f3f4f7; color: #1c1b2e; font: 1rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    h1 { margin: 0 0 0.35rem; font-size: 1.75rem; line-height: 1.2; }
+    p { margin: 0 0 1.5rem; color: #5a5970; }
+    a, button { box-sizing: border-box; display: block; width: 100%; padding: 0.8rem; border: 0; border-radius: 0.875rem; background: #6a3fd6; box-shadow: 0 5px 0 #41258f; color: #fff; font-family: inherit; font-size: 1.1875rem; font-weight: 700; line-height: 1.5; text-align: center; text-decoration: none; cursor: pointer; }
+    a:active, button:active { box-shadow: none; transform: translateY(5px); }
+  </style>
+</head>
+<body>
+  {% block content %}{% endblock %}
+</body>
+</html>

@@ -24,6 +24,10 @@
   <meta property="og:image:alt" content="Vai Rolar: mesas de RPG e tabuleiro nas lojas">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="{% static 'img/icone.svg' %}" type="image/svg+xml">
+  {# O site como aplicativo no celular (config/pwa.py). O iPhone usa o próprio ícone e o próprio nome. #}
+  <link rel="manifest" href="{% url 'manifesto' %}">
+  <link rel="apple-touch-icon" href="{% static 'img/icone-inteiro-180.png' %}">
+  <meta name="apple-mobile-web-app-title" content="Vai Rolar">
   {# Cor da barra do navegador no celular (a mesma do topo do site, branco). #}
   <meta name="theme-color" content="#ffffff">
 
@@ -37,6 +41,7 @@
   {% include "_estilos.html" %}
   <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js"
           integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous" defer></script>
+  <script src="{% static 'js/pwa.js' %}" defer></script>
   {% block head %}{% endblock %}
 </head>
 {# O token CSRF vai em toda requisição do HTMX (ex.: entrar/sair da mesa, no M3); sem ele, o Django recusa o POST com 403. #}

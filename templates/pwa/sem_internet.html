@@ -1,0 +1,9 @@
+{% extends "_solta.html" %}
+{# Vai dentro do service worker (pwa/sw.js), que a mostra no endereço que a pessoa pediu: recarregar é tentar de novo. #}
+{% block title %}Sem internet{% endblock %}
+{% block content %}
+  <h1>Você está sem internet</h1>
+  <p>Quando a conexão voltar, a página abre sozinha.</p>
+  <button type="button" onclick="location.reload()">Tentar de novo</button>
+  <script>addEventListener('online', () => location.reload());</script>
+{% endblock %}
