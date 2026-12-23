@@ -21,7 +21,9 @@
   --assento-lado: var(--rm-principal-lado);
   position: relative;
   display: flex;
-  flex: 0 0 calc(100% / var(--colunas));
+  /* 4rem é a largura de um nome comum ("Henrique"): com a letra aumentada, cabem
+     menos peças por linha, em vez de cortar os nomes. */
+  flex: 0 0 max(calc(100% / var(--colunas)), 4rem);
   flex-direction: column;
   align-items: center;
   gap: 0.3rem;

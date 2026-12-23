@@ -7,9 +7,9 @@
   {% if mesa.loja.demonstracao %}<meta name="robots" content="noindex">{% endif %}
 {% endblock %}
 
-{% block content %}
-  {% if mesa.loja.demonstracao %}<c-aviso-demo />{% endif %}
+{% block faixa %}{% if mesa.loja.demonstracao %}<c-aviso-demo />{% endif %}{% endblock %}
 
+{% block content %}
   <a class="voltar" href="{{ mesa.loja.get_absolute_url }}">← Agenda da {{ mesa.loja.nome }}</a>
 
   {# O link pode ter circulado no WhatsApp: a página abre, mas avisa. #}

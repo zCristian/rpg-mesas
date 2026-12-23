@@ -27,22 +27,31 @@
   background: var(--rm-superficie);
 }
 
+/* Os links pegam a largura que precisam, e a marca fica com o resto. Se nem
+   assim couber (letra bem aumentada no celular), o texto dos links quebra. */
 .barra-conteudo {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(1.625rem, 1fr) fit-content(100%);
   align-items: center;
-  justify-content: space-between;
   gap: 0.5rem;
   min-height: 3.5rem;
 }
 
-/* A marca: o dado do logo e o nome. */
+/* A marca: o dado do logo e o nome. Sem espaço para os dois (celular estreito
+   ou letra aumentada), o nome desce para uma segunda linha, que não aparece:
+   fica o dado, e o leitor de tela continua lendo o nome. A altura é a do toque. */
 .barra-marca {
   display: flex;
-  align-items: center;
-  gap: 0.4rem;
+  flex-wrap: wrap;
+  justify-self: start;
+  max-width: 100%;
+  column-gap: 0.4rem;
+  height: 2.75rem;
+  overflow: hidden;
   color: var(--rm-tinta);
   font-size: 1.0625rem;
   font-weight: 900;
+  line-height: 2.75rem;
   letter-spacing: -0.02em;
   text-decoration: none;
   white-space: nowrap;
@@ -51,24 +60,8 @@
 .barra-marca .icone {
   width: 1.625rem;
   height: 1.625rem;
+  margin: 0.5625rem 0;
   color: var(--rm-principal);
-}
-
-/* Celular estreito (até 380px, como o iPhone SE) com a conta aberta: os links
-   não cabem ao lado do nome. Fica o dado, e o nome só para leitores de tela
-   (as mesmas regras do visually-hidden do Bootstrap). */
-@media (max-width: 23.79rem) {
-  .barra-com-conta .barra-marca-nome {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
 }
 
 .barra-marca:hover,
@@ -77,14 +70,12 @@
 }
 
 /* Área de toque: o dedo acerta 44px de altura sem o desenho crescer. */
-.barra-marca,
 .barra-link,
 .barra-perfil,
 .voltar {
   position: relative;
 }
 
-.barra-marca::after,
 .barra-link::after,
 .barra-perfil::after,
 .voltar::after {
@@ -95,10 +86,11 @@
   transform: translateY(-50%);
 }
 
-/* No celular de 360px cabem: marca, Minhas mesas, Criar mesa e a foto. */
+/* No celular de 360px cabem: o dado, Minhas mesas, Criar mesa e a foto. */
 .barra-links {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.5rem;
 }
 
@@ -106,8 +98,9 @@
   color: var(--rm-tinta);
   font-size: 0.875rem;
   font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
   text-decoration: none;
-  white-space: nowrap;
 }
 
 .barra-link:hover,
@@ -118,7 +111,7 @@
 }
 
 .barra-link-destaque {
-  padding: 0.25rem 0.6rem;
+  padding: 0.4rem 0.6rem;
   border-radius: 0.5rem;
   background: var(--rm-principal-fundo);
   color: var(--rm-principal-escuro);
@@ -144,6 +137,10 @@
 .conteudo {
   padding-top: 1.5rem;
   padding-bottom: 2.5rem;
+}
+
+.aviso-demo + .conteudo {
+  padding-top: 0.875rem;
 }
 
 /* Em página curta, o conteúdo estica e o rodapé fica no pé da tela. */
@@ -172,6 +169,14 @@ h1 {
   h1 {
     font-size: 2rem;
   }
+}
+
+/* Um texto não termina com uma palavra sozinha na última linha. O Firefox ainda
+   não conhece o "pretty": onde a quebra incomoda, os textos curtos usam "balance"
+   (que nos títulos quebraria no hífen de "one-shot"). */
+h1,
+p {
+  text-wrap: pretty;
 }
 
 .mensagens {

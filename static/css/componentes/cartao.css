@@ -90,6 +90,12 @@
   padding: 1rem;
 }
 
+/* Com a letra do celular aumentada, a pílula quebra em vez de cobrir o preço. */
+.cartao-corpo .situacao {
+  margin-right: -0.75rem; /* antes de quebrar, usa o espaço ao lado do preço */
+  white-space: normal;
+}
+
 .cartao-topo {
   display: flex;
   align-items: center;

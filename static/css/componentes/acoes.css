@@ -8,12 +8,13 @@
 .acoes {
   display: grid;
   gap: 0.875rem;
-  margin: 1.25rem 0;
+  margin: 0.875rem 0 1.25rem;
 }
 
 .acoes > .nota {
   margin: 0;
   text-align: center;
+  text-wrap: balance;
 }
 
 /* Sem nada para fazer (mesa cancelada ou encerrada), não sobra um vão. */
@@ -33,6 +34,7 @@
   border-radius: 0.875rem;
   background: var(--rm-superficie);
   font-weight: 600;
+  text-wrap: balance; /* "O check-in está aberto." não deixa "aberto." sozinho */
 }
 
 /* "Você está na mesa!": o lugar roxo já diz; aqui só o que falta saber. */

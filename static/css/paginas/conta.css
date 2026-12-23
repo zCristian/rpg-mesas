@@ -8,8 +8,13 @@
 }
 
 .conta-titulo {
-  text-wrap: balance; /* sem uma palavra sozinha na segunda linha */
   margin-bottom: 0.35rem;
+}
+
+/* Sem uma palavra sozinha na segunda linha. */
+.conta-titulo,
+.conta .cabecalho-detalhe {
+  text-wrap: balance;
 }
 
 .cabecalho-detalhe + .lugar {

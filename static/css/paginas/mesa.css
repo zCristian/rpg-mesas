@@ -1,10 +1,12 @@
 /*
  * Página da mesa: os lugares (componentes/assentos.css) e, embaixo, a ficha com
  * custo, quando e onde. A ficha é um cartão chapado: só para ler.
+ *
+ * O espaço é contado: num celular comum, "Entrar na mesa" aparece sem rolar.
  */
 
 .mesa-lugares {
-  margin: 1.25rem 0;
+  margin: 0.875rem 0;
 }
 
 .mesa-lugares h2 {
@@ -33,9 +35,9 @@
 .ficha {
   display: grid;
   grid-template-columns: 1fr 1.25fr;
-  gap: 0.75rem 1rem;
-  margin: 1.25rem 0;
-  padding: 0.875rem 1rem 1rem;
+  gap: 0.5rem 1rem;
+  margin: 0.875rem 0;
+  padding: 0.75rem 1rem 0.875rem;
   border-radius: 1.125rem;
   background: var(--rm-superficie);
 }

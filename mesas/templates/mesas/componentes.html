@@ -68,9 +68,9 @@
 
     <article class="catalogo-item" id="c-aviso-demo">
       <h3><code>&lt;c-aviso-demo&gt;</code></h3>
-      <p class="catalogo-descricao">A faixa das lojas de demonstração. Não recebe nada.</p>
+      <p class="catalogo-descricao">A faixa das lojas de demonstração, embaixo do topo: vai no bloco <code>faixa</code> da página. Não recebe nada.</p>
       <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
-        {% if loja.demonstracao %}<c-aviso-demo />{% endif %}
+        {% block faixa %}{% if loja.demonstracao %}<c-aviso-demo />{% endif %}{% endblock %}
       {% endverbatim %}{% endfilter %}</code></pre>
       <div class="catalogo-exemplo"><c-aviso-demo /></div>
     </article>

@@ -7,9 +7,9 @@
   {% if loja.demonstracao %}<meta name="robots" content="noindex">{% endif %}
 {% endblock %}
 
-{% block content %}
-  {% if loja.demonstracao %}<c-aviso-demo />{% endif %}
+{% block faixa %}{% if loja.demonstracao %}<c-aviso-demo />{% endif %}{% endblock %}
 
+{% block content %}
   <c-cabecalho :titulo="loja.nome">
     <p class="cabecalho-detalhe">
       {{ loja.endereco }} · {{ loja.cidade }}

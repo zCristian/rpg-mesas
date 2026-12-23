@@ -50,7 +50,7 @@
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' ontouchstart="">
   <a class="visually-hidden-focusable" href="#conteudo">Pular para o conteúdo</a>
 
-  <header class="barra{% if user.is_authenticated %} barra-com-conta{% endif %}">
+  <header class="barra">
     <nav class="container barra-conteudo" aria-label="Principal">
       <a class="barra-marca" href="{% url 'mesas:home' %}"><c-icone nome="marca" /><span class="barra-marca-nome">Vai Rolar</span></a>
       <div class="barra-links">
@@ -67,6 +67,7 @@
       </div>
     </nav>
   </header>
+  {% block faixa %}{% endblock %}{# uma linha da largura da tela, colada no topo (o aviso de demonstração) #}
 
   <main id="conteudo" class="container conteudo">
     {% if messages %}
