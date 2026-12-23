@@ -25,7 +25,7 @@
 }
 
 /* Centrado na coluna: um número curto ("3") não fica colado à esquerda,
-   longe do texto; um longo ("+24%") ocupa a coluna toda. */
+   longe do texto; um longo ("19h") ocupa a coluna toda. */
 .destaque-numero {
   font-size: 1.85rem;
   font-weight: 700;

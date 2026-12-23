@@ -478,8 +478,8 @@ class EvolucaoTests(PainelTestCase):
 
 
 class DestaquesTests(PainelTestCase):
-    """Nos últimos 7 dias do PainelTestCase: o mestre trouxe j1, j2 e j4 pela 1ª vez; 7h30 de mesa
-    contra 4h antes (+88%); nas 4 semanas, quarta às 19h juntou 4 pessoas e terça às 20h, 3.
+    """Nos últimos 7 dias do PainelTestCase: o mestre trouxe j1, j2 e j4 pela 1ª vez;
+    nas 4 semanas, quarta às 19h juntou 4 pessoas e terça às 20h, 3.
 
     Cada destaque começa pelo número, que o painel mostra grande."""
 
@@ -489,14 +489,12 @@ class DestaquesTests(PainelTestCase):
     def test_os_destaques_do_cenario(self):
         self.assertEqual(self.destaques(), [
             '3 pessoas novas nas mesas de mestre.',
-            '+88% nas horas de mesa, em relação aos 7 dias anteriores.',
             '19h de quarta: o horário mais cheio.',
         ])
 
     def test_numero_e_tom_de_cada_destaque(self):
-        novas, horas, horario = self.painel().destaques
+        novas, horario = self.painel().destaques
         self.assertEqual((novas.numero, novas.tom), ('3', 'bom'))
-        self.assertEqual((horas.numero, horas.tom), ('+88%', 'bom'))
         self.assertEqual((horario.numero, horario.tom), ('19h', 'neutro'))
 
     def test_nome_que_termina_em_ponto_nao_ganha_outro(self):
@@ -523,16 +521,9 @@ class DestaquesTests(PainelTestCase):
         Inscricao.objects.filter(mesa=self.tormenta).update(checkin_em=None)  # sobra a Ordem: só j4 é nova
         self.assertEqual(self.destaques()[0], '1 pessoa nova nas mesas de mestre.')
 
-    def test_horas_que_cairam_e_variacao_pequena(self):
-        # 7 dias antes: Antiga (4h) + 9h = 13h; agora 7h30 → caíram 42%.
-        self.mesa('Maratona', dia(-12, 9), dia(-12, 18), vieram=[self.jogadores[9]])
-        self.assertIn('\u221242% nas horas de mesa, em relação aos 7 dias anteriores.', self.destaques())
-        self.assertEqual(self.painel().destaques[1].tom, 'atencao')
-        Mesa.objects.filter(titulo='Maratona').update(fim=dia(-12, 12))  # 4h + 3h = 7h: +7%, não vale
-        self.assertFalse(any('horas de mesa' in frase for frase in self.destaques()))
-
-    def test_sem_periodo_anterior_sem_variacao(self):
-        self.antiga.delete()
+    def test_a_variacao_das_horas_fica_so_no_numero(self):
+        # +88% (7h30 contra 4h): a seta do número já diz, e o destaque só repetia (decisão de 2026-12-23).
+        self.assertEqual(self.painel().variacoes['horas'], Variacao(88))
         self.assertFalse(any('horas de mesa' in frase for frase in self.destaques()))
 
     def test_horario_mais_cheio_precisa_de_mais_de_um_horario(self):
@@ -546,7 +537,7 @@ class DestaquesTests(PainelTestCase):
             self.mesa(f'Catan {n}', dia(d, 9), dia(d, 12), vieram=j[8:10], jogo=self.catan)
         self.assertIn('3 pessoas jogaram Catan 3 vezes ou mais. Público para expansões.', self.destaques(semanas=4))
 
-    def test_no_maximo_4_na_ordem_combinada(self):
+    def test_os_4_na_ordem_combinada(self):
         j = self.jogadores
         self.mesa('Catan lotado', dia(-5, 14), dia(-5, 17), vieram=[j[8]], espera=j[9:12], vagas=1, jogo=self.catan)
         for n, d in enumerate([-6, -4, -3]):  # com o Catan lotado, j8 e o mestre jogam Catan em 4 dias
@@ -555,8 +546,8 @@ class DestaquesTests(PainelTestCase):
         self.assertEqual(len(destaques), 4)
         self.assertIn('ficaram de fora', destaques[0])
         self.assertIn('pessoas novas nas mesas de', destaques[1])
-        self.assertIn('nas horas de mesa', destaques[2])
-        self.assertTrue(destaques[3].endswith('o horário mais cheio.'))  # a de expansões ficou de fora
+        self.assertTrue(destaques[2].endswith('o horário mais cheio.'))
+        self.assertEqual(destaques[3], '3 pessoas jogaram Catan 3 vezes ou mais. Público para expansões.')
 
 
 class VariacaoTests(PainelTestCase):

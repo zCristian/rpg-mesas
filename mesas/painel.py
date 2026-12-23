@@ -42,10 +42,8 @@ MESAS_COM_FILA = 5          # quantas mesas com gente de fora a demanda lista
 MESAS_COM_SOBRA = 3         # e quantas com mais vagas sobrando
 SEMANAS_DA_EVOLUCAO = 8
 
-# Destaques: até 4 frases, cada uma só quando vale a pena dizer.
-MAXIMO_DE_DESTAQUES = 4
+# Destaques: cada frase só aparece quando vale a pena dizer.
 FILA_QUE_IMPORTA = 3         # pessoas de fora num jogo
-VARIACAO_QUE_IMPORTA = 10    # % de horas de mesa em relação ao período anterior
 REPETIRAM_QUE_IMPORTA = 3    # pessoas que repetiram o jogo
 
 
@@ -55,7 +53,7 @@ class Periodo:
     titulo: str       # 'Últimos 7 dias'
     rotulo: str       # '7 dias', no botão que escolhe o período
     antes: str        # '7 dias antes', na comparação
-    anteriores: str   # 'aos 7 dias anteriores', nos destaques
+    anteriores: str   # 'aos 7 dias anteriores', na nota sobre as setas
 
     @property
     def duracao(self):
@@ -110,7 +108,7 @@ class Destaque:
     exemplar ou mais mesas." O tom muda a cor da borda; o texto diz o mesmo.
     """
 
-    numero: str           # '11', '+31%', '19h'
+    numero: str           # '11', '19h'
     texto: str
     acao: str = ''        # o que fazer, quando há
     tom: str = 'neutro'   # 'bom', 'atencao' ou 'neutro'
@@ -359,7 +357,7 @@ def painel_da_loja(loja, periodo=PERIODO_PADRAO, agora=None):
     jogos = _jogos(no_periodo)
     return PainelDaLoja(
         periodo=periodo,
-        destaques=_destaques(periodo, ultimos, anteriores, organizadores, jogos, por_dia_e_hora),
+        destaques=_destaques(organizadores, jogos, por_dia_e_hora),
         ultimos=ultimos,
         anteriores=anteriores,
         variacoes=_variacoes(ultimos, anteriores),
@@ -387,17 +385,17 @@ def _variacoes(ultimos, anteriores):
     return {nome: variacao(getattr(ultimos, nome), getattr(anteriores, nome, None)) for nome in nomes}
 
 
-def _destaques(periodo, ultimos, anteriores, organizadores, jogos, por_dia_e_hora):
+def _destaques(organizadores, jogos, por_dia_e_hora):
     """Os destaques do topo do painel, nesta ordem, só quando valem a pena (decisão de 2026-12-22):
 
     1. fila: o jogo com mais gente de fora, a partir de 3;
     2. pessoas novas: o organizador que mais trouxe gente nova, a partir de 1;
-    3. horas de mesa: a variação em relação ao período anterior, se passar de 10%;
-    4. horário mais cheio: o dia da semana e a hora de início com mais gente, se houver mais de um;
-    5. expansões: o jogo com mais gente que jogou em 3 dias ou mais, a partir de 3.
+    3. horário mais cheio: o dia da semana e a hora de início com mais gente, se houver mais de um;
+    4. expansões: o jogo com mais gente que jogou em 3 dias ou mais, a partir de 3.
 
-    Ficam os 4 primeiros que valerem. Cada um começa pelo número (o painel é
-    lido de relance): "11 pessoas ficaram de fora das mesas de Catan."
+    Cada um começa pelo número (o painel é lido de relance): "11 pessoas ficaram
+    de fora das mesas de Catan." A variação das horas de mesa não entra: ela já
+    aparece logo abaixo, na seta do número (decisão de 2026-12-23).
     """
     destaques = []
 
@@ -416,14 +414,6 @@ def _destaques(periodo, ultimos, anteriores, organizadores, jogos, por_dia_e_hor
         ponto = '' if nome.endswith('.') else '.'  # "Bruno A." já termina em ponto
         destaques.append(Destaque(str(quem.novas), f'{novas} nas mesas de {nome}{ponto}', tom='bom'))
 
-    horas = variacao(ultimos.horas, anteriores.horas if anteriores else None)
-    if horas and horas.tamanho > VARIACAO_QUE_IMPORTA:
-        sinal = '+' if horas.subiu else '\u2212'  # o sinal de menos de verdade, mais largo que o hífen
-        destaques.append(Destaque(
-            f'{sinal}{horas.tamanho}%', f'nas horas de mesa, em relação {periodo.anteriores}.',
-            tom='bom' if horas.subiu else 'atencao',
-        ))
-
     primeiro, *resto = por_dia_e_hora.most_common(2) or [None]
     if primeiro and resto and primeiro[1] > resto[0][1]:  # empate não é "o mais cheio"
         (dia, hora), _ = primeiro
@@ -437,7 +427,7 @@ def _destaques(periodo, ultimos, anteriores, organizadores, jogos, por_dia_e_hor
             f'Público para {publico}.', 'bom',
         ))
 
-    return destaques[:MAXIMO_DE_DESTAQUES]
+    return destaques
 
 
 def _mesa_do_painel(mesa):

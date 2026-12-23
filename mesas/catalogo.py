@@ -126,8 +126,8 @@ def exemplos(filtro=None, agora=None):
         ],
         'destaques': [
             Destaque('11', 'pessoas ficaram de fora das mesas de Catan.', 'Vale outro exemplar ou mais mesas.', 'atencao'),
-            Destaque('+31%', 'horas de mesa em relação às 4 semanas anteriores.', tom='bom'),
-            Destaque('19h', 'de quinta é o horário mais cheio.'),
+            Destaque('19h', 'de quinta: o horário mais cheio.'),
+            Destaque('4', 'pessoas jogaram Catan 3 vezes ou mais.', 'Público para expansões.', 'bom'),
         ],
         'variacoes': [Variacao(31), Variacao(-12), Variacao(0)],
         'receita': Decimal('1240'),

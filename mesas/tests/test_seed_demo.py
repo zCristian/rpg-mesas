@@ -126,6 +126,10 @@ class HistoriaDoPainelTests(TestCase):
         self.assertEqual(catan.ao_mesmo_tempo, 2)
         self.assertGreaterEqual(catan.repetiram, 3)
 
+    def test_os_4_destaques_aparecem_e_o_ultimo_e_o_publico_fiel(self):
+        self.assertEqual(len(self.painel.destaques), 4)
+        self.assertIn('3 vezes ou mais. Público para', self.painel.destaques[3].frase)
+
     def test_camila_lota_com_lista_de_espera(self):
         ordem = self.jogo('ordem-paranormal')
         self.assertEqual(ordem.com_fila, ordem.mesas)
