@@ -1,5 +1,5 @@
 {% extends "account/email/base_message.txt" %}
-{% block content %}{% autoescape off %}Alguém tentou criar uma conta no RPG Mesas com este e-mail ({{ email }}), mas ele já tem conta.
+{% block content %}{% autoescape off %}Alguém tentou criar uma conta no Vai Rolar com este e-mail ({{ email }}), mas ele já tem conta.
 
 Para entrar, abra a tela de entrar do site e peça um código por e-mail.
 

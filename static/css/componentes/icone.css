@@ -1,5 +1,5 @@
 /*
- * Ícones desenhados (os dados): do tamanho da letra e na cor do texto.
+ * Ícones desenhados (os dados e a marca): do tamanho da letra e na cor do texto.
  *
  * Template: templates/cotton/icone.html: <c-icone nome="rpg" />
  */
@@ -9,6 +9,16 @@
   width: 1.15em;
   height: 1.15em;
   vertical-align: -0.2em;
+}
+
+/* O dado da marca: as linhas entre as faces e o V, em branco sobre o dado. */
+.icone-marca-faces {
+  stroke: var(--rm-sobre-cor);
+}
+
+.icone-marca-v {
+  fill: var(--rm-sobre-cor);
+  stroke: var(--rm-sobre-cor);
 }
 
 /* O d20 do check-in: as faces e o número em branco sobre o dado. */

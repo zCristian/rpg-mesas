@@ -1,5 +1,5 @@
 {% extends "account/email/base_message.txt" %}
-{% block content %}{% autoescape off %}Seu código para confirmar o e-mail no RPG Mesas:
+{% block content %}{% autoescape off %}Seu código para confirmar o e-mail no Vai Rolar:
 
 {{ code }}
 

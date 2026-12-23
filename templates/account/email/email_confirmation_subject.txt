@@ -1,1 +1,1 @@
-Seu código para criar a conta no RPG Mesas: {{ code }}
+Seu código para criar a conta no Vai Rolar: {{ code }}

@@ -815,7 +815,7 @@ class PaginasDeErroTests(TestCase):
     def test_endereco_que_nao_existe(self):
         resposta = self.client.get('/nao-existe/')
         self.assertContains(resposta, 'Página não encontrada', status_code=404)
-        self.assertContains(resposta, 'RPG Mesas', status_code=404)
+        self.assertContains(resposta, 'Vai Rolar', status_code=404)
 
     def test_erro_interno_nao_depende_do_banco_nem_do_css(self):
         with self.assertNumQueries(0):

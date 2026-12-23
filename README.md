@@ -1,4 +1,4 @@
-# RPG Mesas
+# Vai Rolar
 
 App para lojas de jogos organizarem mesas presenciais de RPG e tabuleiro: agenda, inscrição, check-in e painel da loja.
 
@@ -78,6 +78,8 @@ Para testar o modo produção localmente: `DEBUG=False SECURE_SSL_REDIRECT=False
 - `static/css/`: o CSS em camadas, `base/` (as cores em tokens), `componentes/` (um arquivo por componente) e `paginas/`
 - `static/fontes/`: a fonte do site (Rubik, licença OFL), servida pelo próprio site
 - `design/previa.html`: a fonte da imagem da prévia do link (`static/img/previa.png`)
+- `design/logo/`: o logo em SVG (a palavra, o dado, o dado pequeno e o ícone do aplicativo)
+- `design/icones.py`: gera os ícones do aplicativo (PNG) a partir de `design/logo/vai-rolar-aplicativo.svg`
 - `/componentes/`: catálogo dos componentes com exemplos, para a equipe do site (entre pelo `/admin/` antes)
 
 ## Testes

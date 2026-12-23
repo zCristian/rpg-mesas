@@ -1,5 +1,5 @@
 {% extends "account/email/base_message.txt" %}
-{% block content %}{% autoescape off %}Seu código para entrar no RPG Mesas:
+{% block content %}{% autoescape off %}Seu código para entrar no Vai Rolar:
 
 {{ code }}
 

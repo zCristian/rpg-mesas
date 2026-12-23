@@ -17,8 +17,8 @@ from . import services
 from .management.commands.seed_demo import LOJA as LOJA_DA_DEMO
 from .models import EventoLoja, Inscricao, Jogo, Loja, LojaMembro, Mesa
 
-admin.site.site_header = 'RPG Mesas — administração'
-admin.site.site_title = 'RPG Mesas'
+admin.site.site_header = 'Vai Rolar — administração'
+admin.site.site_title = 'Vai Rolar'
 admin.site.index_title = 'Painel administrativo'
 
 

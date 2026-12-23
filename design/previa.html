@@ -1,9 +1,8 @@
 <!DOCTYPE html>
 <!--
   Fonte da imagem da prévia do link (static/img/previa.png, 1200×630).
-  Na identidade "Ficha e dado" (M6); o d20 é provisório, até a logo desenhada
-  à mão. Para gerar de novo (o --allow-file-access-from-files deixa a página
-  usar a fonte do site, em static/fontes):
+  O logo vem de design/logo/. Para gerar de novo (o --allow-file-access-from-files
+  deixa a página usar a fonte do site, em static/fontes):
 
     google-chrome --headless=new --hide-scrollbars --force-device-scale-factor=1 \
       --allow-file-access-from-files --virtual-time-budget=2000 \
@@ -16,25 +15,18 @@
 <head>
 <meta charset="utf-8">
 <style>
-  @font-face { font-family: "Rubik"; font-weight: 400 800; src: url("../static/fontes/rubik.woff2") format("woff2"); }
+  @font-face { font-family: "Rubik"; font-weight: 400 900; src: url("../static/fontes/rubik.woff2") format("woff2"); }
   html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
   body {
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 40px;
     background: #f3f4f7; color: #1c1b2e; font-family: "Rubik", system-ui, sans-serif;
   }
-  .dado { width: 170px; height: 170px; color: #6a3fd6; margin-bottom: 6px; }
-  .marca { font-size: 112px; font-weight: 800; letter-spacing: -3px; line-height: 1; }
+  .logo { display: block; width: 580px; }
   .frase { font-size: 38px; color: #5a5970; }
-  .lugares { display: flex; gap: 14px; margin-top: 8px; }
-  .lugares span { width: 26px; height: 26px; box-sizing: border-box; border: 5px solid #6a3fd6; border-radius: 50%; }
-  .lugares .ocupado { background: #6a3fd6; }
 </style>
 </head>
 <body>
-  <svg class="dado" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"><path d="M50 4 90 27v46L50 96 10 73V27Z"/><path d="M50 28 73 68H27Z"/><path d="M50 4v24M10 27l40 1 40-1M90 27 73 68l17 5M50 96l23-28M50 96 27 68l-17 5M10 27l17 41"/></g></svg>
-  <div class="marca">RPG Mesas</div>
+  <img class="logo" src="logo/vai-rolar-palavra.svg" alt="Vai Rolar">
   <div class="frase">Mesas de RPG e tabuleiro nas lojas</div>
-  <!-- Os lugares de uma mesa, como na ficha: 3 ocupados e 2 vagas. -->
-  <div class="lugares" aria-hidden="true"><span class="ocupado"></span><span class="ocupado"></span><span class="ocupado"></span><span></span><span></span></div>
 </body>
 </html>

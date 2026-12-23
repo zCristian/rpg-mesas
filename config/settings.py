@@ -1,5 +1,5 @@
 """
-Configurações do projeto RPG Mesas.
+Configurações do projeto Vai Rolar.
 
 Tudo que muda entre o computador local e a produção (chave secreta, DEBUG,
 banco de dados, domínios) vem de variáveis de ambiente. Localmente elas são
@@ -280,7 +280,7 @@ ACCOUNT_SIGNUP_FIELDS = ['email*']  # sem senha; nome e sobrenome vêm do formul
 ACCOUNT_SIGNUP_FORM_CLASS = 'contas.forms.CadastroForm'
 ACCOUNT_UNIQUE_EMAIL = True
 ACCOUNT_SESSION_REMEMBER = True  # continua logado no celular
-ACCOUNT_EMAIL_SUBJECT_PREFIX = ''  # o assunto já diz RPG Mesas (textos em templates/account/email/)
+ACCOUNT_EMAIL_SUBJECT_PREFIX = ''  # o assunto já diz Vai Rolar (textos em templates/account/email/)
 ACCOUNT_DEFAULT_HTTP_PROTOCOL = 'http' if DEBUG else 'https'
 
 # Códigos de 6 dígitos, sem traço: no celular abre o teclado numérico.
