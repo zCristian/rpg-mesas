@@ -29,15 +29,17 @@ function mostrarInstalar(mostrar) {
   if (instalar) instalar.hidden = !mostrar;
 }
 
-/* O iPhone não tem esse evento: lá o botão mostra os passos. O iPad se apresenta
+/* O iPhone e o Firefox do Android não têm esse evento: neles, o botão mostra os
+   passos do menu de cada um. O iPad se apresenta
    como Mac, mas com tela de toque. Sem "Safari/", é o navegador de dentro de
    outro aplicativo (o Instagram, por exemplo), que não instala. */
 const noIphone = (/iPhone|iPad|iPod/.test(navigator.userAgent)
     || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
   && /Safari\//.test(navigator.userAgent);
+const noFirefoxAndroid = /Android.*Firefox\//.test(navigator.userAgent);
 const jaInstalado = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 
-if (noIphone && !jaInstalado) mostrarInstalar(true);
+if ((noIphone || noFirefoxAndroid) && !jaInstalado) mostrarInstalar(true);
 
 document.querySelector('[data-instalar] button')?.addEventListener('click', async (evento) => {
   if (convite) {
@@ -48,7 +50,7 @@ document.querySelector('[data-instalar] button')?.addEventListener('click', asyn
     mostrarInstalar(convite !== null);
   } else {
     const botao = evento.currentTarget;
-    const passos = document.getElementById('instalar-passos');
+    const passos = document.querySelector(`[data-passos="${noFirefoxAndroid ? 'firefox' : 'iphone'}"]`);
     passos.hidden = !passos.hidden;
     botao.setAttribute('aria-expanded', String(!passos.hidden));
     if (!passos.hidden) passos.scrollIntoView({ block: 'nearest' });

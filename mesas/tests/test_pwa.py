@@ -50,7 +50,8 @@ class InstalarTests(TestCase):
                 resposta = self.client.get(reverse(pagina))
                 self.assertContains(resposta, '<div class="instalar" data-instalar hidden>', count=1)
                 self.assertContains(resposta, 'Adicionar à tela inicial')
-                self.assertContains(resposta, 'id="instalar-passos" hidden>')
+                for navegador in ('iphone', 'firefox'):  # os que não instalam pelo botão
+                    self.assertContains(resposta, f'data-passos="{navegador}" hidden>', count=1)
 
     def test_nao_aparece_no_meio_de_uma_tarefa(self):
         self.assertNotContains(self.client.get(reverse('contas:termos')), 'data-instalar')
