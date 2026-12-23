@@ -351,6 +351,19 @@ class TextosDaMesaTests(PaginasTestCase):
         self.assertContains(resposta, 'Quem tinha lugar')
         self.assertNotContains(resposta, 'Quem vai jogar')
 
+    def test_a_contagem_so_aparece_sem_as_bolinhas(self):
+        contagem = '<span class="{}">2 de {} jogadores confirmados</span>'
+        self.assertContains(self.pagina(), contagem.format('visually-hidden', 4), html=True)
+        Mesa.objects.filter(pk=self.mesa.pk).update(vagas=12)  # acima de 10 lugares não há bolinhas
+        self.assertContains(self.pagina(), contagem.format('nota', 12), html=True)
+
+    def test_o_texto_sob_o_botao_so_promete_lugar_se_ha_vaga(self):
+        self.assertContains(self.pagina(), 'Para garantir o lugar, entre no site; é rapidinho.')
+        Mesa.objects.filter(pk=self.mesa.pk).update(vagas=2)  # lotada
+        resposta = self.pagina()
+        self.assertContains(resposta, 'Para ficar na fila, entre no site; é rapidinho.')
+        self.assertNotContains(resposta, 'garantir o lugar')
+
     def test_cancelada_nao_lista_jogadores(self):
         Mesa.objects.filter(pk=self.mesa.pk).update(status=Mesa.Status.CANCELADA)
         resposta = self.pagina()

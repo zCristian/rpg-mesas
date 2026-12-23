@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load formatos %}
+{% load formatos lugares %}
 
 {% block title %}{{ mesa.titulo }} · {{ mesa.loja.nome }} · RPG Mesas{% endblock %}
 
@@ -46,7 +46,8 @@
             <span class="situacao situacao-fila">Lotada{% if estado.espera %}, {{ estado.espera }} na fila{% endif %}</span>
           {% else %}
             <c-situacao :estado="estado" />
-            {% if estado.situacao != "cancelada" %}<span class="nota">{{ mesa.confirmados }} de {{ mesa.vagas }} jogador{{ mesa.vagas|pluralize:"es" }} confirmado{{ mesa.confirmados|pluralize }}</span>{% endif %}
+            {# Com as bolinhas à vista, a contagem fica só para leitores de tela (pedido de 2026-12-23). #}
+            {% if estado.situacao != "cancelada" %}<span class="{% if mesa|lugares:estado %}visually-hidden{% else %}nota{% endif %}">{{ mesa.confirmados }} de {{ mesa.vagas }} jogador{{ mesa.vagas|pluralize:"es" }} confirmado{{ mesa.confirmados|pluralize }}</span>{% endif %}
           {% endif %}
         </dd>
       </div>
@@ -151,7 +152,7 @@
           <c-botao url="{% url 'mesas:entrar' mesa.pk %}" alvo="#mesa-corpo" classe="btn btn-primary btn-lg w-100">{% if acao == "entrar" %}Entrar na mesa{% else %}Entrar na lista de espera{% endif %}</c-botao>
         {% else %}
           <a class="btn btn-primary btn-lg" href="{{ url_de_entrar }}">{% if acao == "entrar" %}Entrar na mesa{% else %}Entrar na lista de espera{% endif %}</a>
-          <p class="nota">Para garantir o lugar, entre no site; é rapidinho.</p>
+          <p class="nota">{% if acao == "entrar" %}Para garantir o lugar{% else %}Para ficar na fila{% endif %}, entre no site; é rapidinho.</p>
         {% endif %}
       {% endif %}
 
