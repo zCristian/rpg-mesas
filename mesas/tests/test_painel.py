@@ -354,3 +354,34 @@ class JogosTests(PainelTestCase):
         self.mesa('Catan 4', dia(1, 17), dia(1, 20), faltaram=[self.jogadores[3]], jogo=self.catan, organizador=outra)
         self.assertEqual([(aviso.quando, aviso.mesas) for aviso in self.painel().ao_mesmo_tempo],
                          [(dia(1, 14), 2), (dia(1, 17), 2)])
+
+
+class FrequenciaTests(PainelTestCase):
+    """Nos últimos 7 dias, j0 jogou na terça (Ordem) e na quarta (Tormenta); o mestre organizou as duas."""
+
+    def test_quem_voltou(self):
+        frequencia = self.painel().frequencia
+        # 5 pessoas (j0, j1, j2, j4 e o mestre); voltaram j0 e o mestre, em 2 dias.
+        self.assertEqual((frequencia.pessoas, frequencia.voltaram), (5, 2))
+
+    def test_mais_frequentes_contam_so_os_dias_jogando(self):
+        frequentes = self.painel().frequencia.frequentes
+        self.assertEqual([(f.pessoa, f.dias) for f in frequentes], [(self.jogadores[0], 2)])  # o mestre só organizou
+        self.assertEqual([(f.pessoa, f.dias) for f in self.painel(semanas=4).frequencia.frequentes],
+                         [(self.jogadores[0], 3)])  # mais a Antiga, terça 1/12
+
+    def test_duas_mesas_no_mesmo_dia_contam_uma_vez(self):
+        self.mesa('Manhã', dia(-1, 9), dia(-1, 12), vieram=[self.jogadores[1]])  # j1 já jogou na quarta
+        frequencia = self.painel().frequencia
+        self.assertEqual((frequencia.voltaram, len(frequencia.frequentes)), (2, 1))
+
+    def test_ate_5_de_quem_mais_veio_para_quem_menos(self):
+        j = self.jogadores
+        self.mesa('Sexta', dia(-6, 19), dia(-6, 23), vieram=j[5:12])
+        self.mesa('Sábado', dia(-5, 19), dia(-5, 23), vieram=j[5:12])
+        self.mesa('Domingo', dia(-4, 9), dia(-4, 12), vieram=[j[11]])
+        frequencia = self.painel().frequencia
+        # j11 em 3 dias; j0 e j5 a j10 em 2, pelo nome (sem nome cadastrado: o usuário).
+        self.assertEqual([(f.pessoa.username, f.dias) for f in frequencia.frequentes],
+                         [('jogador11', 3), ('jogador0', 2), ('jogador10', 2), ('jogador5', 2), ('jogador6', 2)])
+        self.assertEqual((frequencia.pessoas, frequencia.voltaram), (12, 9))

@@ -113,6 +113,32 @@
     {% endif %}
   </section>
 
+  <section class="secao" aria-labelledby="titulo-frequencia">
+    <h2 id="titulo-frequencia">Frequência</h2>
+    {% with frequencia=painel.frequencia %}
+      {% if frequencia.pessoas %}
+        <p>
+          <span class="numero">{{ frequencia.voltaram }} de {{ frequencia.pessoas }}</span>
+          pessoa{{ frequencia.pessoas|pluralize }} {{ frequencia.voltaram|pluralize:"voltou,voltaram" }}: vieram à loja em 2 dias ou mais.
+        </p>
+        {% if frequencia.frequentes %}
+          <h3 class="titulo-barras">Clientes mais frequentes</h3>
+          <ol class="lista-painel">
+            {% for frequente in frequencia.frequentes %}
+              <li class="linha-painel linha-painel-par">
+                <span class="linha-painel-nome">{{ frequente.pessoa.nome_publico }}</span>
+                <span class="linha-painel-valor">{{ frequente.dias }} dias</span>
+              </li>
+            {% endfor %}
+          </ol>
+          <p class="nota">Dias em que a pessoa jogou no período (os dias em que só organizou ficam de fora).</p>
+        {% endif %}
+      {% else %}
+        <p class="vazio">Nenhuma mesa realizada no período.</p>
+      {% endif %}
+    {% endwith %}
+  </section>
+
   <section class="secao" aria-labelledby="titulo-cheios">
     <h2 id="titulo-cheios">Dias e horários mais cheios</h2>
     {% if painel.horarios %}

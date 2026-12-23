@@ -36,6 +36,8 @@ from .services import ATIVAS
 SEMANA = timedelta(weeks=1)
 MINIMO_DOS_MAIS_CHEIOS = 4  # semanas: em 7 dias há pouco para dizer que dia enche
 VEZES_PARA_REPETIR = 3      # dias diferentes jogando o mesmo jogo: público para expansões
+DIAS_PARA_VOLTAR = 2        # dias diferentes na loja: a pessoa voltou
+MAIS_FREQUENTES = 5         # quantos clientes mais frequentes o painel mostra
 
 
 @dataclass(frozen=True)
@@ -68,9 +70,13 @@ def periodo_por_semanas(valor):
 class MesaDoPainel:
     mesa: Mesa
     com_lugar: int        # inscritos confirmados
-    vieram: int           # fizeram check-in
+    jogaram: frozenset    # ids de quem fez check-in
     espera: int           # na lista de espera (numa mesa que acabou: ficaram de fora)
     presentes: frozenset  # ids de quem esteve: quem fez check-in e, se alguém veio, quem organiza
+
+    @property
+    def vieram(self):
+        return len(self.jogaram)
 
     @property
     def realizada(self):
@@ -145,6 +151,19 @@ class AoMesmoTempo:
 
 
 @dataclass(frozen=True)
+class Frequente:
+    pessoa: object  # o usuário
+    dias: int       # dias diferentes em que jogou no período
+
+
+@dataclass(frozen=True)
+class Frequencia:
+    pessoas: int       # presentes no período, uma vez cada (o mesmo que "Pessoas")
+    voltaram: int      # dessas, quem esteve em 2 dias diferentes ou mais
+    frequentes: list   # Frequente: até 5, com 2 dias ou mais jogando, de quem mais veio para quem menos
+
+
+@dataclass(frozen=True)
 class Barra:
     rotulo: str
     pessoas: int
@@ -159,6 +178,7 @@ class PainelDaLoja:
     organizadores: list            # Organizador, de quem mais trouxe gente para quem menos
     jogos: list                    # JogoDoPainel, do que juntou mais gente para o que juntou menos
     tipos: list                    # TipoDoPainel: RPG e tabuleiro
+    frequencia: Frequencia
     hoje: list                     # MesaDoPainel de hoje que ainda não acabaram (com o QR)
     proximas: int                  # mesas que começam nos próximos 7 dias
     inscritos: int                 # pessoas com lugar nelas
@@ -185,6 +205,7 @@ def painel_da_loja(loja, periodo=PERIODO_PADRAO, agora=None):
         .prefetch_related(Prefetch('inscricoes', queryset=ativas, to_attr='ativas'))
     )
     itens = [_mesa_do_painel(mesa) for mesa in mesas]
+    usuarios = {inscricao.usuario_id: inscricao.usuario for mesa in mesas for inscricao in mesa.ativas}
     abertas = [item for item in itens if item.mesa.status == Mesa.Status.ABERTA]
 
     def acabaram(de, ate):
@@ -211,6 +232,7 @@ def painel_da_loja(loja, periodo=PERIODO_PADRAO, agora=None):
         organizadores=_organizadores(loja, no_periodo, estreias, periodo, agora),
         jogos=_jogos(no_periodo),
         tipos=_tipos(no_periodo),
+        frequencia=_frequencia(no_periodo, usuarios),
         hoje=[item for item in abertas if item.mesa.fim > agora and item.mesa.inicio < amanha],
         proximas=len(proximas),
         inscritos=sum(item.com_lugar for item in proximas),
@@ -226,12 +248,10 @@ def painel_da_loja(loja, periodo=PERIODO_PADRAO, agora=None):
 
 def _mesa_do_painel(mesa):
     com_lugar = [inscricao for inscricao in mesa.ativas if inscricao.status == Inscricao.Status.CONFIRMADO]
-    vieram = {inscricao.usuario_id for inscricao in com_lugar if inscricao.checkin_em}
+    jogaram = frozenset(inscricao.usuario_id for inscricao in com_lugar if inscricao.checkin_em)
     # Quem organiza conta como presente só se a mesa aconteceu (alguém veio).
-    presentes = vieram | {mesa.organizador_id} if vieram else set()
-    return MesaDoPainel(
-        mesa, len(com_lugar), len(vieram), len(mesa.ativas) - len(com_lugar), frozenset(presentes)
-    )
+    presentes = jogaram | {mesa.organizador_id} if jogaram else frozenset()
+    return MesaDoPainel(mesa, len(com_lugar), jogaram, len(mesa.ativas) - len(com_lugar), presentes)
 
 
 def _estreias(acabaram, ja_vieram):
@@ -392,6 +412,31 @@ def _picos(mesas):
     if maior:
         picos.append(maior)
     return [pico for pico in picos if pico[1] >= 2]
+
+
+def _frequencia(acabaram, usuarios):
+    """Quem voltou (2 dias diferentes ou mais) e os clientes mais frequentes, pelo nome público.
+
+    Duas mesas no mesmo dia contam uma vez. Os mais frequentes contam só os dias
+    em que a pessoa jogou: os organizadores vêm toda semana e já têm a seção deles.
+    """
+    na_loja, jogando = defaultdict(set), defaultdict(set)  # pessoa -> dias
+    for item in acabaram:
+        if item.realizada:
+            dia = timezone.localdate(item.mesa.inicio)
+            for pessoa in item.presentes:
+                na_loja[pessoa].add(dia)
+            for pessoa in item.jogaram:
+                jogando[pessoa].add(dia)
+    frequentes = sorted(
+        (Frequente(usuarios[pessoa], len(dias)) for pessoa, dias in jogando.items() if len(dias) >= DIAS_PARA_VOLTAR),
+        key=lambda frequente: (-frequente.dias, frequente.pessoa.nome_publico),
+    )
+    return Frequencia(
+        pessoas=len(na_loja),
+        voltaram=sum(1 for dias in na_loja.values() if len(dias) >= DIAS_PARA_VOLTAR),
+        frequentes=frequentes[:MAIS_FREQUENTES],
+    )
 
 
 def _quem_ja_veio(loja, ate):
