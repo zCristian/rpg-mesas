@@ -259,7 +259,7 @@ def _estimativa(form, usuario):
     if not {'loja', 'vagas', 'duracao'} <= dados.keys():
         return None
     loja, vagas, duracao = dados['loja'], dados['vagas'], timedelta(minutes=dados['duracao'])
-    estimativa = {'vagas': vagas, 'duracao': duracao}
+    estimativa = {'vagas': vagas}
     if {'dia', 'horario'} <= dados.keys():
         inicio, fim = form.inicio_e_fim()
         livres = services.lugares_livres(loja, inicio, fim)
@@ -270,10 +270,7 @@ def _estimativa(form, usuario):
         }
     else:
         inicio = timezone.now()
-    mesa = Mesa(loja=loja, vagas=vagas, inicio=inicio, fim=inicio + duracao)
-    estimativa |= {'mesa': mesa, 'horas_cobradas': mesa.horas_cobradas}
-    estimativa['cobra_a_mais'] = mesa.horas_cobradas * 60 != dados['duracao']
-    return estimativa
+    return estimativa | {'mesa': Mesa(loja=loja, vagas=vagas, inicio=inicio, fim=inicio + duracao)}
 
 
 def _participar(request, pk, operacao):

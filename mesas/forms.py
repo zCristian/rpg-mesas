@@ -2,9 +2,9 @@
 
 Dia numa lista dos próximos 30 dias, em dia/mês/ano ("Quinta, 24/12/2026"):
 o calendário do navegador segue o idioma do aparelho e mostraria 12/24/2026
-num navegador em inglês. Horário em passos de 30 min e duração de 1h a 8h,
-também de 30 em 30: assim ninguém marca 19h07, e a conta do custo fica fácil
-de prever. As
+num navegador em inglês. Horário em passos de 30 min: assim ninguém marca
+19h07. Duração em horas cheias, de 1h a 8h, porque a loja cobra por hora e meia
+hora a mais pagaria uma inteira (2026-12-23). As
 regras que olham as outras mesas (lugares da loja, conflito de horário, até
 30 dias à frente) ficam no services.criar_mesa; este formulário só monta os
 dados e mostra os erros no campo certo.
@@ -23,7 +23,7 @@ from .services import ANTECEDENCIA_MAXIMA
 
 # 8h às 23h30. A mesa pode passar da meia-noite (começa 22h, dura 4h: até 2h).
 HORARIOS = [time(h, m) for h in range(8, 24) for m in (0, 30)]
-DURACOES = range(60, 8 * 60 + 1, 30)  # em minutos: 1h, 1h30, ..., 8h
+DURACOES = range(60, 8 * 60 + 1, 60)  # em minutos: 1h, 2h, ..., 8h
 
 # Recusas do services.criar_mesa que pertencem a um campo do formulário.
 CAMPO_DA_RECUSA = {

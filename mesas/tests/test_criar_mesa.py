@@ -68,11 +68,18 @@ class CriarMesaTests(CriarMesaTestCase):
         self.assertEqual(mesa.duracao, timedelta(hours=4))
         self.assertContains(self.client.get(mesa.get_absolute_url()), 'Mesa criada!')
 
-    def test_duracao_de_3h30_e_passar_da_meia_noite(self):
-        self.criar(horario='22:30', duracao=210)
+    def test_a_mesa_pode_passar_da_meia_noite(self):
+        self.criar(horario='22:30', duracao=240)
         mesa = Mesa.objects.get(titulo='Tormenta20: a cripta')
         fim = timezone.localtime(mesa.fim)
-        self.assertEqual((fim.date(), fim.hour), (timezone.localdate() + timedelta(days=3), 2))
+        self.assertEqual((fim.date(), fim.hour, fim.minute), (timezone.localdate() + timedelta(days=3), 2, 30))
+
+    def test_duracao_so_em_horas_cheias(self):
+        # A loja cobra por hora: 3h30 pagariam 4h (decisão de 2026-12-23). O início pode ser 19h30.
+        form = self.criar(duracao=210).context['form']
+        self.assertEqual([rotulo for _, rotulo in form.fields['duracao'].choices],
+                         ['1h', '2h', '3h', '4h', '5h', '6h', '7h', '8h'])
+        self.assertFormError(form, 'duracao', 'Faça uma escolha válida. 210 não é uma das escolhas disponíveis.')
 
     def test_horario_fora_dos_passos_de_30_min_e_recusado(self):
         self.assertFormError(self.criar(horario='19:15').context['form'], 'horario',
@@ -143,10 +150,9 @@ class EstimativaTests(CriarMesaTestCase):
     def test_devolve_so_a_caixa(self):
         assert_pedaco(self, self.estimativa(), '<div id="estimativa"')
 
-    def test_custo_conta_a_hora_comecada(self):
-        resposta = self.estimativa(duracao=210, vagas=6)
-        self.assertContains(resposta, 'Cada pessoa paga <strong>R$\u00a011,43</strong>')
-        self.assertContains(resposta, 'A Dalaran Games cobra por hora começada: 3h30 pagam 4h.')
+    def test_custo_acompanha_as_vagas_e_a_duracao(self):
+        self.assertContains(self.estimativa(vagas=6), 'Cada pessoa paga <strong>R$\u00a011,43</strong>')
+        self.assertContains(self.estimativa(duracao=180), 'Cada pessoa paga <strong>R$\u00a012</strong>')
 
     def test_vagas_alem_dos_lugares_livres_avisa_a_lista_de_espera(self):
         # Amanhã às 19h: 16 livres; um evento de 13 deixa 3 (você e mais 2).

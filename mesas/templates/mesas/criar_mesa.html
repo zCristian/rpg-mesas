@@ -51,7 +51,6 @@
             <p class="estimativa-custo">
               {% if mesa.loja.modelo_cobranca == "hora_mesa" %}
                 Cada pessoa paga <strong>{{ mesa.custo_por_pessoa|reais }}</strong>.
-                {% if estimativa.cobra_a_mais %}<span class="nota">A {{ mesa.loja.nome }} cobra por hora começada: {{ estimativa.duracao|duracao }} pagam {{ estimativa.horas_cobradas }}h.</span>{% endif %}
               {% elif mesa.loja.modelo_cobranca == "entrada" %}
                 Cada pessoa paga a entrada da loja, <strong>{{ mesa.loja.preco_entrada|reais }}</strong>, que vale o dia todo.
               {% else %}
