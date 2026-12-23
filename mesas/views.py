@@ -23,6 +23,7 @@ from django.views.decorators.http import require_POST
 from . import compartilhar, qr, services
 from .forms import MesaForm
 from .models import Inscricao, Jogo, Loja, Mesa
+from .painel import painel_da_loja
 
 
 def home(request):
@@ -136,7 +137,7 @@ def painel(request, slug):
     loja = get_object_or_404(Loja, slug=slug)
     if not loja.e_da_equipe(request.user):
         return _sem_acesso(request, 'Este painel é só para a equipe da loja.', loja.get_absolute_url())
-    return render(request, 'mesas/painel.html', {'loja': loja, 'painel': services.painel_da_loja(loja)})
+    return render(request, 'mesas/painel.html', {'loja': loja, 'painel': painel_da_loja(loja)})
 
 
 @never_cache

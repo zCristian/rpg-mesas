@@ -1,4 +1,4 @@
-"""Testes dos números do painel da loja (services.painel_da_loja, M4).
+"""Testes dos números do painel da loja (mesas/painel.py, M4).
 
 "Agora" é quinta, 10/12/2026, às 12h. Os últimos 7 dias vão de 3/12 12h até
 agora; os 7 antes deles, de 26/11 12h até 3/12 12h. As contas são as
@@ -22,9 +22,8 @@ from decimal import Decimal
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
-from mesas import services
 from mesas.models import Inscricao, Loja, Mesa
-from mesas.services import Barra
+from mesas.painel import Barra, painel_da_loja
 
 from .base import LojaTestCase, as_
 
@@ -58,7 +57,7 @@ class PainelTestCase(LojaTestCase):
         return mesa
 
     def painel(self, loja=None):
-        return services.painel_da_loja(loja or self.loja, agora=AGORA)
+        return painel_da_loja(loja or self.loja, agora=AGORA)
 
 
 class NumerosDaSemanaTests(PainelTestCase):
