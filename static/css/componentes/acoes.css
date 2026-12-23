@@ -11,7 +11,7 @@
   margin: 1.25rem 0;
 }
 
-.acoes .nota {
+.acoes > .nota {
   margin: 0;
   text-align: center;
 }
@@ -35,7 +35,7 @@
   color: var(--rm-ambar-texto);
 }
 
-.acoes .lugar .nota {
+.lugar .nota {
   display: block;
   margin-top: 0.15rem;
   color: inherit;

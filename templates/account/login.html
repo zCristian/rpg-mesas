@@ -4,13 +4,22 @@
   Google sempre que configurado; código por e-mail só onde o e-mail funciona (LOGIN_POR_EMAIL).
   O "next" leva a pessoa de volta para onde estava (ex.: a mesa em que ia entrar).
 {% endcomment %}
-{% load socialaccount %}
+{% load socialaccount destino formatos %}
 {% block title %}Entrar · RPG Mesas{% endblock %}
 {% block head %}<meta name="robots" content="noindex">{% endblock %}
 {% block content %}
   <section class="conta">
     <h1 class="conta-titulo">Entrar</h1>
     <p class="cabecalho-detalhe">Para entrar nas mesas e criar as suas. Sem senha.</p>
+
+    {% mesa_de_destino redirect_field_value as mesa %}
+    {% if mesa %}
+      <p class="lugar">
+        <span class="nota">Depois você volta para a mesa</span>
+        {{ mesa.titulo }}
+        <span class="nota">{{ mesa.inicio|dia_e_data }}, {{ mesa.inicio|hora }} · {{ mesa.loja.nome }}</span>
+      </p>
+    {% endif %}
 
     {% if login_com_google %}
       <form method="post" action="{% provider_login_url 'google' next=redirect_field_value %}">
