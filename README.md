@@ -73,8 +73,10 @@ Para testar o modo produção localmente: `DEBUG=False SECURE_SSL_REDIRECT=False
 - `contas/`: modelo de usuário, perfil e o comando `garantir_admin` (o login é do django-allauth, em `/contas/`)
 - `bin/iniciar.sh`: início do servidor em produção
 - `mesas/`: app principal (lojas, mesas, inscrições); regras de negócio em `mesas/services.py`
-- `templates/`: templates compartilhados (`base.html`), os componentes em `cotton/` (`<c-situacao>`, `<c-cartao.mesa>`...) e as telas do allauth sobrescritas (`account/`, `allauth/`, `socialaccount/`)
+- `templates/`: templates compartilhados (`base.html`), os componentes em `cotton/` (`<c-situacao>`, `<c-cartao.mesa>`...), os ícones desenhados em `icones/` (os dados, em SVG) e as telas do allauth sobrescritas (`account/`, `allauth/`, `socialaccount/`)
 - `static/css/`: o CSS em camadas, `base/` (as cores em tokens), `componentes/` (um arquivo por componente) e `paginas/`
+- `static/fontes/`: a fonte do site (Rubik, licença OFL), servida pelo próprio site
+- `design/previa.html`: a fonte da imagem da prévia do link (`static/img/previa.png`)
 - `/componentes/`: catálogo dos componentes com exemplos, para a equipe do site (entre pelo `/admin/` antes)
 
 ## Testes
