@@ -93,6 +93,14 @@ span.assento-face {
   color: var(--rm-principal);
 }
 
+/* O nome quebra antes da inicial do sobrenome; se nem assim couber, termina em "…". */
+.assento-nome {
+  max-width: 100%;
+  padding: 0 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* O toque no lugar livre cobre a peça e o nome; a peça afunda como o botão. */
 .assento-toque {
   position: absolute;
@@ -105,6 +113,10 @@ span.assento-face {
 
 .assento-toque:hover ~ .assento-peca {
   --assento-lado: var(--rm-borda-campo);
+}
+
+.assento-toque:active ~ .assento-peca {
+  --assento-lado: transparent; /* como no botão, a lateral some; senão ela apareceria em cima */
 }
 
 .assento-toque:active ~ .assento-peca .assento-face {

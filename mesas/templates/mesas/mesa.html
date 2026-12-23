@@ -108,7 +108,8 @@
     check-in aberto, é o QR.
   {% endcomment %}
   <div class="acoes">
-    {% if erro %}<div class="alert alert-danger mb-0" role="alert">{{ erro }}</div>{% endif %}
+    {# Só na resposta do HTMX. O "+" fica longe daqui: com o autofocus, o HTMX leva o foco (e a tela) até a recusa. #}
+    {% if erro %}<div class="alert alert-danger mb-0 recusa" role="alert" tabindex="-1" autofocus>{{ erro }}</div>{% endif %}
 
     {% if participacao.papel == "organizador" %}
       <p class="lugar">{% if estado.situacao == "encerrada" %}Você organizou esta mesa.{% else %}Você organiza esta mesa.{% endif %}</p>

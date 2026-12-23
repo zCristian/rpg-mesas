@@ -358,6 +358,7 @@ class EntrarESairPelaPaginaTests(PaginasTestCase):
         self.assertFalse(Inscricao.objects.filter(mesa=self.mesa, usuario=self.caio).exists())
 
     def test_recusa_sem_javascript_vira_mensagem(self):
+        self.assertContains(resposta, 'role="alert" tabindex="-1" autofocus')  # o HTMX leva a tela até a recusa
         resposta = self.client.post(self.url('sair'), follow=True)
         self.assertContains(resposta, 'Você não está nesta mesa.')
 

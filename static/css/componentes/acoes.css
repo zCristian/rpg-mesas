@@ -16,6 +16,11 @@
   text-align: center;
 }
 
+/* A recusa recebe o foco, e a tela rola até ela: longe da borda, para ser vista. */
+.recusa {
+  scroll-margin-block: 25vh;
+}
+
 /* O lugar da pessoa na mesa: roxo dentro, âmbar na lista de espera. */
 .lugar {
   margin: 0;

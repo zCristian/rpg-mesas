@@ -22,7 +22,7 @@
           <svg viewBox="0 0 60 71"><path class="assento-lado" d="M30 4.4 56 18.7V52.3L30 66.6 4 52.3V18.7Z"/><path class="assento-face" d="M30 4.4 56 18.7V47.3L30 61.6 4 47.3V18.7Z"/></svg>
           <span class="assento-face">{% if pessoa %}{{ pessoa.inicial }}{% elif situacao == "livre" and formulario or situacao == "livre" and link %}<c-icone nome="mais" />{% endif %}</span>
         </span>
-        {% if pessoa and pessoa == voce %}Você{% elif pessoa %}{{ pessoa.nome_publico }}{% elif situacao == "livre" %}Livre{% else %}Fechado{% endif %}
+        <span class="assento-nome">{% if pessoa and pessoa == voce %}Você{% elif pessoa %}{{ pessoa.nome_publico }}{% elif situacao == "livre" %}Livre{% else %}Fechado{% endif %}</span>
       </li>
     {% endfor %}
   </ul>
