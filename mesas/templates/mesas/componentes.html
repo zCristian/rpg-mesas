@@ -1,0 +1,410 @@
+{% extends "base.html" %}
+{% load static formatos catalogo %}
+{% comment %}
+  Catálogo dos componentes (templates/cotton/), só para a equipe do site.
+  Cada um com o código de uso e exemplos de mentira, montados em
+  mesas/catalogo.py: a página não lê nem grava no banco.
+
+  Componente novo entra aqui, com id="c-<nome da tag>": o teste confere que
+  todo arquivo de templates/cotton/ tem o seu. O código de uso vai assim (o
+  verbatim impede que o cotton troque a tag pelo componente):
+    <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %} ... {% endverbatim %}{% endfilter %}</code></pre>
+{% endcomment %}
+
+{% block title %}Componentes · RPG Mesas{% endblock %}
+{% block head %}
+  <meta name="robots" content="noindex">
+  {# Só esta página carrega este CSS, e por isso ele fica fora do _estilos.html. #}
+  <link rel="stylesheet" href="{% static 'css/paginas/catalogo.css' %}">
+{% endblock %}
+
+{% block content %}
+  <c-cabecalho titulo="Componentes" detalhe="As peças das páginas, com exemplos de mentira. Só a equipe do site vê." />
+
+  <nav class="catalogo-indice" aria-label="Índice dos componentes">
+    <p><a href="#gerais">Gerais</a>: <a href="#c-cabecalho">cabecalho</a>, <a href="#c-secao">secao</a>, <a href="#c-aviso-demo">aviso-demo</a>, <a href="#c-avatar">avatar</a>, <a href="#c-botao">botao</a>, <a href="#c-campo">campo</a>, <a href="#c-filtros">filtros</a>, <a href="#c-situacao">situacao</a></p>
+    <p><a href="#cartoes">Cartões</a>: <a href="#c-cartao.loja">cartao.loja</a>, <a href="#c-cartao.mesa">cartao.mesa</a>, <a href="#c-cartao.evento">cartao.evento</a>, <a href="#c-cartao.minha-mesa">cartao.minha-mesa</a></p>
+    <p><a href="#painel">Painel</a>: <a href="#c-destaque">destaque</a>, <a href="#c-indicador">indicador</a>, <a href="#c-variacao">variacao</a>, <a href="#c-medidor">medidor</a>, <a href="#c-medida">medida</a>, <a href="#c-divisao">divisao</a>, <a href="#c-ranking.item">ranking.item</a>, <a href="#c-coluna">coluna</a>, <a href="#c-mapa-de-calor">mapa-de-calor</a>, <a href="#c-mais-mesas">mais-mesas</a>, <a href="#c-lista-compacta.item">lista-compacta.item</a></p>
+    <p><a href="#so-css">Só CSS</a>: <a href="#css-selo">selo</a>, <a href="#css-legenda">legenda</a>, <a href="#css-lugar">lugar</a></p>
+  </nav>
+  <p class="nota">Cada componente é um arquivo em <code>templates/cotton/</code>, e o CSS dele tem o mesmo nome em <code>static/css/componentes/</code>.</p>
+
+  {# ------------------------------------------------------------------ #}
+  <section class="catalogo-grupo" id="gerais" aria-labelledby="titulo-gerais">
+    <h2 id="titulo-gerais">Gerais</h2>
+
+    <article class="catalogo-item" id="c-cabecalho">
+      <h3><code>&lt;c-cabecalho&gt;</code></h3>
+      <p class="catalogo-descricao">O título da página (h1), com uma linha de detalhe. O slot <code>acima</code> vai antes do título.</p>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        <c-cabecalho titulo="Minhas mesas" />
+        <c-cabecalho :titulo="mesa.titulo" detalhe="Organizada por {{ mesa.organizador.nome_publico }}">
+          <c-slot name="acima">o jogo, antes do título</c-slot>
+          outras linhas e botões, depois do detalhe
+        </c-cabecalho>
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <div class="catalogo-exemplo">
+        <c-cabecalho titulo="Tormenta20: one-shot" detalhe="Organizada por Bruno A.">
+          <c-slot name="acima">
+            <span class="linha-jogo"><span class="selo selo-rpg">RPG</span> Tormenta20</span>
+          </c-slot>
+        </c-cabecalho>
+      </div>
+    </article>
+
+    <article class="catalogo-item" id="c-secao">
+      <h3><code>&lt;c-secao&gt;</code></h3>
+      <p class="catalogo-descricao">Uma seção com o título (h2) ligado a ela. Com <code>classe="cartao-painel"</code>, vira um cartão do painel.</p>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        <c-secao titulo="Quem vai jogar" nome="jogadores">…</c-secao>
+        <c-secao titulo="Jogos" nome="jogos" classe="cartao-painel">…</c-secao>
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <div class="catalogo-exemplo">
+        <c-secao titulo="Sobre a mesa" nome="exemplo-sobre"><p>O conteúdo vai entre as tags.</p></c-secao>
+        <c-secao titulo="Jogos" nome="exemplo-jogos" classe="cartao-painel"><p class="mb-0">No cartão do painel.</p></c-secao>
+      </div>
+    </article>
+
+    <article class="catalogo-item" id="c-aviso-demo">
+      <h3><code>&lt;c-aviso-demo&gt;</code></h3>
+      <p class="catalogo-descricao">A faixa das lojas de demonstração. Não recebe nada.</p>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        {% if loja.demonstracao %}<c-aviso-demo />{% endif %}
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <div class="catalogo-exemplo"><c-aviso-demo /></div>
+    </article>
+
+    <article class="catalogo-item" id="c-avatar">
+      <h3><code>&lt;c-avatar&gt;</code></h3>
+      <p class="catalogo-descricao">A foto da conta Google ou, sem foto, a inicial. Pequeno (a barra do topo) ou grande (o perfil).</p>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        <c-avatar :pessoa="user" />
+        <c-avatar :pessoa="user" tamanho="grande" />
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <div class="catalogo-exemplo catalogo-variantes">
+        <c-avatar :pessoa="pessoas.bruno" />
+        <c-avatar :pessoa="pessoas.bruno" tamanho="grande" />
+        <c-avatar :pessoa="pessoas.com_foto" tamanho="grande" />
+      </div>
+    </article>
+
+    <article class="catalogo-item" id="c-botao">
+      <h3><code>&lt;c-botao&gt;</code></h3>
+      <p class="catalogo-descricao">Um botão que muda algo: formulário POST com o HTMX por cima. Com <code>alvo</code>, a resposta troca aquele pedaço; sem ele, a resposta decide (o cancelar recarrega a página). Aqui eles enviam para o catálogo, que só avisa.</p>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        <c-botao url="{% url 'mesas:entrar' mesa.pk %}" alvo="#mesa-corpo" classe="btn btn-primary btn-lg w-100">Entrar na mesa</c-botao>
+        <c-botao url="{% url 'mesas:cancelar' mesa.pk %}" classe="btn btn-sair btn-sair-perigo w-100"
+                 confirmar="Cancelar a mesa?">Cancelar a mesa</c-botao>
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <div class="catalogo-exemplo acoes">
+        <c-botao url="{{ url_do_catalogo }}" classe="btn btn-primary btn-lg w-100">Entrar na mesa</c-botao>
+        <c-botao url="{{ url_do_catalogo }}" classe="btn btn-sair w-100"
+                 confirmar="Sair da mesa? Sua vaga vai para o próximo da lista de espera.">Sair da mesa</c-botao>
+        <c-botao url="{{ url_do_catalogo }}" classe="btn btn-sair btn-sair-perigo w-100"
+                 confirmar="Cancelar a mesa? No catálogo, nada é cancelado.">Cancelar a mesa</c-botao>
+      </div>
+    </article>
+
+    <article class="catalogo-item" id="c-campo">
+      <h3><code>&lt;c-campo&gt;</code></h3>
+      <p class="catalogo-descricao">Um campo de formulário no Bootstrap, com rótulo, ajuda e erros. <code>rotulo</code> e <code>ajuda</code> trocam os do formulário; <code>sem_rotulo</code> deixa o rótulo só para os leitores de tela.</p>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        <c-campo :campo="form.titulo" />
+        <c-campo :campo="form.email" rotulo="Seu e-mail" ajuda="Só você vê o seu e-mail." />
+        {% for campo in form %}<c-campo :campo="campo" />{% endfor %}
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <div class="catalogo-exemplo">
+        {% for campo in formulario %}<c-campo :campo="campo" />{% endfor %}
+      </div>
+    </article>
+
+    <article class="catalogo-item" id="c-filtros">
+      <h3><code>&lt;c-filtros&gt;</code></h3>
+      <p class="catalogo-descricao">Pílulas que filtram a página. Com o HTMX, trocam só o pedaço <code>alvo</code>; aqui o HTMX fica desligado, e os links recarregam a página, como sem JavaScript.</p>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        {# cada opção: {'rotulo': 'RPG', 'url': '?tipo=rpg', 'ativo': True} #}
+        <c-filtros :opcoes="filtros" alvo="#agenda" rotulo="Filtrar por tipo de jogo" />
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <div class="catalogo-exemplo" hx-disable>
+        <c-filtros :opcoes="filtros" alvo="#c-filtros" rotulo="Exemplo de filtro" />
+      </div>
+    </article>
+
+    <article class="catalogo-item" id="c-situacao">
+      <h3><code>&lt;c-situacao&gt;</code></h3>
+      <p class="catalogo-descricao">A situação da mesa (<code>services.EstadoDaMesa</code>). Verde: dá para entrar. Âmbar: lista de espera.</p>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        <c-situacao :estado="estado" />
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <ul class="catalogo-exemplo catalogo-lista">
+        {% for estado in estados %}
+          <li><code>{{ estado.situacao }}</code> <c-situacao :estado="estado" /></li>
+        {% endfor %}
+      </ul>
+    </article>
+  </section>
+
+  {# ------------------------------------------------------------------ #}
+  <section class="catalogo-grupo" id="cartoes" aria-labelledby="titulo-cartoes">
+    <h2 id="titulo-cartoes">Cartões</h2>
+    <p class="nota">Cada cartão é um <code>&lt;li&gt;</code>: vai dentro de <code>&lt;ul class="lista-cartoes"&gt;</code>.</p>
+
+    <article class="catalogo-item" id="c-cartao.loja">
+      <h3><code>&lt;c-cartao.loja&gt;</code></h3>
+      <p class="catalogo-descricao">Uma loja na página inicial.</p>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        <c-cartao.loja :loja="loja" />
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <ul class="catalogo-exemplo lista-cartoes"><c-cartao.loja :loja="loja" /></ul>
+    </article>
+
+    <article class="catalogo-item" id="c-cartao.mesa">
+      <h3><code>&lt;c-cartao.mesa&gt;</code></h3>
+      <p class="catalogo-descricao">Uma mesa na agenda, como um ingresso: o canhoto traz o preço, nas três cobranças (por hora, entrada, só consumo).</p>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        <c-cartao.mesa :mesa="item.mesa" :estado="item.estado" />
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <ul class="catalogo-exemplo lista-cartoes">
+        {% for item in agenda %}<c-cartao.mesa :mesa="item.mesa" :estado="item.estado" />{% endfor %}
+      </ul>
+    </article>
+
+    <article class="catalogo-item" id="c-cartao.evento">
+      <h3><code>&lt;c-cartao.evento&gt;</code></h3>
+      <p class="catalogo-descricao">Um evento da loja na agenda.</p>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        <c-cartao.evento :evento="item.evento" />
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <ul class="catalogo-exemplo lista-cartoes"><c-cartao.evento :evento="evento" /></ul>
+    </article>
+
+    <article class="catalogo-item" id="c-cartao.minha-mesa">
+      <h3><code>&lt;c-cartao.minha-mesa&gt;</code></h3>
+      <p class="catalogo-descricao">Uma mesa em "Minhas mesas" (<code>services.MinhaMesa</code>), com o lugar da pessoa. <code>passada</code> nas que já acabaram.</p>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        <c-cartao.minha-mesa :item="item" />
+        <c-cartao.minha-mesa :item="item" passada />
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <ul class="catalogo-exemplo lista-cartoes">
+        {% for item in minhas_proximas %}<c-cartao.minha-mesa :item="item" />{% endfor %}
+        {% for item in minhas_passadas %}<c-cartao.minha-mesa :item="item" passada />{% endfor %}
+      </ul>
+    </article>
+  </section>
+
+  {# ------------------------------------------------------------------ #}
+  <section class="catalogo-grupo" id="painel" aria-labelledby="titulo-painel">
+    <h2 id="titulo-painel">Painel</h2>
+
+    <article class="catalogo-item" id="c-destaque">
+      <h3><code>&lt;c-destaque&gt;</code></h3>
+      <p class="catalogo-descricao">Um destaque do topo (<code>painel.Destaque</code>): o número grande e a frase, no tom bom, de atenção ou neutro.</p>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        <ul class="destaques">
+          {% for destaque in painel.destaques %}<c-destaque :destaque="destaque" />{% endfor %}
+        </ul>
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <ul class="catalogo-exemplo destaques">
+        {% for destaque in destaques %}<c-destaque :destaque="destaque" />{% endfor %}
+      </ul>
+    </article>
+
+    <article class="catalogo-item" id="c-indicador">
+      <h3><code>&lt;c-indicador&gt;</code></h3>
+      <p class="catalogo-descricao">Um número grande, com a seta e uma nota, dentro de <code>&lt;dl class="indicadores"&gt;</code>. <code>principal</code> ocupa a linha toda; entre as tags, algo entre o valor e a nota.</p>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        <c-indicador principal rotulo="Em horas de mesa" valor="{{ u.valor|reais }}" :variacao="v.valor" nota="Estimado." />
+        <c-indicador rotulo="Mesas realizadas" :valor="u.realizadas" :variacao="v.realizadas" />
+        <c-indicador rotulo="Presença" valor="{{ u.presenca }}%"><c-medidor :percentual="u.presenca" /></c-indicador>
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <dl class="catalogo-exemplo indicadores">
+        <c-indicador principal rotulo="Em horas de mesa" valor="{{ receita|reais }}" :variacao="variacoes.0"
+                     nota="Estimado: a hora começada conta inteira." />
+        <c-indicador rotulo="Mesas realizadas" :valor="21" :variacao="variacoes.1" />
+        <c-indicador rotulo="Pessoas" :valor="75" :variacao="variacoes.2" nota="18 pela 1ª vez" />
+        <c-indicador rotulo="Presença" valor="86%" nota="43 de 50 com lugar vieram"><c-medidor :percentual="86" /></c-indicador>
+      </dl>
+    </article>
+
+    <article class="catalogo-item" id="c-variacao">
+      <h3><code>&lt;c-variacao&gt;</code></h3>
+      <p class="catalogo-descricao">A seta em relação ao período anterior (<code>painel.Variacao</code>). Sem período anterior, não aparece.</p>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        <c-variacao :variacao="v.pessoas" />
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <p class="catalogo-exemplo catalogo-variantes">
+        {% for variacao in variacoes %}<c-variacao :variacao="variacao" />{% endfor %}
+      </p>
+    </article>
+
+    <article class="catalogo-item" id="c-medidor">
+      <h3><code>&lt;c-medidor&gt;</code></h3>
+      <p class="catalogo-descricao">Uma barra de 0 a 100%. Só para a vista: o número fica escrito ao lado.</p>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        <c-medidor :percentual="frequencia.percentual" />
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <div class="catalogo-exemplo cartao-painel catalogo-pilha">
+        <c-medidor :percentual="76" />
+        <c-medidor :percentual="30" />
+      </div>
+    </article>
+
+    <article class="catalogo-item" id="c-medida">
+      <h3><code>&lt;c-medida&gt;</code></h3>
+      <p class="catalogo-descricao">Um número grande com a frase ao lado. Costuma vir com o medidor embaixo.</p>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        <c-medida valor="{{ frequencia.percentual }}%">voltaram: …</c-medida>
+        <c-medidor :percentual="frequencia.percentual" />
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <div class="catalogo-exemplo cartao-painel">
+        <c-medida valor="76%">voltaram: 19 de 25 pessoas vieram em 2 dias ou mais</c-medida>
+        <c-medidor :percentual="76" />
+      </div>
+    </article>
+
+    <article class="catalogo-item" id="c-divisao">
+      <h3><code>&lt;c-divisao&gt;</code></h3>
+      <p class="catalogo-descricao">Uma barra dividida entre as partes (<code>painel.TipoDoPainel</code>: RPG × tabuleiro). Escreve o % quando cabe.</p>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        <c-divisao :partes="painel.tipos" />
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <div class="catalogo-exemplo cartao-painel"><c-divisao :partes="tipos" /></div>
+    </article>
+
+    <article class="catalogo-item" id="c-ranking.item">
+      <h3><code>&lt;c-ranking.item&gt;</code></h3>
+      <p class="catalogo-descricao">Uma linha de ranking em <code>&lt;ol class="ranking"&gt;</code>: a barra é relativa ao maior. Com <code>principal</code> e <code>contexto</code>, ela se divide em verde e cinza. Entre as tags, os detalhes.</p>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        <c-ranking.item :nome="item.jogo.nome" :numero="item.pessoas" leitura=" pessoas"
+                        :valor="item.pessoas" :maior="maior" />
+        <c-ranking.item :nome="org.pessoa.nome_publico" :numero="org.trouxe" leitura=" pessoas"
+                        :valor="org.trouxe" :maior="maior" :principal="org.novas" :contexto="org.ja_vinham">
+          <span class="ranking-detalhe">…</span>
+        </c-ranking.item>
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <div class="catalogo-exemplo cartao-painel catalogo-pilha">
+        <ol class="ranking">
+          <c-ranking.item nome="Catan" :numero="35" leitura=" pessoas" :valor="35" :maior="35" />
+          <c-ranking.item nome="Tormenta20" :numero="28" leitura=" pessoas" :valor="28" :maior="35" />
+        </ol>
+        <ol class="ranking">
+          <c-ranking.item nome="Bruno A." :numero="18" leitura=" pessoas, 11 novas" :valor="18" :maior="18" :principal="11" :contexto="7">
+            <span class="ranking-detalhe"><span>11 novas · 6 mesas · 24h</span></span>
+          </c-ranking.item>
+          <c-ranking.item nome="Camila R." :numero="14" leitura=" pessoas, 3 novas" :valor="14" :maior="18" :principal="3" :contexto="11" />
+        </ol>
+      </div>
+    </article>
+
+    <article class="catalogo-item" id="c-coluna">
+      <h3><code>&lt;c-coluna&gt;</code></h3>
+      <p class="catalogo-descricao">Uma coluna da evolução (<code>painel.SemanaDaEvolucao</code>) em <code>&lt;ol class="colunas"&gt;</code>. A atual fica verde e mostra o número; as outras, ao passar o mouse.</p>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        <c-coluna :semana="semana" :altura="semana.altura_horas" valor="{{ semana.horas|duracao }}" :atual="forloop.last" />
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <figure class="catalogo-exemplo evolucao">
+        <figcaption class="titulo-barras">Horas de mesa</figcaption>
+        <ol class="colunas">
+          {% for semana in semanas %}
+            <c-coluna :semana="semana" :altura="semana.altura_horas" valor="{{ semana.horas|duracao }}" :atual="forloop.last" />
+          {% endfor %}
+        </ol>
+      </figure>
+    </article>
+
+    <article class="catalogo-item" id="c-mapa-de-calor">
+      <h3><code>&lt;c-mapa-de-calor&gt;</code></h3>
+      <p class="catalogo-descricao">Pessoas por dia e horário de início (<code>painel.MapaDeCalor</code>): uma tabela de verdade, em 4 tons, com a escala embaixo.</p>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        <c-mapa-de-calor :mapa="painel.mapa" />
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <div class="catalogo-exemplo cartao-painel"><c-mapa-de-calor :mapa="mapa" /></div>
+    </article>
+
+    <article class="catalogo-item" id="c-mais-mesas">
+      <h3><code>&lt;c-mais-mesas&gt;</code></h3>
+      <p class="catalogo-descricao">Uma lista de mesas fechada até a pessoa abrir, com a contagem no título. As linhas vão entre as tags.</p>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        <c-mais-mesas titulo="Mesas com fila" contagem="{{ demanda.com_fila|length }}">
+          {% for item in demanda.com_fila %}<c-lista-compacta.item … />{% endfor %}
+        </c-mais-mesas>
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <div class="catalogo-exemplo cartao-painel">
+        <c-mais-mesas titulo="Mesas com fila" contagem="2">
+          <c-lista-compacta.item :mesa="outra_mesa" quando="{{ outra_mesa.inicio|dia_curto }} · {{ outra_mesa.inicio|hora }}">
+            <span class="situacao situacao-fila">3 de fora</span>
+          </c-lista-compacta.item>
+          <c-lista-compacta.item :mesa="mesa" quando="{{ mesa.inicio|dia_curto }} · {{ mesa.inicio|hora }}">
+            <span class="situacao situacao-fila">1 de fora</span>
+          </c-lista-compacta.item>
+        </c-mais-mesas>
+      </div>
+    </article>
+
+    <article class="catalogo-item" id="c-lista-compacta.item">
+      <h3><code>&lt;c-lista-compacta.item&gt;</code></h3>
+      <p class="catalogo-descricao">Uma mesa numa lista compacta (<code>&lt;ul class="lista-compacta"&gt;</code>): o quando, o título e, entre as tags, a situação.</p>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        <c-lista-compacta.item :mesa="item.mesa" quando="{{ item.mesa.inicio|dia_curto }} · {{ item.mesa.inicio|hora }}">
+          <span class="situacao">2 de 4 livres</span>
+        </c-lista-compacta.item>
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <div class="catalogo-exemplo cartao-painel">
+        <ul class="lista-compacta">
+          <c-lista-compacta.item :mesa="mesa" quando="{{ mesa.inicio|dia_curto }} · {{ mesa.inicio|hora }} · Bruno A.">
+            <span class="situacao">2 de 4 livres</span>
+          </c-lista-compacta.item>
+        </ul>
+      </div>
+    </article>
+  </section>
+
+  {# ------------------------------------------------------------------ #}
+  <section class="catalogo-grupo" id="so-css" aria-labelledby="titulo-so-css">
+    <h2 id="titulo-so-css">Só CSS</h2>
+    <p class="nota">Peças de um elemento só: as classes vão direto no HTML, sem componente.</p>
+
+    <article class="catalogo-item" id="css-selo">
+      <h3><code>.selo</code></h3>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        <span class="selo selo-{{ mesa.jogo.tipo }}">{{ mesa.jogo.get_tipo_display }}</span>
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <p class="catalogo-exemplo catalogo-variantes">
+        <span class="selo selo-rpg">RPG</span>
+        <span class="selo selo-tabuleiro">Tabuleiro</span>
+        <span class="selo selo-evento">Evento da loja</span>
+        <span class="selo selo-demo">Demonstração</span>
+      </p>
+    </article>
+
+    <article class="catalogo-item" id="css-legenda">
+      <h3><code>.legenda</code></h3>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        <p class="legenda">
+          <span><span class="chave" aria-hidden="true"></span>novas na loja</span>
+          <span><span class="chave chave-contexto" aria-hidden="true"></span>já tinham vindo</span>
+        </p>
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <div class="catalogo-exemplo cartao-painel">
+        <p class="legenda mb-0">
+          <span><span class="chave" aria-hidden="true"></span>novas na loja</span>
+          <span><span class="chave chave-contexto" aria-hidden="true"></span>já tinham vindo</span>
+          <span><span class="chave chave-tabuleiro" aria-hidden="true"></span>tabuleiro</span>
+          <span><span class="chave chave-semana" aria-hidden="true"></span>semana com mesa</span>
+        </p>
+      </div>
+    </article>
+
+    <article class="catalogo-item" id="css-lugar">
+      <h3><code>.lugar</code></h3>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        <p class="lugar lugar-dentro">Você está na mesa!</p>
+        <p class="lugar lugar-espera">Você está na lista de espera, em 2º.</p>
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <div class="catalogo-exemplo acoes">
+        <p class="lugar lugar-dentro">Você está na mesa!</p>
+        <p class="lugar lugar-espera">Você está na lista de espera, em 2º.</p>
+      </div>
+    </article>
+  </section>
+{% endblock %}

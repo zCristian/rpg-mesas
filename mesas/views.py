@@ -12,6 +12,7 @@ from urllib.parse import urlencode
 from datetime import timedelta
 
 from django.contrib import messages
+from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db.models import Count, Q
@@ -23,7 +24,7 @@ from django.utils.cache import patch_vary_headers
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from . import compartilhar, qr, services
+from . import catalogo, compartilhar, qr, services
 from .forms import MesaForm
 from .models import Inscricao, Jogo, Loja, Mesa
 from .painel import PERIODO_PADRAO, PERIODOS, painel_da_loja, periodo_por_semanas
@@ -223,6 +224,19 @@ def estimativa_da_mesa(request):
                       {'estimativa': _estimativa(MesaForm(request.GET), request.user)})
     patch_vary_headers(resposta, ['HX-Request'])
     return resposta
+
+
+@staff_member_required
+def componentes(request):
+    """Catálogo dos componentes, com exemplos de mentira (mesas/catalogo.py). Só a equipe do site vê.
+
+    Sem login de equipe, o Django manda para o login do admin e volta.
+    """
+    if request.method == 'POST':
+        # Os botões de exemplo enviam para cá: o catálogo só avisa, e não muda nada.
+        messages.info(request, 'O botão enviou. No catálogo, ele não muda nada.')
+        return _ir_para(request, reverse('mesas:componentes'))
+    return render(request, 'mesas/componentes.html', catalogo.exemplos(request.GET.get('filtro')))
 
 
 def _estimativa(form, usuario):

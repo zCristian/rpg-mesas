@@ -20,4 +20,6 @@ urlpatterns = [
     path('minhas-mesas/', views.minhas_mesas, name='minhas_mesas'),
     path('criar-mesa/', views.criar_mesa, name='criar_mesa'),
     path('criar-mesa/estimativa/', views.estimativa_da_mesa, name='estimativa_da_mesa'),
+    # Catálogo dos componentes de template, só para a equipe do site (is_staff).
+    path('componentes/', views.componentes, name='componentes'),
 ]
