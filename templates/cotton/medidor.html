@@ -1,0 +1,7 @@
+{% comment %}
+  Medidor: uma barra com uma parte de 100% (presença, quem voltou, vagas
+  preenchidas). Só para a vista: o número fica escrito ao lado.
+  Recebe: percentual (0 a 100).
+{% endcomment %}
+<c-vars percentual />
+<span class="medidor" aria-hidden="true"><span style="--largura: {{ percentual }}%"></span></span>

@@ -1,5 +1,7 @@
 /*
  * Seção de uma página, com o título.
+ *
+ * Template: templates/cotton/secao.html: <c-secao titulo="..." nome="..." />
  */
 
 .secao {

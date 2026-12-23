@@ -1,5 +1,7 @@
 /*
  * Ranking: nome e número em cima, a barra embaixo, os detalhes por último.
+ *
+ * Template: templates/cotton/ranking/item.html: <c-ranking.item :nome="..." :numero="..." ... />
  */
 
 /* Ranking: nome e número em cima, a barra embaixo (cabe no celular). As barras

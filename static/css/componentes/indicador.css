@@ -1,5 +1,7 @@
 /*
  * Indicador: um número grande do painel, com o nome em cima e a seta ao lado.
+ *
+ * Template: templates/cotton/indicador.html: <c-indicador rotulo="..." valor="..." :variacao="..." />
  */
 
 /* Números grandes: o principal (o dinheiro, ou o tempo na loja) ocupa a linha toda. */

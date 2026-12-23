@@ -1,5 +1,7 @@
 /*
  * Lista compacta: mesas numa lista só, uma linha cada, com a situação à direita.
+ *
+ * Template: templates/cotton/lista_compacta/item.html: <c-lista-compacta.item :mesa="..." quando="..." />
  */
 
 /* Mesas numa lista só, uma linha cada, com a situação à direita. */

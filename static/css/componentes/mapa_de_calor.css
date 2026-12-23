@@ -1,5 +1,7 @@
 /*
  * Mapa de calor: dia × horário, num verde de 4 tons, com o número na célula.
+ *
+ * Template: templates/cotton/mapa_de_calor.html: <c-mapa-de-calor :mapa="painel.mapa" />
  */
 
 /* Mapa de calor: dia × horário de início, de um verde claro ao verde cheio.

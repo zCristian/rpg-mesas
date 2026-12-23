@@ -1,5 +1,7 @@
 /*
  * Variação: a seta ao lado de um número grande (▲ subiu, ▼ caiu).
+ *
+ * Template: templates/cotton/variacao.html: <c-variacao :variacao="..." />
  */
 
 /* A seta da variação ao lado de um número grande: ▲ subiu, ▼ caiu. */

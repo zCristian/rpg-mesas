@@ -13,7 +13,7 @@
     <div>
       <dt>Vagas</dt>
       <dd>
-        {% include "mesas/_situacao.html" %}
+        <c-situacao :estado="estado" />
         <span class="nota">{{ mesa.confirmados }} de {{ mesa.vagas }} jogador{{ mesa.vagas|pluralize:"es" }} confirmado{{ mesa.confirmados|pluralize }}</span>
       </dd>
     </div>
@@ -25,8 +25,7 @@
 
   {% include "mesas/_participacao.html" %}
 
-  <section class="secao">
-    <h2>Quem vai jogar</h2>
+  <c-secao titulo="Quem vai jogar" nome="jogadores">
     {% if jogadores %}
       <ul class="jogadores">
         {% for jogador in jogadores %}
@@ -39,5 +38,5 @@
     {% if estado.espera %}
       <p class="nota">{{ estado.espera }} {% if estado.espera == 1 %}pessoa{% else %}pessoas{% endif %} na lista de espera.</p>
     {% endif %}
-  </section>
+  </c-secao>
 </div>

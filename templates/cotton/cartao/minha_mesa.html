@@ -1,5 +1,9 @@
 {% load formatos %}
-{# Uma mesa em "Minhas mesas" (services.MinhaMesa): o destaque é o lugar da pessoa nela. Parâmetros: item; passada. #}
+{% comment %}
+  Uma mesa em "Minhas mesas" (services.MinhaMesa): o destaque é o lugar da pessoa nela.
+  Recebe: item; passada (a mesa já acabou).
+{% endcomment %}
+<c-vars item passada />
 {% with mesa=item.mesa %}
   <li>
     <a class="cartao cartao-mesa cartao-link{% if mesa.status == 'cancelada' %} cartao-cancelado{% endif %}" href="{{ mesa.get_absolute_url }}">

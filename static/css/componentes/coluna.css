@@ -1,5 +1,7 @@
 /*
  * Coluna: uma semana no gráfico da evolução (as últimas 8 semanas do painel).
+ *
+ * Template: templates/cotton/coluna.html: <c-coluna :semana="..." :altura="..." valor="..." />
  */
 
 .colunas {

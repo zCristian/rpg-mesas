@@ -2,15 +2,12 @@
 {% block title %}Minhas mesas · RPG Mesas{% endblock %}
 {% block head %}<meta name="robots" content="noindex">{% endblock %}
 {% block content %}
-  <header class="cabecalho">
-    <h1>Minhas mesas</h1>
-  </header>
+  <c-cabecalho titulo="Minhas mesas" />
 
-  <section class="secao" aria-labelledby="titulo-proximas">
-    <h2 id="titulo-proximas">Próximas</h2>
+  <c-secao titulo="Próximas" nome="proximas">
     {% if proximas %}
       <ul class="lista-cartoes">
-        {% for item in proximas %}{% include "mesas/_cartao_minha_mesa.html" %}{% endfor %}
+        {% for item in proximas %}<c-cartao.minha-mesa :item="item" />{% endfor %}
       </ul>
     {% else %}
       <p class="vazio">
@@ -18,14 +15,13 @@
         <a href="{% url 'mesas:home' %}">Veja as mesas das lojas</a> ou <a href="{% url 'mesas:criar_mesa' %}">crie uma</a>.
       </p>
     {% endif %}
-  </section>
+  </c-secao>
 
   {% if passadas %}
-    <section class="secao" aria-labelledby="titulo-passadas">
-      <h2 id="titulo-passadas">Passadas</h2>
+    <c-secao titulo="Passadas" nome="passadas">
       <ul class="lista-cartoes">
-        {% for item in passadas %}{% include "mesas/_cartao_minha_mesa.html" with passada=True %}{% endfor %}
+        {% for item in passadas %}<c-cartao.minha-mesa :item="item" passada />{% endfor %}
       </ul>
-    </section>
+    </c-secao>
   {% endif %}
 {% endblock %}

@@ -1,10 +1,12 @@
 {% load formatos %}
 {% comment %}
-  Uma coluna da evolução (painel.SemanaDaEvolucao): `altura` em % da maior semana e
-  `valor` já formatado. A semana atual fica em destaque e mostra o seu número; as outras
-  mostram o delas ao passar o mouse ou focar pelo teclado. A tabela abaixo dos
-  gráficos tem todos os números.
+  Uma coluna da evolução (painel.SemanaDaEvolucao), dentro de um <ol class="colunas">.
+  A semana atual fica em destaque e mostra o seu número; as outras mostram o
+  delas ao passar o mouse ou focar pelo teclado. A tabela embaixo dos gráficos
+  tem todos os números.
+  Recebe: semana; altura (em % da maior semana); valor (já formatado); atual.
 {% endcomment %}
+<c-vars semana altura valor atual />
 <li class="coluna{% if atual %} coluna-atual{% endif %}" tabindex="0">
   <span class="coluna-trilho" aria-hidden="true">
     <span class="coluna-valor" style="--altura: {{ altura }}%">{% if atual %}<span class="coluna-numero">{{ valor }}</span>{% endif %}</span>

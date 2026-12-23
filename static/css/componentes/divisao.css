@@ -1,5 +1,7 @@
 /*
  * Divisão: uma barra só, dividida entre as partes (RPG e tabuleiro).
+ *
+ * Template: templates/cotton/divisao.html: <c-divisao :partes="painel.tipos" />
  */
 
 /* RPG e tabuleiro: uma barra dividida, com a parte de cada um escrita dentro. */

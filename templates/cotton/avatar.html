@@ -1,4 +1,8 @@
-{# Foto da conta Google ou, sem foto, a inicial do nome. Parâmetros: pessoa; tamanho ("grande" ou nada). #}
+{% comment %}
+  Avatar: a foto da conta Google ou, sem foto, a inicial do nome.
+  Recebe: pessoa; tamanho ("grande", ou nada para o da barra do topo).
+{% endcomment %}
+<c-vars pessoa tamanho />
 {% if pessoa.foto %}
   <img class="avatar{% if tamanho %} avatar-{{ tamanho }}{% endif %}" src="{{ pessoa.foto }}" alt="" referrerpolicy="no-referrer">
 {% else %}

@@ -1,0 +1,10 @@
+{% comment %}
+  Uma seção de página com o título (h2), ligado a ela para os leitores de tela.
+  Recebe: titulo; nome (vira o id do título: nome="hoje" dá id="titulo-hoje");
+  classe (a mais, ex. "cartao-painel"). O conteúdo vai entre as tags.
+{% endcomment %}
+<c-vars titulo nome classe />
+<section class="secao{% if classe %} {{ classe }}{% endif %}" aria-labelledby="titulo-{{ nome }}">
+  <h2 id="titulo-{{ nome }}">{{ titulo }}</h2>
+  {{ slot }}
+</section>

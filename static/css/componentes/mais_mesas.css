@@ -1,5 +1,7 @@
 /*
  * Mais mesas: uma lista que fica fechada até a pessoa abrir, com a contagem.
+ *
+ * Template: templates/cotton/mais_mesas.html: <c-mais-mesas titulo="..." contagem="..." />
  */
 
 /* Listas que ficam fechadas até a pessoa pedir (as mesas com fila e com sobra). */

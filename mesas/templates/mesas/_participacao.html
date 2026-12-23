@@ -1,8 +1,8 @@
 {% load formatos %}
 {% comment %}
   O lugar da pessoa na mesa e o botão do momento (services.participacao_na_mesa).
-  Os botões são formulários comuns (funcionam sem JavaScript); o HTMX envia sem
-  recarregar e troca o #mesa-corpo pela resposta. hx-disabled-elt evita o clique duplo.
+  Os botões são formulários comuns, com o HTMX por cima (componente c-botao): entrar
+  e sair trocam o #mesa-corpo pela resposta; cancelar recarrega a página toda.
   Ordem: o lugar da pessoa, o botão principal, compartilhar e, por último, sair ou cancelar.
 {% endcomment %}
 <div class="acoes">
@@ -40,11 +40,7 @@
   {% with acao=participacao.acao %}
     {% if acao == "entrar" or acao == "espera" %}
       {% if user.is_authenticated %}
-        <form method="post" action="{% url 'mesas:entrar' mesa.pk %}"
-              hx-post="{% url 'mesas:entrar' mesa.pk %}" hx-target="#mesa-corpo" hx-swap="outerHTML" hx-disabled-elt="find button">
-          {% csrf_token %}
-          <button type="submit" class="btn btn-primary btn-lg w-100">{% if acao == "entrar" %}Entrar na mesa{% else %}Entrar na lista de espera{% endif %}</button>
-        </form>
+        <c-botao url="{% url 'mesas:entrar' mesa.pk %}" alvo="#mesa-corpo" classe="btn btn-primary btn-lg w-100">{% if acao == "entrar" %}Entrar na mesa{% else %}Entrar na lista de espera{% endif %}</c-botao>
       {% else %}
         <a class="btn btn-primary btn-lg" href="{{ url_de_entrar }}">{% if acao == "entrar" %}Entrar na mesa{% else %}Entrar na lista de espera{% endif %}</a>
         <p class="nota">Para garantir o lugar, entre no site: é rápido e sem senha.</p>
@@ -56,21 +52,13 @@
     {% endif %}
 
     {% if acao == "sair" or acao == "sair_da_espera" %}
-      <form method="post" action="{% url 'mesas:sair' mesa.pk %}"
-            hx-post="{% url 'mesas:sair' mesa.pk %}" hx-target="#mesa-corpo" hx-swap="outerHTML" hx-disabled-elt="find button"
-            {% if acao == "sair" %}hx-confirm="Sair da mesa? Sua vaga vai para o próximo da lista de espera."{% endif %}>
-        {% csrf_token %}
-        <button type="submit" class="btn btn-sair w-100">{% if acao == "sair" %}Sair da mesa{% else %}Sair da lista de espera{% endif %}</button>
-      </form>
+      <c-botao url="{% url 'mesas:sair' mesa.pk %}" alvo="#mesa-corpo" classe="btn btn-sair w-100"
+               confirmar="{% if acao == 'sair' %}Sair da mesa? Sua vaga vai para o próximo da lista de espera.{% endif %}">{% if acao == "sair" %}Sair da mesa{% else %}Sair da lista de espera{% endif %}</c-botao>
     {% endif %}
   {% endwith %}
 
   {% if participacao.pode_cancelar %}
-    <form method="post" action="{% url 'mesas:cancelar' mesa.pk %}"
-          hx-post="{% url 'mesas:cancelar' mesa.pk %}" hx-disabled-elt="find button"
-          hx-confirm="Cancelar a mesa? Ela fica marcada como cancelada para quem abrir o link, e não dá para desfazer.">
-      {% csrf_token %}
-      <button type="submit" class="btn btn-sair btn-sair-perigo w-100">Cancelar a mesa</button>
-    </form>
+    <c-botao url="{% url 'mesas:cancelar' mesa.pk %}" classe="btn btn-sair btn-sair-perigo w-100"
+             confirmar="Cancelar a mesa? Ela fica marcada como cancelada para quem abrir o link, e não dá para desfazer.">Cancelar a mesa</c-botao>
   {% endif %}
 </div>

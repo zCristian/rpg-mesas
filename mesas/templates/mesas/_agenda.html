@@ -3,14 +3,7 @@
 <section id="agenda" class="agenda" aria-labelledby="titulo-agenda">
   <div class="agenda-topo">
     <h2 id="titulo-agenda" class="agenda-titulo">Próximos dias</h2>
-    {# Sem JavaScript, os links funcionam normalmente (recarregam a página); com o HTMX, trocam só a agenda e atualizam o endereço. #}
-    <nav class="filtros" aria-label="Filtrar por tipo de jogo"
-         hx-target="#agenda" hx-swap="outerHTML" hx-push-url="true" hx-indicator="#agenda">
-      {% for filtro in filtros %}
-        <a class="filtro{% if filtro.ativo %} ativo{% endif %}" href="{{ filtro.url }}" hx-get="{{ filtro.url }}"
-           {% if filtro.ativo %}aria-current="page"{% endif %}>{{ filtro.rotulo }}</a>
-      {% endfor %}
-    </nav>
+    <c-filtros :opcoes="filtros" alvo="#agenda" rotulo="Filtrar por tipo de jogo" />
   </div>
 
   {% for dia in agenda %}
@@ -22,9 +15,9 @@
     <ul class="lista-cartoes">
       {% for item in dia.itens %}
         {% if item.mesa %}
-          {% include "mesas/_cartao_mesa.html" with mesa=item.mesa estado=item.estado %}
+          <c-cartao.mesa :mesa="item.mesa" :estado="item.estado" />
         {% else %}
-          {% include "mesas/_cartao_evento.html" with evento=item.evento %}
+          <c-cartao.evento :evento="item.evento" />
         {% endif %}
       {% endfor %}
     </ul>

@@ -8,7 +8,7 @@
 {% endblock %}
 
 {% block content %}
-  {% if mesa.loja.demonstracao %}{% include "mesas/_aviso_demonstracao.html" %}{% endif %}
+  {% if mesa.loja.demonstracao %}<c-aviso-demo />{% endif %}
 
   <a class="voltar" href="{{ mesa.loja.get_absolute_url }}">← Agenda da {{ mesa.loja.nome }}</a>
 
@@ -23,21 +23,20 @@
     </div>
   {% endif %}
 
-  <header class="cabecalho">
-    <span class="linha-jogo">
-      <span class="selo selo-{{ mesa.jogo.tipo }}">{{ mesa.jogo.get_tipo_display }}</span>
-      {{ mesa.jogo.nome }}
-    </span>
-    <h1>{{ mesa.titulo }}</h1>
-    <p class="cabecalho-detalhe">Organizada por {{ mesa.organizador.nome_publico }} · {{ mesa.get_nivel_display }}</p>
-  </header>
+  <c-cabecalho :titulo="mesa.titulo" detalhe="Organizada por {{ mesa.organizador.nome_publico }} · {{ mesa.get_nivel_display }}">
+    <c-slot name="acima">
+      <span class="linha-jogo">
+        <span class="selo selo-{{ mesa.jogo.tipo }}">{{ mesa.jogo.get_tipo_display }}</span>
+        {{ mesa.jogo.nome }}
+      </span>
+    </c-slot>
+  </c-cabecalho>
 
   {% include "mesas/_mesa_corpo.html" %}
 
   {% if mesa.descricao %}
-    <section class="secao">
-      <h2>Sobre a mesa</h2>
+    <c-secao titulo="Sobre a mesa" nome="sobre">
       {{ mesa.descricao|linebreaks }}
-    </section>
+    </c-secao>
   {% endif %}
 {% endblock %}

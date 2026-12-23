@@ -1,5 +1,7 @@
 /*
  * Jogadores: as pessoas da mesa em pílulas (quem vai jogar, quem já chegou).
+ *
+ * Só CSS (um elemento com classes): use as classes direto no HTML.
  */
 
 .jogadores .jogador-voce {

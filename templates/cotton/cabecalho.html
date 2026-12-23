@@ -1,0 +1,12 @@
+{% comment %}
+  Cabeçalho de uma página: o título (h1) e uma linha de detalhe embaixo.
+  Recebe: titulo; detalhe (opcional). O slot "acima" vai antes do título (o jogo
+  da mesa); o que vier entre as tags, depois do detalhe (outras linhas, botões).
+{% endcomment %}
+<c-vars titulo detalhe />
+<header class="cabecalho">
+  {{ acima }}
+  <h1>{{ titulo }}</h1>
+  {% if detalhe %}<p class="cabecalho-detalhe">{{ detalhe }}</p>{% endif %}
+  {{ slot }}
+</header>

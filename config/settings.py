@@ -96,6 +96,10 @@ INSTALLED_APPS = [
     'allauth',
     'allauth.account',
     'allauth.socialaccount',
+    # Componentes nos templates: <c-situacao :estado="estado" /> usa o
+    # templates/cotton/situacao.html. SimpleAppConfig: o motor de templates
+    # está configurado à mão, abaixo, em vez de o cotton mudar sozinho.
+    'django_cotton.apps.SimpleAppConfig',
     'contas',
     'mesas',
 ]
@@ -125,7 +129,6 @@ TEMPLATES = [
         # do allauth sobrescritas (account/, allauth/). Páginas de cada app ficam em
         # <app>/templates/<app>/, encontradas via APP_DIRS.
         'DIRS': [BASE_DIR / 'templates'],
-        'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
                 'django.template.context_processors.request',
@@ -133,9 +136,26 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'contas.contexto.login',
             ],
+            # Quem lê os templates: o do cotton primeiro (troca as tags <c-...> por
+            # template tags ao ler o arquivo), depois os de sempre (templates/ e os
+            # dos apps, no lugar do APP_DIRS). O cached guarda tudo já compilado.
+            'loaders': [(
+                'django.template.loaders.cached.Loader',
+                [
+                    'django_cotton.cotton_loader.Loader',
+                    'django.template.loaders.filesystem.Loader',
+                    'django.template.loaders.app_directories.Loader',
+                ],
+            )],
+            'builtins': ['django_cotton.templatetags.cotton'],
         },
     },
 ]
+
+# Um componente só vê o que recebe nos atributos (como as props do React), mais
+# o que os context processors dão a todas as páginas (request, user, messages).
+# Assim ele não depende sem querer de uma variável solta da página.
+COTTON_ISOLATE_BY_DEFAULT = True
 
 WSGI_APPLICATION = 'config.wsgi.application'
 

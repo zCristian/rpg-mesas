@@ -1,5 +1,10 @@
 {% load formatos %}
-{# Eventos não mostram quantos lugares ocupam: é informação interna da loja (decisão de 2026-12-22). #}
+{% comment %}
+  Cartão de um evento da loja, na agenda. Não mostra quantos lugares ocupa: é
+  informação interna da loja (decisão de 2026-12-22).
+  Recebe: evento.
+{% endcomment %}
+<c-vars evento />
 <li class="cartao cartao-evento">
   <span class="cartao-linha">
     <span class="horario">{{ evento.inicio|hora }}–{{ evento.fim|hora }}</span>

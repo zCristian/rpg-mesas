@@ -16,24 +16,24 @@
       {% csrf_token %}
       {% for erro in form.non_field_errors %}<div class="alert alert-danger mb-0" role="alert">{{ erro }}</div>{% endfor %}
 
-      {% include "formularios/_campo.html" with campo=form.loja %}
-      {% include "formularios/_campo.html" with campo=form.jogo %}
-      {% include "formularios/_campo.html" with campo=form.titulo %}
+      <c-campo :campo="form.loja" />
+      <c-campo :campo="form.jogo" />
+      <c-campo :campo="form.titulo" />
 
       <div class="campos-linha">
-        <div class="campo-dia">{% include "formularios/_campo.html" with campo=form.dia %}</div>
-        {% include "formularios/_campo.html" with campo=form.horario %}
-        {% include "formularios/_campo.html" with campo=form.duracao %}
+        <div class="campo-dia"><c-campo :campo="form.dia" /></div>
+        <c-campo :campo="form.horario" />
+        <c-campo :campo="form.duracao" />
       </div>
 
       <div class="campos-linha campos-linha-2">
-        {% include "formularios/_campo.html" with campo=form.vagas %}
-        {% include "formularios/_campo.html" with campo=form.nivel %}
+        <c-campo :campo="form.vagas" />
+        <c-campo :campo="form.nivel" />
       </div>
 
       {% include "mesas/_estimativa.html" %}
 
-      {% include "formularios/_campo.html" with campo=form.descricao %}
+      <c-campo :campo="form.descricao" />
 
       <button type="submit" class="btn btn-primary btn-lg w-100">Criar mesa</button>
     </form>

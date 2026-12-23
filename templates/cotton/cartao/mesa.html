@@ -1,5 +1,10 @@
 {% load formatos %}
-{# Cartão de mesa na agenda, como um ingresso: o canhoto à direita traz o preço (decisão de 2026-12-22). #}
+{% comment %}
+  Cartão de mesa na agenda, como um ingresso: o canhoto à direita traz o preço
+  (decisão de 2026-12-22).
+  Recebe: mesa; estado (services.EstadoDaMesa).
+{% endcomment %}
+<c-vars mesa estado />
 <li>
   <a class="cartao cartao-mesa cartao-link" href="{{ mesa.get_absolute_url }}">
     <span class="cartao-corpo">
@@ -9,7 +14,7 @@
       </span>
       <span class="cartao-titulo">{{ mesa.titulo }}</span>
       <span class="cartao-detalhe">{{ mesa.jogo.nome }} com {{ mesa.organizador.nome_publico }}, para {{ mesa.get_nivel_display|lower }}</span>
-      {% include "mesas/_situacao.html" %}
+      <c-situacao :estado="estado" />
     </span>
     <span class="canhoto">
       {% if mesa.loja.modelo_cobranca == "hora_mesa" %}

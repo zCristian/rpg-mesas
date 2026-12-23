@@ -1,5 +1,7 @@
 /*
  * Cabeçalho das páginas (título e detalhes) e o link de voltar.
+ *
+ * Template: templates/cotton/cabecalho.html: <c-cabecalho titulo="..." detalhe="..." />
  */
 
 .cabecalho {

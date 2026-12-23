@@ -1,5 +1,7 @@
 /*
  * Avatar: a foto da conta Google ou a inicial do nome.
+ *
+ * Template: templates/cotton/avatar.html: <c-avatar :pessoa="user" />
  */
 
 /* Foto da conta Google ou a inicial do nome */

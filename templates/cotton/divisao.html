@@ -1,0 +1,12 @@
+{% comment %}
+  Uma barra só, dividida entre as partes (RPG e tabuleiro nas horas de mesa).
+  A parte escreve o seu % dentro quando cabe (15% ou mais). Só para a vista: a
+  legenda embaixo tem os números.
+  Recebe: partes (cada uma com chave, para a cor, e parte, o %).
+{% endcomment %}
+<c-vars partes />
+<div class="divisao" aria-hidden="true">
+  {% for parte in partes %}
+    <span class="divisao-parte divisao-{{ parte.chave }}" style="flex-grow: {{ parte.parte }}">{% if parte.parte >= 15 %}{{ parte.parte }}%{% endif %}</span>
+  {% endfor %}
+</div>

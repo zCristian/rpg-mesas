@@ -1,5 +1,7 @@
 /*
  * Medidor: uma parte de 100% (presença, quem voltou, vagas preenchidas).
+ *
+ * Template: templates/cotton/medidor.html: <c-medidor :percentual="..." />
  */
 
 /* Medidor: uma parte de 100% (presença, quem voltou, vagas preenchidas). */

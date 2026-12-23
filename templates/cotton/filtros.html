@@ -1,0 +1,15 @@
+{% comment %}
+  Filtros em pílula: o tipo de jogo na agenda, o período no painel. Sem
+  JavaScript, os links recarregam a página; com o HTMX, trocam só o pedaço
+  `alvo` e atualizam o endereço.
+  Recebe: opcoes (cada uma com rotulo, url e ativo); alvo (o seletor do pedaço
+  que muda, ex. "#agenda"); rotulo (o nome do filtro, para os leitores de tela).
+{% endcomment %}
+<c-vars opcoes alvo rotulo />
+<nav class="filtros" aria-label="{{ rotulo }}"
+     hx-target="{{ alvo }}" hx-swap="outerHTML" hx-push-url="true" hx-indicator="{{ alvo }}">
+  {% for opcao in opcoes %}
+    <a class="filtro{% if opcao.ativo %} ativo{% endif %}" href="{{ opcao.url }}" hx-get="{{ opcao.url }}"
+       {% if opcao.ativo %}aria-current="page"{% endif %}>{{ opcao.rotulo }}</a>
+  {% endfor %}
+</nav>

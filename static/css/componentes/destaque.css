@@ -1,5 +1,7 @@
 /*
  * Destaque: uma frase do topo do painel, puxada por um número grande.
+ *
+ * Template: templates/cotton/destaque.html: <c-destaque :destaque="..." />
  */
 
 /* Destaques: cada um puxado por um número grande. A borda e o número mudam

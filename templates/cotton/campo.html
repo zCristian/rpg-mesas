@@ -1,5 +1,10 @@
 {% load formularios %}
-{# Um campo de formulário no Bootstrap. Parâmetros: campo; rotulo e ajuda (no lugar dos do formulário); sem_rotulo (só para leitor de tela). #}
+{% comment %}
+  Um campo de formulário no Bootstrap, com rótulo, ajuda e erros.
+  Recebe: campo; rotulo e ajuda (no lugar dos do formulário); sem_rotulo (o
+  rótulo fica só para os leitores de tela).
+{% endcomment %}
+<c-vars campo rotulo ajuda sem_rotulo />
 {% if campo.is_hidden %}
   {{ campo }}
 {% elif campo|e_caixa %}

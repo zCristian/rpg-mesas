@@ -1,6 +1,8 @@
 /*
  * Botões: as cores do Bootstrap trocadas pelas do site, e os botões discretos
  * de sair e cancelar.
+ *
+ * Template: templates/cotton/botao.html: <c-botao url="..." classe="btn btn-primary">Entrar</c-botao>
  */
 
 .btn-outline-primary {

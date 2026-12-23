@@ -12,85 +12,38 @@
     <section class="secao" aria-labelledby="titulo-periodo">
       <div class="periodo-topo">
         <h2 id="titulo-periodo" class="periodo-titulo">{{ painel.periodo.titulo }}</h2>
-        {# Como o filtro da agenda: sem JavaScript, os links recarregam a página; com o HTMX, trocam só este bloco. #}
-        <nav class="filtros" aria-label="Período do painel"
-             hx-target="#periodo" hx-swap="outerHTML" hx-push-url="true" hx-indicator="#periodo">
-          {% for opcao in periodos %}
-            <a class="filtro{% if opcao.ativo %} ativo{% endif %}" href="{{ opcao.url }}" hx-get="{{ opcao.url }}"
-               {% if opcao.ativo %}aria-current="page"{% endif %}>{{ opcao.rotulo }}</a>
-          {% endfor %}
-        </nav>
+        <c-filtros :opcoes="periodos" alvo="#periodo" rotulo="Período do painel" />
       </div>
 
       {% if painel.destaques %}
         <h3 class="visually-hidden">Destaques</h3>
         <ul class="destaques">
-          {% for destaque in painel.destaques %}
-            <li class="destaque destaque-{{ destaque.tom }}">
-              <span class="destaque-numero">{{ destaque.numero }}</span>
-              <span class="destaque-texto">{{ destaque.texto }}{% if destaque.acao %} <strong>{{ destaque.acao }}</strong>{% endif %}</span>
-            </li>
-          {% endfor %}
+          {% for destaque in painel.destaques %}<c-destaque :destaque="destaque" />{% endfor %}
         </ul>
       {% endif %}
 
       <h3 class="visually-hidden">Números do período</h3>
       <dl class="indicadores">
         {% if loja.modelo_cobranca == "hora_mesa" %}
-          <div class="indicador indicador-principal">
-            <dt>Em horas de mesa</dt>
-            <dd>
-              <span class="indicador-valor">{{ u.valor|reais }}</span>
-              {% include "mesas/_variacao.html" with variacao=v.valor %}
-              <span class="indicador-nota">Estimado: a hora começada conta inteira.</span>
-            </dd>
-          </div>
+          <c-indicador principal rotulo="Em horas de mesa" valor="{{ u.valor|reais }}" :variacao="v.valor"
+                       nota="Estimado: a hora começada conta inteira." />
         {% elif loja.modelo_cobranca == "entrada" %}
-          <div class="indicador indicador-principal">
-            <dt>Em entradas</dt>
-            <dd>
-              <span class="indicador-valor">{{ u.valor|reais }}</span>
-              {% include "mesas/_variacao.html" with variacao=v.valor %}
-              <span class="indicador-nota">Estimado: {{ u.entradas }} entrada{{ u.entradas|pluralize }}, uma por pessoa por dia.</span>
-            </dd>
-          </div>
+          <c-indicador principal rotulo="Em entradas" valor="{{ u.valor|reais }}" :variacao="v.valor"
+                       nota="Estimado: {{ u.entradas }} entrada{{ u.entradas|pluralize }}, uma por pessoa por dia." />
         {% else %}
-          <div class="indicador indicador-principal">
-            <dt>Tempo na loja</dt>
-            <dd>
-              <span class="indicador-valor">{{ u.horas_de_pessoas|duracao }}</span>
-              {% include "mesas/_variacao.html" with variacao=v.horas_de_pessoas %}
-              <span class="indicador-nota">As horas de cada pessoa nas mesas, somadas.</span>
-            </dd>
-          </div>
+          <c-indicador principal rotulo="Tempo na loja" valor="{{ u.horas_de_pessoas|duracao }}" :variacao="v.horas_de_pessoas"
+                       nota="As horas de cada pessoa nas mesas, somadas." />
         {% endif %}
-        <div class="indicador">
-          <dt>Mesas realizadas</dt>
-          <dd><span class="indicador-valor">{{ u.realizadas }}</span>{% include "mesas/_variacao.html" with variacao=v.realizadas %}</dd>
-        </div>
-        <div class="indicador">
-          <dt>Horas de mesa</dt>
-          <dd><span class="indicador-valor">{{ u.horas|duracao }}</span>{% include "mesas/_variacao.html" with variacao=v.horas %}</dd>
-        </div>
-        <div class="indicador">
-          <dt>Pessoas</dt>
-          <dd>
-            <span class="indicador-valor">{{ u.pessoas }}</span>{% include "mesas/_variacao.html" with variacao=v.pessoas %}
-            <span class="indicador-nota">{{ u.novas }} pela 1ª vez</span>
-          </dd>
-        </div>
-        <div class="indicador">
-          <dt>Presença</dt>
-          <dd>
-            {% if u.presenca is None %}
-              <span class="indicador-valor">—</span>
-            {% else %}
-              <span class="indicador-valor">{{ u.presenca }}%</span>
-              <span class="medidor" aria-hidden="true"><span style="--largura: {{ u.presenca }}%"></span></span>
-              <span class="indicador-nota">{{ u.vieram }} de {{ u.com_lugar }} com lugar vieram</span>
-            {% endif %}
-          </dd>
-        </div>
+        <c-indicador rotulo="Mesas realizadas" :valor="u.realizadas" :variacao="v.realizadas" />
+        <c-indicador rotulo="Horas de mesa" valor="{{ u.horas|duracao }}" :variacao="v.horas" />
+        <c-indicador rotulo="Pessoas" :valor="u.pessoas" :variacao="v.pessoas" nota="{{ u.novas }} pela 1ª vez" />
+        {% if u.presenca is None %}
+          <c-indicador rotulo="Presença" valor="—" />
+        {% else %}
+          <c-indicador rotulo="Presença" valor="{{ u.presenca }}%" nota="{{ u.vieram }} de {{ u.com_lugar }} com lugar vieram">
+            <c-medidor :percentual="u.presenca" />
+          </c-indicador>
+        {% endif %}
       </dl>
       {% if a %}<p class="nota">As setas são em relação {{ painel.periodo.anteriores }}.</p>{% endif %}
     </section>
@@ -99,8 +52,7 @@
   {# Duas pilhas: uma coluna no celular (nesta ordem), lado a lado no computador. #}
   <div class="painel-grade">
     <div class="painel-pilha">
-      <section class="secao cartao-painel" aria-labelledby="titulo-organizadores">
-        <h2 id="titulo-organizadores">Quem traz público</h2>
+      <c-secao titulo="Quem traz público" nome="organizadores" classe="cartao-painel">
         {% if painel.organizadores %}
           <p class="legenda">
             <span><span class="chave chave-principal" aria-hidden="true"></span>novas na loja</span>
@@ -110,13 +62,10 @@
           <ol class="ranking">
             {% with maior=painel.organizadores.0.trouxe %}
               {% for organizador in painel.organizadores %}
-                <li class="ranking-item">
-                  <span class="ranking-nome">{{ organizador.pessoa.nome_publico }}</span>
-                  <span class="ranking-numero">{{ organizador.trouxe }}<span class="visually-hidden"> pessoa{{ organizador.trouxe|pluralize }}, {{ organizador.novas }} nova{{ organizador.novas|pluralize }}</span></span>
-                  <span class="ranking-barra" aria-hidden="true" style="--largura: {% widthratio organizador.trouxe maior 100 %}%">
-                    {% if organizador.novas %}<span class="parte-principal" style="flex-grow: {{ organizador.novas }}"></span>{% endif %}
-                    {% if organizador.ja_vinham %}<span class="parte-contexto" style="flex-grow: {{ organizador.ja_vinham }}"></span>{% endif %}
-                  </span>
+                {# Na barra, verde são as pessoas novas na loja, e cinza as que já tinham vindo. #}
+                <c-ranking.item :nome="organizador.pessoa.nome_publico" :numero="organizador.trouxe"
+                                leitura=" pessoa{{ organizador.trouxe|pluralize }}, {{ organizador.novas }} nova{{ organizador.novas|pluralize }}"
+                                :valor="organizador.trouxe" :maior="maior" :principal="organizador.novas" :contexto="organizador.ja_vinham">
                   <span class="ranking-detalhe">
                     <span>{% if organizador.novas %}{{ organizador.novas }} nova{{ organizador.novas|pluralize }} · {% endif %}{{ organizador.mesas }} mesa{{ organizador.mesas|pluralize }} · {{ organizador.horas|duracao }}{% if organizador.valor is not None %} · {{ organizador.valor|reais }}{% endif %}</span>
                     {% if organizador.regularidade %}
@@ -126,26 +75,21 @@
                       </span>
                     {% endif %}
                   </span>
-                </li>
+                </c-ranking.item>
               {% endfor %}
             {% endwith %}
           </ol>
         {% else %}
           <p class="vazio">Nenhuma mesa realizada no período.</p>
         {% endif %}
-      </section>
+      </c-secao>
 
-      <section class="secao cartao-painel" aria-labelledby="titulo-jogos">
-        <h2 id="titulo-jogos">Jogos</h2>
+      <c-secao titulo="Jogos" nome="jogos" classe="cartao-painel">
         {% if painel.jogos %}
           {% if painel.tipos|length > 1 %}
             <p class="legenda-titulo">Horas de mesa</p>
             {# Uma barra só, dividida: RPG e tabuleiro somam as horas de mesa do período. #}
-            <div class="divisao" aria-hidden="true">
-              {% for tipo in painel.tipos %}
-                <span class="divisao-parte divisao-{{ tipo.chave }}" style="flex-grow: {{ tipo.parte }}">{% if tipo.parte >= 15 %}{{ tipo.parte }}%{% endif %}</span>
-              {% endfor %}
-            </div>
+            <c-divisao :partes="painel.tipos" />
           {% endif %}
           <p class="legenda">
             {% for tipo in painel.tipos %}
@@ -156,10 +100,8 @@
           <ol class="ranking">
             {% with maior=painel.jogos.0.pessoas %}
               {% for item in painel.jogos %}
-                <li class="ranking-item">
-                  <span class="ranking-nome">{{ item.jogo.nome }}</span>
-                  <span class="ranking-numero">{{ item.pessoas }}<span class="visually-hidden"> pessoa{{ item.pessoas|pluralize }}</span></span>
-                  <span class="ranking-barra" aria-hidden="true" style="--largura: {% widthratio item.pessoas maior 100 %}%"><span class="parte-principal"></span></span>
+                <c-ranking.item :nome="item.jogo.nome" :numero="item.pessoas" leitura=" pessoa{{ item.pessoas|pluralize }}"
+                                :valor="item.pessoas" :maior="maior">
                   <span class="ranking-detalhe"><span>{{ item.mesas }} mesa{{ item.mesas|pluralize }} · {{ item.horas|duracao }}</span></span>
                   {% if item.de_fora or item.ao_mesmo_tempo > 1 or item.repetiram %}
                     {# Os sinais de gargalo: fila, exemplares em uso ao mesmo tempo e público para expansões. #}
@@ -175,27 +117,23 @@
                       {% endif %}
                     </ul>
                   {% endif %}
-                </li>
+                </c-ranking.item>
               {% endfor %}
             {% endwith %}
           </ol>
         {% else %}
           <p class="vazio">Nenhuma mesa realizada no período.</p>
         {% endif %}
-      </section>
+      </c-secao>
 
     </div>
 
     <div class="painel-pilha">
-      <section class="secao cartao-painel" aria-labelledby="titulo-frequencia">
-        <h2 id="titulo-frequencia">Quem volta</h2>
+      <c-secao titulo="Quem volta" nome="frequencia" classe="cartao-painel">
         {% with frequencia=painel.frequencia %}
           {% if frequencia.pessoas %}
-            <p class="medida">
-              <span class="medida-valor">{{ frequencia.percentual }}%</span>
-              <span class="medida-texto">voltaram: {{ frequencia.voltaram }} de {{ frequencia.pessoas }} pessoa{{ frequencia.pessoas|pluralize }} vieram em 2 dias ou mais</span>
-            </p>
-            <span class="medidor" aria-hidden="true"><span style="--largura: {{ frequencia.percentual }}%"></span></span>
+            <c-medida valor="{{ frequencia.percentual }}%">voltaram: {{ frequencia.voltaram }} de {{ frequencia.pessoas }} pessoa{{ frequencia.pessoas|pluralize }} vieram em 2 dias ou mais</c-medida>
+            <c-medidor :percentual="frequencia.percentual" />
             {% if frequencia.frequentes %}
               {# "dias" fica em cima da coluna dos números; o leitor de tela ouve "7 dias" em cada linha. #}
               <div class="ranking-cabecalho">
@@ -205,11 +143,8 @@
               <ol class="ranking ranking-curto">
                 {% with maior=frequencia.frequentes.0.dias %}
                   {% for frequente in frequencia.frequentes %}
-                    <li class="ranking-item">
-                      <span class="ranking-nome">{{ frequente.pessoa.nome_publico }}</span>
-                      <span class="ranking-numero">{{ frequente.dias }}<span class="visually-hidden"> dias</span></span>
-                      <span class="ranking-barra" aria-hidden="true" style="--largura: {% widthratio frequente.dias maior 100 %}%"><span class="parte-principal"></span></span>
-                    </li>
+                    <c-ranking.item :nome="frequente.pessoa.nome_publico" :numero="frequente.dias" leitura=" dias"
+                                    :valor="frequente.dias" :maior="maior" />
                   {% endfor %}
                 {% endwith %}
               </ol>
@@ -218,76 +153,45 @@
             <p class="vazio">Nenhuma mesa realizada no período.</p>
           {% endif %}
         {% endwith %}
-      </section>
+      </c-secao>
 
-      <section class="secao cartao-painel" aria-labelledby="titulo-demanda">
-        <h2 id="titulo-demanda">Procura</h2>
+      <c-secao titulo="Procura" nome="demanda" classe="cartao-painel">
         {% with demanda=painel.demanda %}
           {% if demanda.vagas %}
-            <p class="medida">
-              <span class="medida-valor">{{ demanda.preenchidas }}%</span>
-              <span class="medida-texto">das vagas preenchidas: {{ demanda.inscritos }} inscrito{{ demanda.inscritos|pluralize }} em {{ demanda.vagas }}</span>
-            </p>
-            <span class="medidor" aria-hidden="true"><span style="--largura: {{ demanda.preenchidas }}%"></span></span>
+            <c-medida valor="{{ demanda.preenchidas }}%">das vagas preenchidas: {{ demanda.inscritos }} inscrito{{ demanda.inscritos|pluralize }} em {{ demanda.vagas }}</c-medida>
+            <c-medidor :percentual="demanda.preenchidas" />
             {% if demanda.com_fila %}
-              <details class="mais-mesas">
-                <summary>Mesas com fila <span class="contagem">{{ demanda.com_fila|length }}</span></summary>
-                <ul class="lista-compacta">
-                  {% for item in demanda.com_fila %}
-                    <li>
-                      <a href="{{ item.mesa.get_absolute_url }}"><span class="horario">{{ item.mesa.inicio|dia_curto }} · {{ item.mesa.inicio|hora }}</span>{{ item.mesa.titulo }}</a>
-                      <span class="situacao situacao-fila">{{ item.espera }} de fora</span>
-                    </li>
-                  {% endfor %}
-                </ul>
-              </details>
+              <c-mais-mesas titulo="Mesas com fila" contagem="{{ demanda.com_fila|length }}">
+                {% for item in demanda.com_fila %}
+                  <c-lista-compacta.item :mesa="item.mesa" quando="{{ item.mesa.inicio|dia_curto }} · {{ item.mesa.inicio|hora }}">
+                    <span class="situacao situacao-fila">{{ item.espera }} de fora</span>
+                  </c-lista-compacta.item>
+                {% endfor %}
+              </c-mais-mesas>
             {% endif %}
             {% if demanda.com_sobra %}
-              <details class="mais-mesas">
-                <summary>Mesas com vagas sobrando <span class="contagem">{{ demanda.com_sobra|length }}</span></summary>
-                <ul class="lista-compacta">
-                  {% for item in demanda.com_sobra %}
-                    <li>
-                      <a href="{{ item.mesa.get_absolute_url }}"><span class="horario">{{ item.mesa.inicio|dia_curto }} · {{ item.mesa.inicio|hora }}</span>{{ item.mesa.titulo }}</a>
-                      <span class="situacao">{{ item.livres }} de {{ item.mesa.vagas }} livre{{ item.livres|pluralize }}</span>
-                    </li>
-                  {% endfor %}
-                </ul>
-              </details>
+              <c-mais-mesas titulo="Mesas com vagas sobrando" contagem="{{ demanda.com_sobra|length }}">
+                {% for item in demanda.com_sobra %}
+                  <c-lista-compacta.item :mesa="item.mesa" quando="{{ item.mesa.inicio|dia_curto }} · {{ item.mesa.inicio|hora }}">
+                    <span class="situacao">{{ item.livres }} de {{ item.mesa.vagas }} livre{{ item.livres|pluralize }}</span>
+                  </c-lista-compacta.item>
+                {% endfor %}
+              </c-mais-mesas>
             {% endif %}
           {% else %}
             <p class="vazio">Nenhuma mesa acabou no período.</p>
           {% endif %}
         {% endwith %}
-      </section>
+      </c-secao>
 
-      <section class="secao cartao-painel" aria-labelledby="titulo-cheios">
-        <h2 id="titulo-cheios">Quando a loja enche</h2>
+      <c-secao titulo="Quando a loja enche" nome="cheios" classe="cartao-painel">
         {% if painel.mapa %}
           <p class="nota">Pessoas por dia e horário de início, nas últimas {{ painel.semanas_dos_cheios }} semanas.</p>
-          {# Uma tabela de verdade: os leitores de tela leem dia, horário e número; a cor é só para a vista. #}
-          <div class="mapa-rolagem">
-            <table class="mapa">
-              <thead>
-                <tr><td></td>{% for horario in painel.mapa.horarios %}<th scope="col">{{ horario }}</th>{% endfor %}</tr>
-              </thead>
-              <tbody>
-                {% for linha in painel.mapa.linhas %}
-                  <tr>
-                    <th scope="row">{{ linha.dia }}</th>
-                    {% for celula in linha.celulas %}<td class="calor-{{ celula.nivel }}">{% if celula.pessoas %}{{ celula.pessoas }}{% endif %}</td>{% endfor %}
-                  </tr>
-                {% endfor %}
-              </tbody>
-            </table>
-          </div>
-          <p class="legenda escala" aria-hidden="true">
-            menos<span class="calor-1"></span><span class="calor-2"></span><span class="calor-3"></span><span class="calor-4"></span>mais
-          </p>
+          <c-mapa-de-calor :mapa="painel.mapa" />
         {% else %}
           <p class="vazio">Ainda não há mesas realizadas nas últimas {{ painel.semanas_dos_cheios }} semanas.</p>
         {% endif %}
-      </section>
+      </c-secao>
     </div>
   </div>
 </div>

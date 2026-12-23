@@ -1,0 +1,11 @@
+{% comment %}
+  Uma mesa numa lista compacta (<ul class="lista-compacta">): o quando em cima,
+  o título embaixo, e a situação à direita.
+  Recebe: mesa; quando (já formatado, ex. "Qui 24/12 · 19h"). A situação vai
+  entre as tags.
+{% endcomment %}
+<c-vars mesa quando />
+<li>
+  <a href="{{ mesa.get_absolute_url }}"><span class="horario">{{ quando }}</span>{{ mesa.titulo }}</a>
+  {{ slot }}
+</li>

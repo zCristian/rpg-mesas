@@ -8,10 +8,9 @@
 {% endblock %}
 
 {% block content %}
-  {% if loja.demonstracao %}{% include "mesas/_aviso_demonstracao.html" %}{% endif %}
+  {% if loja.demonstracao %}<c-aviso-demo />{% endif %}
 
-  <header class="cabecalho">
-    <h1>{{ loja.nome }}</h1>
+  <c-cabecalho :titulo="loja.nome">
     <p class="cabecalho-detalhe">
       {{ loja.endereco }} · {{ loja.cidade }}
       {% if loja.instagram %}· <a href="https://www.instagram.com/{{ loja.instagram }}/" rel="noopener" target="_blank">@{{ loja.instagram }}</a>{% endif %}
@@ -22,7 +21,7 @@
       <a class="btn btn-outline-primary btn-sm" href="{{ link_whatsapp }}" target="_blank" rel="noopener">Compartilhar no WhatsApp</a>
       {% if e_da_equipe %}<a class="btn btn-outline-primary btn-sm" href="{% url 'mesas:painel' loja.slug %}">Painel da loja</a>{% endif %}
     </div>
-  </header>
+  </c-cabecalho>
 
   {% include "mesas/_agenda.html" %}
 {% endblock %}

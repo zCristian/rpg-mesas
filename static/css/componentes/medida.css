@@ -1,5 +1,7 @@
 /*
  * Medida: um número grande com a frase ao lado (quem voltou, vagas preenchidas).
+ *
+ * Template: templates/cotton/medida.html: <c-medida valor="76%">voltaram...</c-medida>
  */
 
 /* Um número grande com a frase ao lado (quem voltou, vagas preenchidas). */

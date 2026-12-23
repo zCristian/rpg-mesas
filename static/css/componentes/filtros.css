@@ -1,5 +1,7 @@
 /*
  * Filtros: as opções em pílula (tipo de jogo na agenda, período no painel).
+ *
+ * Template: templates/cotton/filtros.html: <c-filtros :opcoes="..." alvo="#agenda" rotulo="..." />
  */
 
 .filtros {

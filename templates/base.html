@@ -49,7 +49,7 @@
           <a class="barra-link" href="{% url 'mesas:minhas_mesas' %}">Minhas mesas</a>
           <a class="barra-link barra-link-destaque" href="{% url 'mesas:criar_mesa' %}">Criar mesa</a>
           <a class="barra-perfil" href="{% url 'contas:perfil' %}" title="Seu perfil">
-            {% include "contas/_avatar.html" with pessoa=user %}
+            <c-avatar :pessoa="user" />
             <span class="visually-hidden">Seu perfil</span>
           </a>
         {% else %}

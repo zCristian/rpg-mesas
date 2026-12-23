@@ -1,5 +1,7 @@
 /*
  * Aviso de demonstração, no topo das páginas de uma loja de demonstração.
+ *
+ * Template: templates/cotton/aviso_demo.html: <c-aviso-demo />
  */
 
 .aviso-demo {

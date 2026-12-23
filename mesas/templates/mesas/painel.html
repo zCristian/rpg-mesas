@@ -12,13 +12,9 @@
 {% block content %}
   <a class="voltar" href="{{ loja.get_absolute_url }}">← Agenda da {{ loja.nome }}</a>
 
-  <header class="cabecalho">
-    <h1>Painel da loja</h1>
-    <p class="cabecalho-detalhe">{{ loja.nome }} · mesas marcadas pelo app</p>
-  </header>
+  <c-cabecalho titulo="Painel da loja" detalhe="{{ loja.nome }} · mesas marcadas pelo app" />
 
-  <section class="secao" aria-labelledby="titulo-hoje">
-    <h2 id="titulo-hoje">Hoje</h2>
+  <c-secao titulo="Hoje" nome="hoje">
     {% if painel.hoje %}
       <ul class="lista-painel">
         {% for item in painel.hoje %}
@@ -35,12 +31,11 @@
     {% else %}
       <p class="vazio">Nenhuma mesa hoje.</p>
     {% endif %}
-  </section>
+  </c-secao>
 
   {% include "mesas/_painel_periodo.html" %}
 
-  <section class="secao" aria-labelledby="titulo-evolucao">
-    <h2 id="titulo-evolucao">Últimas 8 semanas</h2>
+  <c-secao titulo="Últimas 8 semanas" nome="evolucao">
     <p class="nota">Cada coluna é uma semana; em verde, os últimos 7 dias.</p>
     {# Duas medidas, dois gráficos: horas e pessoas têm escalas diferentes. #}
     <div class="grupo-barras">
@@ -48,7 +43,7 @@
         <figcaption class="titulo-barras">Horas de mesa</figcaption>
         <ol class="colunas">
           {% for semana in painel.evolucao %}
-            {% include "mesas/_coluna.html" with altura=semana.altura_horas valor=semana.horas|duracao atual=forloop.last %}
+            <c-coluna :semana="semana" :altura="semana.altura_horas" valor="{{ semana.horas|duracao }}" :atual="forloop.last" />
           {% endfor %}
         </ol>
       </figure>
@@ -56,7 +51,7 @@
         <figcaption class="titulo-barras">Pessoas</figcaption>
         <ol class="colunas">
           {% for semana in painel.evolucao %}
-            {% include "mesas/_coluna.html" with altura=semana.altura_pessoas valor=semana.pessoas atual=forloop.last %}
+            <c-coluna :semana="semana" :altura="semana.altura_pessoas" :valor="semana.pessoas" :atual="forloop.last" />
           {% endfor %}
         </ol>
       </figure>
@@ -78,14 +73,13 @@
         </tbody>
       </table>
     </details>
-  </section>
+  </c-secao>
 
-  <section class="secao" aria-labelledby="titulo-proximos">
-    <h2 id="titulo-proximos">Próximos 7 dias</h2>
+  <c-secao titulo="Próximos 7 dias" nome="proximos">
     <dl class="indicadores indicadores-trio">
-      <div class="indicador"><dt>Mesas</dt><dd><span class="indicador-valor">{{ painel.proximas }}</span></dd></div>
-      <div class="indicador"><dt>Inscritos</dt><dd><span class="indicador-valor">{{ painel.inscritos }}</span></dd></div>
-      <div class="indicador"><dt>Na espera</dt><dd><span class="indicador-valor">{{ painel.na_espera }}</span></dd></div>
+      <c-indicador rotulo="Mesas" :valor="painel.proximas" />
+      <c-indicador rotulo="Inscritos" :valor="painel.inscritos" />
+      <c-indicador rotulo="Na espera" :valor="painel.na_espera" />
     </dl>
     {% for aviso in painel.ao_mesmo_tempo %}
       <p class="aviso-painel">
@@ -94,18 +88,13 @@
       </p>
     {% endfor %}
     <p class="ver-agenda"><a href="{{ loja.get_absolute_url }}">Ver a agenda</a></p>
-  </section>
+  </c-secao>
 
-  <section class="secao" aria-labelledby="titulo-recentes">
-    <h2 id="titulo-recentes">Mesas dos últimos 7 dias</h2>
+  <c-secao titulo="Mesas dos últimos 7 dias" nome="recentes">
     {% if painel.recentes %}
       <ul class="lista-compacta cartao-painel">
         {% for item in painel.recentes %}
-          <li>
-            <a href="{{ item.mesa.get_absolute_url }}">
-              <span class="horario">{{ item.mesa.inicio|dia_curto }} · {{ item.mesa.inicio|hora }} · {{ item.mesa.organizador.nome_publico }}</span>
-              {{ item.mesa.titulo }}
-            </a>
+          <c-lista-compacta.item :mesa="item.mesa" quando="{{ item.mesa.inicio|dia_curto }} · {{ item.mesa.inicio|hora }} · {{ item.mesa.organizador.nome_publico }}">
             {% if item.mesa.status == "cancelada" %}
               <span class="situacao situacao-cancelada">Cancelada</span>
             {% elif not item.com_lugar %}
@@ -115,11 +104,11 @@
             {% else %}
               <span class="situacao situacao-vagas">{{ item.vieram }} de {{ item.com_lugar }} vieram</span>
             {% endif %}
-          </li>
+          </c-lista-compacta.item>
         {% endfor %}
       </ul>
     {% else %}
       <p class="vazio">Nenhuma mesa nos últimos 7 dias.</p>
     {% endif %}
-  </section>
+  </c-secao>
 {% endblock %}

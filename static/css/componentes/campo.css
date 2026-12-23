@@ -1,5 +1,7 @@
 /*
  * Formulário e campo: um campo do Bootstrap, com o texto de ajuda.
+ *
+ * Template: templates/cotton/campo.html: <c-campo :campo="form.titulo" />
  */
 
 .formulario {

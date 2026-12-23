@@ -1,5 +1,7 @@
 /*
  * Cartões: lojas, mesas (como um ingresso, com o preço no canhoto) e eventos.
+ *
+ * Template: templates/cotton/cartao/ (loja, mesa, evento, minha_mesa): <c-cartao.mesa :mesa="..." :estado="..." />
  */
 
 .lista-cartoes {

@@ -1,0 +1,17 @@
+{% comment %}
+  Um número grande do painel, dentro de um <dl class="indicadores">: o nome em
+  cima, o valor, a seta da variação e uma nota embaixo.
+  Recebe: rotulo; valor (já formatado); variacao (opcional); nota (opcional);
+  principal (o número do topo, que ocupa a linha toda). O que vier entre as
+  tags fica entre o valor e a nota (ex.: o medidor da presença).
+{% endcomment %}
+<c-vars rotulo valor variacao nota principal />
+<div class="indicador{% if principal %} indicador-principal{% endif %}">
+  <dt>{{ rotulo }}</dt>
+  <dd>
+    <span class="indicador-valor">{{ valor }}</span>
+    <c-variacao :variacao="variacao" />
+    {{ slot }}
+    {% if nota %}<span class="indicador-nota">{{ nota }}</span>{% endif %}
+  </dd>
+</div>

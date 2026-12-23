@@ -1,5 +1,7 @@
 /*
  * Situação: as pílulas de estado (vagas, lista de espera, acontecendo agora...).
+ *
+ * Template: templates/cotton/situacao.html: <c-situacao :estado="estado" /> (as outras pílulas usam só as classes)
  */
 
 /* Situação da mesa. Verde: dá para entrar. Âmbar: lista de espera. */

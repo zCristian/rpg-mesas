@@ -4,7 +4,7 @@
 {% block content %}
   <section class="conta">
     <div class="perfil-topo">
-      {% include "contas/_avatar.html" with pessoa=user tamanho="grande" %}
+      <c-avatar :pessoa="user" tamanho="grande" />
       <div>
         <h1 class="conta-titulo mb-0">{{ user.get_full_name|default:user.nome_publico }}</h1>
         <div class="nota">Nas mesas: {{ user.nome_publico }}</div>
@@ -13,7 +13,7 @@
 
     <form class="formulario" method="post">
       {% csrf_token %}
-      {% for campo in form %}{% include "formularios/_campo.html" %}{% endfor %}
+      {% for campo in form %}<c-campo :campo="campo" />{% endfor %}
       <div class="campo">
         <span class="form-label">E-mail</span>
         <div>{{ user.email }}</div>

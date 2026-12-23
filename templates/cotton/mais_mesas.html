@@ -1,0 +1,11 @@
+{% comment %}
+  Uma lista de mesas que fica fechada até a pessoa abrir, com a contagem no título.
+  Recebe: titulo; contagem. As linhas (c-lista-compacta.item) vão entre as tags.
+{% endcomment %}
+<c-vars titulo contagem />
+<details class="mais-mesas">
+  <summary>{{ titulo }} <span class="contagem">{{ contagem }}</span></summary>
+  <ul class="lista-compacta">
+    {{ slot }}
+  </ul>
+</details>

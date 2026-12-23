@@ -1,7 +1,7 @@
 """Campos de formulário com as classes do Bootstrap.
 
-Uso: {% load formularios %} e {% include "formularios/_campo.html" with campo=form.titulo %},
-ou {{ campo|controle }} para só o <input>/<select> com a classe certa.
+O componente <c-campo :campo="form.titulo" /> (templates/cotton/campo.html) usa os dois;
+{{ campo|controle }} dá só o <input>/<select> com a classe certa.
 """
 
 from django import forms, template

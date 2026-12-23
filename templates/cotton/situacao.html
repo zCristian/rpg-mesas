@@ -1,6 +1,11 @@
 {% load formatos %}
-{# Situação da mesa (services.Situacao), no cartão da agenda e na página da mesa. #}
-{# Verde: dá para entrar. Âmbar: lista de espera, que também é um jeito de entrar. #}
+{% comment %}
+  A situação da mesa (services.Situacao), no cartão da agenda e na página da mesa.
+  Verde: dá para entrar. Âmbar: lista de espera, que também é um jeito de entrar.
+  Recebe: estado (services.EstadoDaMesa).
+  Para uma pílula com outro texto, use só o CSS: <span class="situacao situacao-fila">.
+{% endcomment %}
+<c-vars estado />
 {% if estado.situacao == "vagas" %}
   {% if estado.vagas == 1 %}
     <span class="situacao situacao-ultima">Última vaga</span>

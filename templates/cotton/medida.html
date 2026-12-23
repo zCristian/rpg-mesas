@@ -1,0 +1,9 @@
+{% comment %}
+  Um número grande com a frase ao lado (quem voltou, vagas preenchidas).
+  Recebe: valor (já formatado, ex. "76%"). A frase vai entre as tags.
+{% endcomment %}
+<c-vars valor />
+<p class="medida">
+  <span class="medida-valor">{{ valor }}</span>
+  <span class="medida-texto">{{ slot }}</span>
+</p>
