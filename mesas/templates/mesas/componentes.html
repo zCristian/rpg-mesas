@@ -206,11 +206,11 @@
 
     <article class="catalogo-item" id="c-cartao.loja">
       <h3><code>&lt;c-cartao.loja&gt;</code></h3>
-      <p class="catalogo-descricao">Uma loja na página inicial.</p>
+      <p class="catalogo-descricao">Uma loja na página inicial, com o dia e a hora da próxima mesa.</p>
       <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
-        <c-cartao.loja :loja="loja" />
+        <c-cartao.loja :loja="loja" :hoje="hoje" />
       {% endverbatim %}{% endfilter %}</code></pre>
-      <ul class="catalogo-exemplo lista-cartoes"><c-cartao.loja :loja="loja" /></ul>
+      <ul class="catalogo-exemplo lista-cartoes"><c-cartao.loja :loja="loja" :hoje="hoje" /></ul>
     </article>
 
     <article class="catalogo-item" id="c-cartao.mesa">

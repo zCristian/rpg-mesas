@@ -29,11 +29,11 @@ from enum import StrEnum
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Min, Q
 from django.utils import timezone
 
 from . import formatos
-from .models import JANELA_CHECKIN, TRAVA_SAIDA, EventoLoja, Inscricao, Loja, Mesa
+from .models import JANELA_CHECKIN, TRAVA_SAIDA, EventoLoja, Inscricao, Jogo, Loja, Mesa
 
 DIAS_DA_AGENDA = 7  # a agenda mostra hoje e os 7 dias seguintes
 ANTECEDENCIA_MAXIMA = timedelta(days=30)  # mesa pode ser marcada até 30 dias à frente
@@ -268,6 +268,34 @@ class DiaDaAgenda:
     itens: tuple[ItemDaAgenda, ...]
 
 
+def _fim_da_agenda(agora):
+    """A meia-noite que fecha o 7º dia depois de hoje, no fuso da loja."""
+    dia = timezone.localdate(agora) + timedelta(days=DIAS_DA_AGENDA + 1)
+    return timezone.make_aware(datetime.combine(dia, time.min))
+
+
+def lojas_com_a_proxima_mesa(agora=None):
+    """As lojas da página inicial. Cada uma traz em `proxima` o início da próxima mesa aberta que
+    ainda não começou, lotada ou não (None se não há)."""
+    agora = agora or timezone.now()
+    futuras = Q(mesas__status=Mesa.Status.ABERTA, mesas__inicio__gt=agora)
+    return Loja.objects.annotate(proxima=Min('mesas__inicio', filter=futuras))
+
+
+def mesas_por_tipo(loja, agora=None):
+    """Quantas mesas de cada tipo a agenda mostra: {'rpg': 4, 'tabuleiro': 4}.
+
+    Na mesma janela da agenda: o dado da página inicial leva para ela já
+    filtrada, e o número tem de ser o que a pessoa vai encontrar.
+    """
+    agora = agora or timezone.now()
+    contagem = dict(
+        Mesa.objects.abertas().filter(loja=loja).no_intervalo(agora, _fim_da_agenda(agora))
+        .order_by().values_list('jogo__tipo').annotate(Count('pk'))
+    )
+    return {tipo: contagem.get(tipo, 0) for tipo in Jogo.Tipo.values}
+
+
 def agenda_da_loja(loja, tipo=None, agora=None):
     """Mesas abertas e eventos da loja, de agora até o fim do 7º dia, por dia.
 
@@ -283,9 +311,7 @@ def agenda_da_loja(loja, tipo=None, agora=None):
     """
     agora = agora or timezone.now()
     hoje = timezone.localdate(agora)
-    fim_da_janela = timezone.make_aware(
-        datetime.combine(hoje + timedelta(days=DIAS_DA_AGENDA + 1), time.min)
-    )
+    fim_da_janela = _fim_da_agenda(agora)
 
     mesas = (
         Mesa.objects.abertas()

@@ -53,6 +53,14 @@
   font-size: 0.9rem;
 }
 
+.cartao-proxima {
+  font-size: 0.9rem;
+}
+
+.cartao-proxima strong {
+  font-weight: 600;
+}
+
 /* Em "Minhas mesas": a mesa cancelada continua na lista, apagada. */
 .cartao-cancelado .cartao-titulo {
   text-decoration: line-through;

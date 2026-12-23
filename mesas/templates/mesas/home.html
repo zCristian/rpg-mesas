@@ -1,12 +1,28 @@
 {% extends "base.html" %}
 
 {% block content %}
-  <h1>Mesas de RPG e tabuleiro nas lojas</h1>
-  <p class="lead">Escolha a loja para ver a agenda da semana, as vagas e quanto sai por pessoa.</p>
+  {% if dados %}
+    <h1>O que você quer jogar?</h1>
+    {# Cada dado abre a agenda da loja já filtrada pelo tipo de jogo. #}
+    <ul class="dados">
+      {% for dado in dados %}
+        <li>
+          <a class="cartao cartao-link dado" href="{{ dado.url }}">
+            <c-icone nome="{{ dado.tipo }}" />
+            <span class="dado-nome">{{ dado.nome }}</span>
+            <span class="cartao-detalhe">{% if dado.mesas %}{{ dado.mesas }} mesa{{ dado.mesas|pluralize }}{% else %}Nenhuma mesa{% endif %}</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+    <h2 class="titulo-lojas">Lojas</h2>
+  {% else %}
+    <h1 class="mb-3">Mesas de RPG e tabuleiro nas lojas</h1>
+  {% endif %}
 
   <ul class="lista-cartoes">
     {% for loja in lojas %}
-      <c-cartao.loja :loja="loja" />
+      <c-cartao.loja :loja="loja" :hoje="hoje" />
     {% empty %}
       <li class="vazio">Nenhuma loja cadastrada ainda.</li>
     {% endfor %}

@@ -63,7 +63,55 @@ class HomeTests(PaginasTestCase):
         self.assertTemplateUsed(resposta, 'base.html')
         self.assertContains(resposta, self.loja.get_absolute_url())
         self.assertContains(resposta, 'Demonstração')
-        self.assertContains(resposta, '2 mesas marcadas')
+        self.assertContains(resposta, 'Próxima mesa: <strong>amanhã, 19h</strong>')
+
+    def dado(self, tipo):
+        """O dado do tipo, como a página o recebe (só existe com uma loja só)."""
+        dado, = [d for d in self.client.get(reverse('mesas:home')).context['dados'] if d['tipo'] == tipo]
+        return dado
+
+    def test_um_dado_por_tipo_de_jogo_leva_para_a_agenda_filtrada(self):
+        resposta = self.client.get(reverse('mesas:home'))
+        self.assertContains(resposta, 'O que você quer jogar?')
+        self.assertContains(resposta, 'href="/l/dalaran/?tipo=rpg"')
+        self.assertContains(resposta, 'href="/l/dalaran/?tipo=tabuleiro"')
+        self.assertContains(resposta, '<span class="cartao-detalhe">1 mesa</span>', count=2, html=True)
+
+    def test_o_dado_conta_so_o_que_a_agenda_mostra(self):
+        agora = timezone.now()
+        dia = timedelta(days=1)
+
+        def nova(inicio, **extra):
+            Mesa.objects.create(loja=self.loja, jogo=self.tormenta, organizador=self.mestre, vagas=4, titulo='Mesa',
+                                inicio=inicio, fim=inicio + timedelta(hours=2), **extra)
+        nova(amanha_as(12) + 6 * dia)                                    # no 7º dia: conta
+        nova(agora - timedelta(hours=1))                                 # acontecendo agora: conta
+        nova(amanha_as(12) + 7 * dia)                                    # no 8º dia: fora da agenda
+        nova(agora - 2 * dia)                                            # já acabou
+        nova(amanha_as(15), status=Mesa.Status.CANCELADA)
+        self.assertEqual(self.dado('rpg')['mesas'], 3)                   # as duas e a Tormenta
+        agenda = self.client.get(self.dado('rpg')['url']).context['agenda']
+        self.assertEqual(sum(1 for d in agenda for item in d.itens if item.mesa), 3)
+
+    def test_sem_mesas(self):
+        Mesa.objects.all().delete()
+        resposta = self.client.get(reverse('mesas:home'))
+        self.assertContains(resposta, '<span class="cartao-detalhe">Nenhuma mesa</span>', count=2, html=True)
+        self.assertContains(resposta, 'Nenhuma mesa marcada')
+
+    def test_a_proxima_mesa_ainda_nao_comecou_nem_foi_cancelada(self):
+        Mesa.objects.filter(pk=self.mesa.pk).update(status=Mesa.Status.CANCELADA)
+        agora = timezone.now()
+        Mesa.objects.filter(pk=self.mesa_catan.pk).update(inicio=agora - timedelta(hours=1), fim=agora + timedelta(hours=1))
+        self.assertContains(self.client.get(reverse('mesas:home')), 'Nenhuma mesa marcada')
+
+    def test_com_duas_lojas_fica_so_a_lista(self):
+        Loja.objects.create(nome='Yona', slug='yona', endereco='Rua', cidade='Joinville', lugares=10,
+                            modelo_cobranca=Loja.ModeloCobranca.CONSUMO)
+        resposta = self.client.get(reverse('mesas:home'))
+        self.assertContains(resposta, 'Mesas de RPG e tabuleiro nas lojas</h1>')
+        self.assertNotContains(resposta, 'O que você quer jogar?')
+        self.assertContains(resposta, '/l/yona/')
 
 
 class LayoutBaseTests(PaginasTestCase):

@@ -54,7 +54,7 @@ def exemplos(filtro=None, agora=None):
 
     por_hora = _sem_link(Loja(nome='Loja Exemplo', cidade='São Paulo', modelo_cobranca=Loja.ModeloCobranca.HORA_MESA,
                               preco_hora=Decimal('20'), demonstracao=True))
-    por_hora.mesas_marcadas = 5  # a contagem que a view home anota
+    por_hora.proxima = noite  # o que services.lojas_com_a_proxima_mesa anota
     com_entrada = Loja(nome='Loja Entrada', modelo_cobranca=Loja.ModeloCobranca.ENTRADA, preco_entrada=Decimal('15'))
     so_consumo = Loja(nome='Loja Consumo', modelo_cobranca=Loja.ModeloCobranca.CONSUMO)
 
@@ -109,6 +109,7 @@ def exemplos(filtro=None, agora=None):
             EstadoDaMesa(Situacao.CANCELADA, vagas=0, espera=0),
         ],
         'loja': por_hora,
+        'hoje': timezone.localdate(),
         'jogos': {'tormenta': tormenta, 'catan': catan},
         'agenda': [
             {'mesa': one_shot, 'estado': EstadoDaMesa(Situacao.VAGAS, vagas=2, espera=0)},

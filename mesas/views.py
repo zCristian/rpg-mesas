@@ -15,7 +15,6 @@ from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
-from django.db.models import Count, Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -31,11 +30,19 @@ from .painel import PERIODO_PADRAO, PERIODOS, painel_da_loja, periodo_por_semana
 
 
 def home(request):
-    """Lista de lojas (decisão de 2026-12-22: lista, e não redirecionar para a demo)."""
-    lojas = Loja.objects.annotate(
-        mesas_marcadas=Count('mesas', filter=Q(mesas__status=Mesa.Status.ABERTA, mesas__fim__gt=timezone.now())),
-    )
-    return render(request, 'mesas/home.html', {'lojas': lojas})
+    """"O que você quer jogar?": um dado por tipo de jogo, e a lista de lojas (decisões de 2026-12-22 e 23).
+
+    O dado leva para a agenda da loja já filtrada, então só aparece com uma loja
+    só. Com a segunda, é preciso decidir para onde ele leva; até lá, fica a lista.
+    """
+    agora = timezone.now()
+    lojas = list(services.lojas_com_a_proxima_mesa(agora))
+    dados = []
+    if len(lojas) == 1:
+        mesas = services.mesas_por_tipo(lojas[0], agora)
+        dados = [{'tipo': tipo, 'nome': nome, 'mesas': mesas[tipo], 'url': f'{lojas[0].get_absolute_url()}?tipo={tipo}'}
+                 for tipo, nome in Jogo.Tipo.choices]
+    return render(request, 'mesas/home.html', {'lojas': lojas, 'dados': dados, 'hoje': timezone.localdate(agora)})
 
 
 def loja(request, slug):
