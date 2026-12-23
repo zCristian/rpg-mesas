@@ -42,7 +42,12 @@ def home(request):
         mesas = services.mesas_por_tipo(lojas[0], agora)
         dados = [{'tipo': tipo, 'nome': nome, 'mesas': mesas[tipo], 'url': f'{lojas[0].get_absolute_url()}?tipo={tipo}'}
                  for tipo, nome in Jogo.Tipo.choices]
-    return render(request, 'mesas/home.html', {'lojas': lojas, 'dados': dados, 'hoje': timezone.localdate(agora)})
+    return render(request, 'mesas/home.html', {
+        'lojas': lojas,
+        'dados': dados,
+        'hoje': timezone.localdate(agora),
+        'demonstracao': any(loja.demonstracao for loja in lojas),
+    })
 
 
 def loja(request, slug):

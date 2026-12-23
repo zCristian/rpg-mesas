@@ -1,5 +1,10 @@
 {% extends "base.html" %}
 
+{% block head %}
+  {# A loja de demonstração é real, e a agenda dela é inventada: enquanto estiver na lista, a página fica fora do Google. #}
+  {% if demonstracao %}<meta name="robots" content="noindex">{% endif %}
+{% endblock %}
+
 {% block content %}
   {% if dados %}
     <h1>O que você quer jogar?</h1>

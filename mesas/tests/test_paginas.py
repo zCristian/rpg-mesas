@@ -71,6 +71,12 @@ class HomeTests(PaginasTestCase):
         self.assertContains(resposta, 'Demonstração')
         self.assertContains(resposta, 'Próxima mesa: <strong>amanhã, 19h</strong>')
 
+    def test_com_uma_loja_de_demonstracao_na_lista_fica_fora_do_google(self):
+        # A página cita uma loja real, com uma agenda inventada. Com lojas de verdade, ela aparece.
+        self.assertContains(self.client.get(reverse('mesas:home')), '<meta name="robots" content="noindex">', html=True)
+        Loja.objects.update(demonstracao=False)
+        self.assertNotContains(self.client.get(reverse('mesas:home')), 'noindex')
+
     def dado(self, tipo):
         """O dado do tipo, como a página o recebe (só existe com uma loja só)."""
         dado, = [d for d in self.client.get(reverse('mesas:home')).context['dados'] if d['tipo'] == tipo]
