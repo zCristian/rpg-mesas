@@ -60,9 +60,16 @@
   color: var(--rm-ambar-numero);
 }
 
-/* No computador, os destaques em duas colunas. */
+/* No computador, os destaques em duas colunas, todos da mesma altura. Quantos
+   aparecem varia com o período: se sobra um sozinho na última linha, ele a ocupa
+   inteira, sem buraco ao lado. */
 @media (min-width: 768px) {
   .destaques {
     grid-template-columns: 1fr 1fr;
+    grid-auto-rows: 1fr;
+  }
+
+  .destaque:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }
