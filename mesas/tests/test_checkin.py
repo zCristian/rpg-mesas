@@ -38,7 +38,7 @@ class CheckinTestCase(LojaTestCase):
 class JanelaDoCheckinTests(CheckinTestCase):
     def test_abre_as_17h30_e_vale_ate_22h59(self):
         self.assertEqual(self.recusa(self.ana, as_(17, 29)),
-                         ('cedo', 'O check-in abre às 17h30, 1h30 antes do início.'))
+                         ('cedo', 'O check-in abre às 17h30.'))
         inscricao, novo = self.checkin(self.ana, as_(17, 30))
         self.assertTrue(novo)
         self.assertEqual(inscricao.checkin_em, as_(17, 30))
@@ -50,7 +50,7 @@ class JanelaDoCheckinTests(CheckinTestCase):
 
     def test_em_outro_dia_diz_o_dia(self):
         self.assertEqual(self.recusa(self.ana, ANTES)[1],
-                         'O check-in abre no dia 10/12, às 17h30, 1h30 antes do início.')
+                         'O check-in abre no dia 10/12, às 17h30.')
 
     def test_ler_de_novo_nao_muda_o_horario(self):
         self.checkin(self.ana, as_(18, 52))

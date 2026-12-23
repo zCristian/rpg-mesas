@@ -111,6 +111,8 @@
 
     {% if participacao.papel == "organizador" %}
       <p class="lugar lugar-texto">{% if estado.situacao == "encerrada" %}Você organizou esta mesa.{% else %}Você organiza esta mesa.{% endif %}</p>
+    {% elif estado.situacao == "cancelada" %}
+      {# As inscrições continuam no banco, mas ninguém mais tem lugar: o aviso no alto já diz tudo. #}
     {% elif participacao.papel == "confirmado" %}
       {% if participacao.checkin_em %}
         <p class="lugar lugar-dentro" role="status">Presença confirmada às {{ participacao.checkin_em|hora }}.{% if estado.situacao != "encerrada" %} Bom jogo!{% endif %}</p>
@@ -124,6 +126,11 @@
       {% else %}
         <p class="lugar lugar-texto" role="status"><strong>Você está na mesa!</strong> No dia, faça <span class="text-nowrap">check-in</span> na loja a partir das {{ mesa.checkin_abre_em|hora }}.</p>
       {% endif %}
+    {% elif participacao.espera_fechada %}
+      <p class="lugar lugar-espera" role="status">
+        A lista de espera fechou.
+        <span class="nota">Você não entrou desta vez.</span>
+      </p>
     {% elif participacao.papel == "espera" %}
       <div class="lugar lugar-espera" role="status">
         Você está na lista de espera, em {{ participacao.posicao }}º.

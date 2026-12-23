@@ -633,11 +633,11 @@ def fazer_checkin(mesa, usuario, token, agora=None):
 
 
 def _quando_abre_o_checkin(mesa, agora):
-    """"O check-in abre às 17h30, 1h30 antes do início." (com o dia, se não for hoje)."""
+    """"O check-in abre às 17h30." (com o dia, se não for hoje)."""
     abre = mesa.checkin_abre_em
     if timezone.localdate(abre) == timezone.localdate(agora):
-        return f'O check-in abre às {formatos.hora(abre)}, 1h30 antes do início.'
-    return f'O check-in abre no dia {timezone.localtime(abre):%d/%m}, às {formatos.hora(abre)}, 1h30 antes do início.'
+        return f'O check-in abre às {formatos.hora(abre)}.'
+    return f'O check-in abre no dia {timezone.localtime(abre):%d/%m}, às {formatos.hora(abre)}.'
 
 
 class Acao(StrEnum):
@@ -655,6 +655,7 @@ class Participacao:
 
     papel: str = ''              # 'organizador', 'confirmado', 'espera' ou '' (fora da mesa)
     posicao: int | None = None   # na lista de espera: 1 = a próxima a entrar
+    espera_fechada: bool = False # na lista de espera, depois da trava: ninguém mais entra por ela
     acao: Acao | None = None     # o botão; None = nenhum
     aviso: str = ''              # por que não há botão, quando falta um
     pode_cancelar: bool = False  # quem organiza, até o início
@@ -671,7 +672,8 @@ def participacao_na_mesa(mesa, usuario, estado, agora=None):
     - fora da mesa: "Entrar" com vaga; sem vaga, a lista de espera até a trava
       (30 min antes) e, depois dela, o aviso de que a espera fechou;
     - confirmada: "Sair" até a trava; depois, o aviso de que a saída fechou;
-    - na espera: sair a qualquer momento antes do início;
+    - na espera: sair a qualquer momento antes do início (depois da trava ela já
+      não anda, mas ainda prende a pessoa neste horário);
     - quem organiza: cancelar até o início;
     - depois do check-in, a pessoa já está na loja: o "Sair" some;
     - quem organiza e a equipe da loja veem o botão do QR até o fim da mesa.
@@ -708,7 +710,7 @@ def _participacao(mesa, usuario, estado, agora):
 
     if inscricao:  # na lista de espera
         return Participacao(
-            papel='espera', posicao=posicao_na_espera(inscricao),
+            papel='espera', posicao=posicao_na_espera(inscricao), espera_fechada=travada,
             acao=Acao.SAIR_DA_ESPERA if antes_do_inicio else None,
         )
 
@@ -728,6 +730,7 @@ class MinhaMesa:
     mesa: Mesa
     papel: str                  # 'organizador', 'confirmado' ou 'espera'
     posicao: int | None = None  # na lista de espera
+    espera_fechada: bool = False        # na lista de espera, depois da trava
     checkin_em: datetime | None = None  # confirmada: quando fez check-in (None = sem check-in)
 
 
@@ -754,7 +757,8 @@ def mesas_da_pessoa(usuario, agora=None, passadas_max=20):
         espera = inscricao.status == Inscricao.Status.ESPERA
         proximas.append(MinhaMesa(
             inscricao.mesa, 'espera' if espera else 'confirmado',
-            posicao_na_espera(inscricao) if espera else None, inscricao.checkin_em,
+            posicao_na_espera(inscricao) if espera else None,
+            espera_fechada=espera and inscricao.mesa.travada(agora), checkin_em=inscricao.checkin_em,
         ))
     proximas.sort(key=lambda item: item.mesa.inicio)
 

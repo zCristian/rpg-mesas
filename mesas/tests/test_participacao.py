@@ -317,6 +317,15 @@ class ParticipacaoNaPaginaTests(ParticipacaoTestCase):
         caio = self.ver(mesa, self.pessoa('caio'), agora=as_(18, 50))
         self.assertEqual((caio.papel, caio.posicao, caio.acao), ('espera', 2, Acao.SAIR_DA_ESPERA))
 
+    def test_a_espera_fecha_na_trava_e_a_pagina_para_de_prometer_a_vaga(self):
+        mesa = self.criar_mesa(as_(19), as_(23), vagas=1)
+        self.entrar(mesa, 'ana', 'beto')
+        beto = self.pessoa('beto')
+        self.assertFalse(self.ver(mesa, beto, agora=as_(18, 29)).espera_fechada)
+        for hora in (as_(18, 30), as_(20), as_(23, 30)):  # na trava, durante e depois da mesa
+            self.assertTrue(self.ver(mesa, beto, agora=hora).espera_fechada)
+        self.assertFalse(self.ver(mesa, self.pessoa('ana'), agora=as_(18, 30)).espera_fechada)  # tem lugar
+
     def test_quem_organiza_cancela_ate_o_inicio(self):
         mesa = self.criar_mesa(as_(19), as_(23))
         self.assertEqual(self.ver(mesa, self.mestre, agora=as_(18, 59)),

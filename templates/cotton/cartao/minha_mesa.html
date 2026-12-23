@@ -24,6 +24,8 @@
           <span class="situacao situacao-vagas"><span aria-hidden="true">✓</span> Presença confirmada</span>
         {% elif item.papel == "confirmado" %}
           <span class="situacao situacao-dentro">Você está na mesa</span>
+        {% elif item.espera_fechada %}
+          <span class="situacao">Lista de espera fechada</span>
         {% else %}
           <span class="situacao situacao-fila">Lista de espera, em {{ item.posicao }}º</span>
         {% endif %}

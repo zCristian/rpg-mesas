@@ -265,6 +265,31 @@ class PaginaDaMesaTests(PaginasTestCase):
         self.assertNotContains(resposta, 'Compartilhar no WhatsApp')
         self.assertNotContains(resposta, 'Entrar na mesa')
 
+    def test_mesa_cancelada_nao_diz_que_a_pessoa_tem_lugar(self):
+        Mesa.objects.filter(pk=self.mesa.pk).update(status=Mesa.Status.CANCELADA)
+        caio = get_user_model().objects.create(username='caio', first_name='Caio')
+        Inscricao.objects.create(mesa=self.mesa, usuario=caio, status=Inscricao.Status.ESPERA)
+        for pessoa in (get_user_model().objects.get(username='j0'), caio):  # uma com lugar, a outra na espera
+            self.client.force_login(pessoa)
+            resposta = self.get()
+            self.assertContains(resposta, 'Esta mesa foi cancelada')
+            self.assertNotContains(resposta, 'Você está na')
+            self.assertNotContains(resposta, 'class="lugar')
+
+    def test_a_menos_de_30_min_a_lista_de_espera_fechou(self):
+        inicio = timezone.now() + timedelta(minutes=20)
+        Mesa.objects.filter(pk=self.mesa.pk).update(vagas=2, inicio=inicio, fim=inicio + timedelta(hours=4))
+        caio = get_user_model().objects.create(username='caio', first_name='Caio')
+        Inscricao.objects.create(mesa=self.mesa, usuario=caio, status=Inscricao.Status.ESPERA)
+        self.client.force_login(caio)
+        resposta = self.get()
+        self.assertContains(resposta, 'A lista de espera fechou.')
+        self.assertContains(resposta, 'Você não entrou desta vez.')
+        self.assertNotContains(resposta, 'Se abrir uma vaga')
+        resposta = self.client.get(reverse('mesas:minhas_mesas'))
+        self.assertContains(resposta, 'Lista de espera fechada')
+        self.assertNotContains(resposta, 'Lista de espera, em')
+
     def test_mesa_que_ja_aconteceu_abre_com_aviso(self):
         ontem = amanha_as(19) - timedelta(days=2)
         Mesa.objects.filter(pk=self.mesa.pk).update(inicio=ontem, fim=ontem + timedelta(hours=4))
