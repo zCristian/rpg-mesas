@@ -15,6 +15,7 @@
   --rm-ambar-fundo: #f8ecd4;
   --rm-borda: #e2ddd3;
   --rm-contexto: #868b88;     /* dados de contexto nos gráficos (3:1 com o papel) */
+  --rm-azul: #2f4565;         /* tabuleiro: o texto do selo e a cor nos gráficos */
 
   /* O Bootstrap 5.3 lê as cores destas variáveis. */
   --bs-body-bg: var(--rm-papel);
@@ -305,7 +306,7 @@ h1, h2, h3 {
 
 .selo-tabuleiro {
   background: #e4e9f1;
-  color: #2f4565;
+  color: var(--rm-azul);
 }
 
 .selo-evento {
@@ -781,6 +782,9 @@ h1, h2, h3 {
 
 /* --- Painel da loja --- */
 
+/* Lido de relance: números grandes, barras e um mapa de calor. Nos gráficos,
+   verde é o que importa e cinza (--rm-contexto) é o contexto. */
+
 /* O período (7 dias, 4 ou 12 semanas) troca pelo HTMX, como o filtro da agenda. */
 .periodo.htmx-request {
   opacity: 0.55;
@@ -799,7 +803,8 @@ h1, h2, h3 {
   margin: 0;
 }
 
-/* Destaques: as frases do topo do período, o que o painel acha que vale a pena saber. */
+/* Destaques: cada um puxado por um número grande. A borda e o número mudam
+   de cor com o tom (bom, atenção); o texto diz o mesmo, sem depender da cor. */
 .destaques {
   display: grid;
   gap: 0.5rem;
@@ -808,27 +813,563 @@ h1, h2, h3 {
   list-style: none;
 }
 
-.destaques li {
-  padding: 0.65rem 0.9rem;
-  border-left: 3px solid var(--rm-verde);
-  border-radius: 0.5rem;
-  background: var(--rm-verde-fundo);
+.destaque {
+  display: grid;
+  grid-template-columns: minmax(4.5rem, max-content) 1fr;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--rm-borda);
+  border-left: 4px solid var(--rm-contexto);
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.destaque-numero {
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.destaque-texto {
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+.destaque-texto strong {
+  font-weight: 600;
+}
+
+.destaque-bom {
+  border-left-color: var(--rm-verde);
+}
+
+.destaque-bom .destaque-numero {
   color: var(--rm-verde-escuro);
+}
+
+.destaque-atencao {
+  border-left-color: var(--rm-ambar);
+}
+
+.destaque-atencao .destaque-numero {
+  color: #7a4f0e;
+}
+
+/* Números grandes: o principal (o dinheiro, ou o tempo na loja) ocupa a linha toda. */
+.indicadores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin: 0 0 0.5rem;
+}
+
+@media (min-width: 576px) {
+  .indicadores {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.indicador {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--rm-borda);
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.indicador dt {
+  color: var(--bs-secondary-color);
+  font-size: 0.85rem;
   font-weight: 500;
 }
 
-/* As linhas de números usam o visual dos detalhes da mesa, com o rótulo mais largo. */
-.painel-numeros > div {
-  grid-template-columns: 7.5rem 1fr;
+.indicador dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin: 0;
 }
 
-.numero {
-  display: block;
-  font-size: 1.25rem;
+.indicador-valor {
+  font-size: 1.75rem;
   font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.indicador-nota {
+  flex-basis: 100%;
+  color: var(--bs-secondary-color);
+  font-size: 0.8rem;
   line-height: 1.3;
 }
 
+.indicador .medidor {
+  flex-basis: 100%;
+  margin: 0.2rem 0;
+}
+
+.indicador-principal {
+  grid-column: 1 / -1;
+  border-color: transparent;
+  background: var(--rm-verde-fundo);
+}
+
+.indicador-principal dt,
+.indicador-principal .indicador-nota,
+.indicador-principal .indicador-valor {
+  color: var(--rm-verde-escuro);
+}
+
+.indicador-principal .indicador-valor {
+  font-size: 3rem;
+}
+
+.indicadores-trio {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.indicadores-trio .indicador-valor {
+  font-size: 1.5rem;
+}
+
+/* A seta da variação ao lado de um número grande: ▲ subiu, ▼ caiu. */
+.variacao {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--rm-borda);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.variacao-subiu {
+  background: var(--rm-verde-fundo);
+  color: var(--rm-verde-escuro);
+}
+
+.indicador-principal .variacao-subiu {
+  background: #fff;
+}
+
+.variacao-caiu {
+  background: var(--rm-ambar-fundo);
+  color: #6b450b;
+}
+
+/* Medidor: uma parte de 100% (presença, quem voltou, vagas preenchidas). */
+.medidor {
+  display: block;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--rm-verde-fundo);
+}
+
+.medidor > span {
+  display: block;
+  width: var(--largura);
+  height: 100%;
+  border-radius: 999px;
+  background: var(--rm-verde);
+}
+
+/* As seções do período em duas pilhas: uma embaixo da outra no celular, lado a
+   lado no computador (assim a seção alta de jogos não deixa buraco ao lado). */
+.painel-grade {
+  display: grid;
+  column-gap: 1rem;
+}
+
+@media (min-width: 768px) {
+  .painel-grade {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+
+  .destaques {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.painel-pilha {
+  min-width: 0;
+}
+
+.cartao-painel {
+  padding: 1rem;
+  border: 1px solid var(--rm-borda);
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.secao.cartao-painel {
+  margin-top: 1rem;
+}
+
+.cartao-painel h2 {
+  margin-bottom: 0.75rem;
+}
+
+.legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+  margin: 0 0 0.75rem;
+  color: var(--bs-secondary-color);
+  font-size: 0.8rem;
+}
+
+.legenda > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.legenda-titulo {
+  margin: 0 0 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.chave {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 3px;
+  background: var(--rm-verde);
+}
+
+.chave-contexto {
+  background: var(--rm-contexto);
+}
+
+.chave-tabuleiro {
+  background: var(--rm-azul);
+}
+
+.chave-semana {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+}
+
+/* Ranking: nome e número em cima, a barra embaixo (cabe no celular). As barras
+   crescem da esquerda, com a ponta arredondada; 2px separam as partes. */
+.ranking {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* O ranking curto (clientes mais frequentes) cabe numa linha: nome, barra, número. */
+.ranking-curto {
+  gap: 0.5rem;
+}
+
+.ranking-curto .ranking-item {
+  grid-template-areas: "nome barra numero";
+  grid-template-columns: 5.5rem 1fr 1.5rem;
+  align-items: center;
+}
+
+.ranking-curto .ranking-nome {
+  grid-area: nome;
+  overflow-wrap: anywhere;
+}
+
+.ranking-curto .ranking-barra {
+  grid-area: barra;
+}
+
+.ranking-curto .ranking-numero {
+  grid-area: numero;
+  text-align: right;
+}
+
+.ranking-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+}
+
+.ranking-nome {
+  min-width: 0;
+  font-weight: 600;
+}
+
+.ranking-numero {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ranking-barra {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 2px;
+  width: var(--largura);
+  min-width: 4px;
+  height: 0.625rem;
+  overflow: hidden;
+  border-radius: 0 4px 4px 0;
+}
+
+.ranking-barra > span {
+  flex: 1 1 0;
+}
+
+.parte-principal {
+  background: var(--rm-verde);
+}
+
+.parte-contexto {
+  background: var(--rm-contexto);
+}
+
+.ranking-detalhe {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  color: var(--bs-secondary-color);
+  font-size: 0.8rem;
+}
+
+.ranking-item > .sinais {
+  grid-column: 1 / -1;
+}
+
+/* Regularidade: uma bolinha por semana do período, verde se teve mesa. */
+.regularidade {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;  /* à direita, mesmo quando quebra de linha */
+}
+
+.semana {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--rm-borda);
+}
+
+.semana-com-mesa {
+  background: var(--rm-verde);
+}
+
+/* Os sinais de gargalo de um jogo (fila, mesas ao mesmo tempo, quem repetiu). */
+.sinais {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.15rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sinais .situacao {
+  white-space: normal;
+}
+
+/* RPG e tabuleiro: uma barra dividida, com a parte de cada um escrita dentro. */
+.divisao {
+  display: flex;
+  gap: 2px;
+  height: 1.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.divisao-parte {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  min-width: 0;
+  padding: 0 0.5rem;
+  border-radius: 4px;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.divisao-rpg {
+  background: var(--rm-verde);
+}
+
+.divisao-tabuleiro {
+  background: var(--rm-azul);
+}
+
+/* Um número grande com a frase ao lado (quem voltou, vagas preenchidas). */
+.medida {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 0.5rem;
+}
+
+.medida-valor {
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.medida-texto {
+  color: var(--bs-secondary-color);
+  font-size: 0.9rem;
+  line-height: 1.3;
+}
+
+.cartao-painel > .medidor {
+  margin-bottom: 1rem;
+}
+
+/* Listas que ficam fechadas até a pessoa pedir (as mesas com fila e com sobra). */
+.mais-mesas {
+  border-top: 1px solid var(--rm-borda);
+}
+
+.mais-mesas summary {
+  padding: 0.6rem 0;
+  color: var(--rm-verde);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.contagem {
+  margin-left: 0.25rem;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  background: var(--rm-verde-fundo);
+  color: var(--rm-verde-escuro);
+  font-size: 0.8rem;
+}
+
+/* Mesas numa lista só, uma linha cada, com a situação à direita. */
+.lista-compacta {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+ul.lista-compacta.cartao-painel {
+  padding: 0.25rem 1rem;
+}
+
+.lista-compacta li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0;
+}
+
+.lista-compacta li + li {
+  border-top: 1px solid var(--rm-borda);
+}
+
+.lista-compacta a {
+  min-width: 0;
+  color: var(--rm-tinta);
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.lista-compacta .horario {
+  display: block;
+  color: var(--bs-secondary-color);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+/* Mapa de calor: dia × horário de início, de um verde claro ao verde cheio.
+   O número fica na célula; o tom só ajuda a achar o mais cheio. */
+.calor-1 {
+  --calor: #d9e4df;
+}
+
+.calor-2 {
+  --calor: #abc3b9;
+}
+
+.calor-3 {
+  --calor: #7da392;
+}
+
+.calor-4 {
+  --calor: var(--rm-verde);
+  color: #fff;
+}
+
+.mapa-rolagem {
+  overflow-x: auto;
+}
+
+.mapa {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mapa thead td {
+  background: none;
+}
+
+.mapa th {
+  color: var(--bs-secondary-color);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.mapa tbody th {
+  width: 2.5rem;
+  text-align: left;
+}
+
+.mapa td {
+  min-width: 2.25rem;
+  height: 2rem;
+  border-radius: 4px;
+  background: var(--calor, var(--rm-papel));
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.escala {
+  align-items: center;
+  gap: 4px;
+  margin: 0.5rem 0 0;
+}
+
+.escala span {
+  width: 1.25rem;
+  height: 0.75rem;
+  border-radius: 3px;
+  background: var(--calor);
+}
+
+/* Hoje: as mesas do dia, com o botão do QR. */
 .lista-painel {
   display: grid;
   gap: 0.5rem;
@@ -864,42 +1405,6 @@ h1, h2, h3 {
   margin: 0;
 }
 
-/* Linha com um nome e o número principal à direita (organizadores, jogos, clientes). */
-.linha-painel-par {
-  grid-template-columns: 1fr auto;
-  align-items: baseline;
-  column-gap: 1rem;
-}
-
-.linha-painel-par > .nota,
-.linha-painel-par > .sinais {
-  grid-column: 1 / -1;
-}
-
-.linha-painel-nome {
-  font-weight: 600;
-}
-
-.linha-painel-valor {
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  text-align: right;
-}
-
-/* Os sinais de gargalo de um jogo (fila, mesas ao mesmo tempo, quem repetiu). */
-.sinais {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  margin: 0.15rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sinais .situacao {
-  white-space: normal;
-}
-
 .aviso-painel {
   margin: 0.75rem 0 0;
   padding: 0.6rem 0.9rem;
@@ -907,6 +1412,10 @@ h1, h2, h3 {
   border-radius: 0.5rem;
   background: var(--rm-ambar-fundo);
   color: #6b450b;
+}
+
+.ver-agenda {
+  margin: 0.75rem 0 0;
 }
 
 .grupo-barras {
@@ -926,45 +1435,8 @@ h1, h2, h3 {
   font-weight: 600;
 }
 
-/* Uma lista seguida de outra (Demanda: com fila, depois com sobra). */
-.lista-painel + .titulo-barras {
-  margin-top: 1.25rem;
-}
-
-.barras {
-  display: grid;
-  gap: 0.35rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.barra-linha {
-  display: grid;
-  grid-template-columns: 4.75rem 1fr 1.75rem;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.9rem;
-}
-
-.barra-trilho {
-  height: 0.75rem;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--rm-borda);
-}
-
-.barra-valor {
-  display: block;
-  width: var(--largura);
-  height: 100%;
-  border-radius: 999px;
-  background: var(--rm-verde);
-}
-
-.barra-numero {
-  font-variant-numeric: tabular-nums;
-  text-align: right;
+.cartao-painel .titulo-barras {
+  margin-top: 0.25rem;
 }
 
 /* Evolução: colunas das últimas 8 semanas, a atual em destaque e as outras em cinza. */

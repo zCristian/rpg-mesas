@@ -113,13 +113,13 @@ class HistoriaDoPainelTests(TestCase):
         self.assertEqual(mais_novas.pessoa.username, 'bruno.almeida')
         self.assertGreaterEqual(mais_novas.novas, 6)
         self.assertEqual(self.organizador('diego.martins').novas, 0)
-        self.assertIn('Bruno A. trouxe', ' '.join(self.painel.destaques))
+        self.assertIn('pessoas novas nas mesas de Bruno A.', [d.frase for d in self.painel.destaques][1])
 
     def test_catan_tem_fila_dois_exemplares_em_uso_e_publico_fiel(self):
         catan = self.jogo('catan')
         self.assertEqual(max(self.painel.jogos, key=lambda item: item.de_fora), catan)
         self.assertGreaterEqual(catan.de_fora, 3)
-        self.assertTrue(self.painel.destaques[0].startswith('Catan teve fila'))
+        self.assertIn('ficaram de fora das mesas de Catan', self.painel.destaques[0].frase)
         self.assertEqual(catan.ao_mesmo_tempo, 2)
         self.assertGreaterEqual(catan.repetiram, 3)
 

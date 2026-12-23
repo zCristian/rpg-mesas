@@ -1,0 +1,14 @@
+{% comment %}
+  A seta de um número grande do painel (painel.Variacao): ▲ 31% subiu, ▼ 12% caiu,
+  "igual" sem mudança. Sem o período anterior para comparar, não mostra nada.
+  A seta é só para a vista; o leitor de tela ouve "subiu 31%".
+{% endcomment %}
+{% if variacao %}
+  {% if variacao.subiu %}
+    <span class="variacao variacao-subiu"><span aria-hidden="true">▲</span><span class="visually-hidden">subiu</span> {{ variacao.tamanho }}%</span>
+  {% elif variacao.caiu %}
+    <span class="variacao variacao-caiu"><span aria-hidden="true">▼</span><span class="visually-hidden">caiu</span> {{ variacao.tamanho }}%</span>
+  {% else %}
+    <span class="variacao">igual</span>
+  {% endif %}
+{% endif %}

@@ -2,9 +2,13 @@
 {% comment %}
   O bloco do painel que muda com o período (7 dias, 4 ou 12 semanas). A view
   devolve só ele quando o pedido é do HTMX (a troca de período).
+
+  Feito para ser lido de relance: números grandes com a seta da variação,
+  barras e um mapa de calor. Cada gráfico tem os números em texto (no próprio
+  gráfico ou escondidos só da vista, para os leitores de tela).
 {% endcomment %}
 <div id="periodo" class="periodo">
-  {% with u=painel.ultimos a=painel.anteriores %}
+  {% with u=painel.ultimos a=painel.anteriores v=painel.variacoes %}
     <section class="secao" aria-labelledby="titulo-periodo">
       <div class="periodo-topo">
         <h2 id="titulo-periodo" class="periodo-titulo">{{ painel.periodo.titulo }}</h2>
@@ -17,196 +21,270 @@
           {% endfor %}
         </nav>
       </div>
+
       {% if painel.destaques %}
         <h3 class="visually-hidden">Destaques</h3>
         <ul class="destaques">
-          {% for frase in painel.destaques %}<li>{{ frase }}</li>{% endfor %}
+          {% for destaque in painel.destaques %}
+            <li class="destaque destaque-{{ destaque.tom }}">
+              <span class="destaque-numero">{{ destaque.numero }}</span>
+              <span class="destaque-texto">{{ destaque.texto }}{% if destaque.acao %} <strong>{{ destaque.acao }}</strong>{% endif %}</span>
+            </li>
+          {% endfor %}
         </ul>
       {% endif %}
-      <dl class="detalhes painel-numeros">
-        <div>
-          <dt>Mesas realizadas</dt>
-          <dd><span class="numero">{{ u.realizadas }}</span>{% if a %}<span class="nota">{{ painel.periodo.antes|capfirst }}: {{ a.realizadas }}</span>{% endif %}</dd>
-        </div>
-        <div>
-          <dt>Horas de mesa</dt>
-          <dd><span class="numero">{{ u.horas|duracao }}</span>{% if a %}<span class="nota">{{ painel.periodo.antes|capfirst }}: {{ a.horas|duracao }}</span>{% endif %}</dd>
-        </div>
+
+      <h3 class="visually-hidden">Números do período</h3>
+      <dl class="indicadores">
         {% if loja.modelo_cobranca == "hora_mesa" %}
-          <div class="detalhe-custo">
+          <div class="indicador indicador-principal">
             <dt>Em horas de mesa</dt>
-            <dd><span class="preco">{{ u.valor|reais }}</span><span class="nota">Estimado: a hora começada é cobrada inteira.{% if a %} {{ painel.periodo.antes|capfirst }}: {{ a.valor|reais }}{% endif %}</span></dd>
+            <dd>
+              <span class="indicador-valor">{{ u.valor|reais }}</span>
+              {% include "mesas/_variacao.html" with variacao=v.valor %}
+              <span class="indicador-nota">Estimado: a hora começada conta inteira.</span>
+            </dd>
           </div>
         {% elif loja.modelo_cobranca == "entrada" %}
-          <div class="detalhe-custo">
+          <div class="indicador indicador-principal">
             <dt>Em entradas</dt>
-            <dd><span class="preco">{{ u.valor|reais }}</span><span class="nota">Estimado: {{ u.entradas }} entrada{{ u.entradas|pluralize }}, uma por pessoa por dia.{% if a %} {{ painel.periodo.antes|capfirst }}: {{ a.valor|reais }}{% endif %}</span></dd>
+            <dd>
+              <span class="indicador-valor">{{ u.valor|reais }}</span>
+              {% include "mesas/_variacao.html" with variacao=v.valor %}
+              <span class="indicador-nota">Estimado: {{ u.entradas }} entrada{{ u.entradas|pluralize }}, uma por pessoa por dia.</span>
+            </dd>
           </div>
         {% else %}
-          <div class="detalhe-custo">
+          <div class="indicador indicador-principal">
             <dt>Tempo na loja</dt>
-            <dd><span class="preco">{{ u.horas_de_pessoas|duracao }}</span><span class="nota">As horas de cada pessoa nas mesas, somadas.{% if a %} {{ painel.periodo.antes|capfirst }}: {{ a.horas_de_pessoas|duracao }}{% endif %}</span></dd>
+            <dd>
+              <span class="indicador-valor">{{ u.horas_de_pessoas|duracao }}</span>
+              {% include "mesas/_variacao.html" with variacao=v.horas_de_pessoas %}
+              <span class="indicador-nota">As horas de cada pessoa nas mesas, somadas.</span>
+            </dd>
           </div>
         {% endif %}
-        <div>
-          <dt>Presença</dt>
+        <div class="indicador">
+          <dt>Mesas realizadas</dt>
+          <dd><span class="indicador-valor">{{ u.realizadas }}</span>{% include "mesas/_variacao.html" with variacao=v.realizadas %}</dd>
+        </div>
+        <div class="indicador">
+          <dt>Horas de mesa</dt>
+          <dd><span class="indicador-valor">{{ u.horas|duracao }}</span>{% include "mesas/_variacao.html" with variacao=v.horas %}</dd>
+        </div>
+        <div class="indicador">
+          <dt>Pessoas</dt>
           <dd>
-            <span class="numero">{% if u.presenca is None %}—{% else %}{{ u.presenca }}%{% endif %}</span>
-            <span class="nota">{{ u.vieram }} de {{ u.com_lugar }} com lugar fizeram check-in.{% if a %} {{ painel.periodo.antes|capfirst }}: {% if a.presenca is None %}—{% else %}{{ a.presenca }}%{% endif %}{% endif %}</span>
+            <span class="indicador-valor">{{ u.pessoas }}</span>{% include "mesas/_variacao.html" with variacao=v.pessoas %}
+            <span class="indicador-nota">{{ u.novas }} pela 1ª vez</span>
           </dd>
         </div>
-        <div>
-          <dt>Pessoas</dt>
-          <dd><span class="numero">{{ u.pessoas }}</span><span class="nota">{{ u.novas }} pela 1ª vez.{% if a %} {{ painel.periodo.antes|capfirst }}: {{ a.pessoas }}{% endif %}</span></dd>
+        <div class="indicador">
+          <dt>Presença</dt>
+          <dd>
+            {% if u.presenca is None %}
+              <span class="indicador-valor">—</span>
+            {% else %}
+              <span class="indicador-valor">{{ u.presenca }}%</span>
+              <span class="medidor" aria-hidden="true"><span style="--largura: {{ u.presenca }}%"></span></span>
+              <span class="indicador-nota">{{ u.vieram }} de {{ u.com_lugar }} com lugar vieram</span>
+            {% endif %}
+          </dd>
         </div>
       </dl>
+      {% if a %}<p class="nota">As setas são em relação {{ painel.periodo.anteriores }}.</p>{% endif %}
     </section>
   {% endwith %}
 
-  <section class="secao" aria-labelledby="titulo-organizadores">
-    <h2 id="titulo-organizadores">Organizadores</h2>
-    {% if painel.organizadores %}
-      <p class="nota">De quem mais trouxe gente para quem menos. Nova: a 1ª vez da pessoa na loja foi nesta mesa.</p>
-      <ul class="lista-painel">
-        {% for organizador in painel.organizadores %}
-          <li class="linha-painel linha-painel-par">
-            <span class="linha-painel-nome">{{ organizador.pessoa.nome_publico }}</span>
-            <span class="linha-painel-valor">
-              {{ organizador.trouxe }} pessoa{{ organizador.trouxe|pluralize }}{% if organizador.novas %}, {{ organizador.novas }} nova{{ organizador.novas|pluralize }}{% endif %}
-            </span>
-            <span class="nota">
-              {{ organizador.mesas }} mesa{{ organizador.mesas|pluralize }} · {{ organizador.horas|duracao }}{% if organizador.valor is not None %} · {{ organizador.valor|reais }}{% endif %}{% if organizador.semanas is not None %} · mesa em {{ organizador.semanas }} de {{ painel.periodo.semanas }} semanas{% endif %}
-            </span>
-          </li>
-        {% endfor %}
-      </ul>
-    {% else %}
-      <p class="vazio">Nenhuma mesa realizada no período.</p>
-    {% endif %}
-  </section>
-
-  <section class="secao" aria-labelledby="titulo-jogos">
-    <h2 id="titulo-jogos">Jogos</h2>
-    {% if painel.jogos %}
-      <p class="nota">
-        {% for tipo in painel.tipos %}{{ tipo.rotulo }}: {{ tipo.mesas }} mesa{{ tipo.mesas|pluralize }}, {{ tipo.horas|duracao }} e {{ tipo.pessoas }} pessoa{{ tipo.pessoas|pluralize }}.{% if not forloop.last %} {% endif %}{% endfor %}
-      </p>
-      <ul class="lista-painel">
-        {% for item in painel.jogos %}
-          <li class="linha-painel linha-painel-par">
-            <span class="linha-painel-nome">{{ item.jogo.nome }}</span>
-            <span class="linha-painel-valor">{{ item.pessoas }} pessoa{{ item.pessoas|pluralize }}</span>
-            <span class="nota">{{ item.mesas }} mesa{{ item.mesas|pluralize }} · {{ item.horas|duracao }}</span>
-            {% if item.de_fora or item.ao_mesmo_tempo > 1 or item.repetiram %}
-              {# Os sinais de gargalo: fila, exemplares em uso ao mesmo tempo e público para expansões. #}
-              <ul class="sinais">
-                {% if item.de_fora %}
-                  <li class="situacao situacao-fila">{{ item.de_fora }} {{ item.de_fora|pluralize:"ficou,ficaram" }} de fora</li>
-                {% endif %}
-                {% if item.ao_mesmo_tempo > 1 %}
-                  <li class="situacao">até {{ item.ao_mesmo_tempo }} mesas ao mesmo tempo</li>
-                {% endif %}
-                {% if item.repetiram %}
-                  <li class="situacao situacao-vagas">{{ item.repetiram }} {{ item.repetiram|pluralize:"jogou,jogaram" }} 3 vezes ou mais</li>
-                {% endif %}
-              </ul>
-            {% endif %}
-          </li>
-        {% endfor %}
-      </ul>
-    {% else %}
-      <p class="vazio">Nenhuma mesa realizada no período.</p>
-    {% endif %}
-  </section>
-
-  <section class="secao" aria-labelledby="titulo-frequencia">
-    <h2 id="titulo-frequencia">Frequência</h2>
-    {% with frequencia=painel.frequencia %}
-      {% if frequencia.pessoas %}
-        <p>
-          <span class="numero">{{ frequencia.voltaram }} de {{ frequencia.pessoas }}</span>
-          pessoa{{ frequencia.pessoas|pluralize }} {{ frequencia.voltaram|pluralize:"voltou,voltaram" }}: vieram à loja em 2 dias ou mais.
-        </p>
-        {% if frequencia.frequentes %}
-          <h3 class="titulo-barras">Clientes mais frequentes</h3>
-          <ol class="lista-painel">
-            {% for frequente in frequencia.frequentes %}
-              <li class="linha-painel linha-painel-par">
-                <span class="linha-painel-nome">{{ frequente.pessoa.nome_publico }}</span>
-                <span class="linha-painel-valor">{{ frequente.dias }} dias</span>
-              </li>
-            {% endfor %}
+  {# Duas pilhas: uma coluna no celular (nesta ordem), lado a lado no computador. #}
+  <div class="painel-grade">
+    <div class="painel-pilha">
+      <section class="secao cartao-painel" aria-labelledby="titulo-organizadores">
+        <h2 id="titulo-organizadores">Quem traz público</h2>
+        {% if painel.organizadores %}
+          <p class="legenda">
+            <span><span class="chave chave-principal" aria-hidden="true"></span>novas na loja</span>
+            <span><span class="chave chave-contexto" aria-hidden="true"></span>já tinham vindo</span>
+            {% if painel.periodo.semanas > 1 %}<span><span class="chave chave-semana" aria-hidden="true"></span>semana com mesa</span>{% endif %}
+          </p>
+          <ol class="ranking">
+            {% with maior=painel.organizadores.0.trouxe %}
+              {% for organizador in painel.organizadores %}
+                <li class="ranking-item">
+                  <span class="ranking-nome">{{ organizador.pessoa.nome_publico }}</span>
+                  <span class="ranking-numero">{{ organizador.trouxe }}<span class="visually-hidden"> pessoa{{ organizador.trouxe|pluralize }}, {{ organizador.novas }} nova{{ organizador.novas|pluralize }}</span></span>
+                  <span class="ranking-barra" aria-hidden="true" style="--largura: {% widthratio organizador.trouxe maior 100 %}%">
+                    {% if organizador.novas %}<span class="parte-principal" style="flex-grow: {{ organizador.novas }}"></span>{% endif %}
+                    {% if organizador.ja_vinham %}<span class="parte-contexto" style="flex-grow: {{ organizador.ja_vinham }}"></span>{% endif %}
+                  </span>
+                  <span class="ranking-detalhe">
+                    <span>{% if organizador.novas %}{{ organizador.novas }} nova{{ organizador.novas|pluralize }} · {% endif %}{{ organizador.mesas }} mesa{{ organizador.mesas|pluralize }} · {{ organizador.horas|duracao }}{% if organizador.valor is not None %} · {{ organizador.valor|reais }}{% endif %}</span>
+                    {% if organizador.regularidade %}
+                      <span class="regularidade">
+                        {% for teve in organizador.regularidade %}<span class="semana{% if teve %} semana-com-mesa{% endif %}" aria-hidden="true"></span>{% endfor %}
+                        <span class="visually-hidden">mesa em {{ organizador.semanas }} de {{ painel.periodo.semanas }} semanas</span>
+                      </span>
+                    {% endif %}
+                  </span>
+                </li>
+              {% endfor %}
+            {% endwith %}
           </ol>
-          <p class="nota">Dias em que a pessoa jogou no período (os dias em que só organizou ficam de fora).</p>
+        {% else %}
+          <p class="vazio">Nenhuma mesa realizada no período.</p>
         {% endif %}
-      {% else %}
-        <p class="vazio">Nenhuma mesa realizada no período.</p>
-      {% endif %}
-    {% endwith %}
-  </section>
+      </section>
 
-  <section class="secao" aria-labelledby="titulo-demanda">
-    <h2 id="titulo-demanda">Demanda</h2>
-    {% with demanda=painel.demanda %}
-      {% if demanda.vagas %}
-        <p>
-          <span class="numero">{{ demanda.preenchidas }}% das vagas</span>
-          {{ demanda.inscritos }} inscrito{{ demanda.inscritos|pluralize }} em {{ demanda.vagas }} vaga{{ demanda.vagas|pluralize }}, nas mesas que acabaram no período.
-        </p>
-        {% if demanda.com_fila %}
-          <h3 class="titulo-barras">Mesas com fila</h3>
-          <ul class="lista-painel">
-            {% for item in demanda.com_fila %}
-              <li class="linha-painel linha-painel-par">
-                <a class="linha-painel-mesa" href="{{ item.mesa.get_absolute_url }}">
-                  <span class="horario">{{ item.mesa.inicio|dia_e_data }} · {{ item.mesa.inicio|hora }}</span>
-                  {{ item.mesa.titulo }}
-                </a>
-                <span class="situacao situacao-fila">{{ item.espera }} {{ item.espera|pluralize:"ficou,ficaram" }} de fora</span>
-              </li>
+      <section class="secao cartao-painel" aria-labelledby="titulo-jogos">
+        <h2 id="titulo-jogos">Jogos</h2>
+        {% if painel.jogos %}
+          {% if painel.tipos|length > 1 %}
+            <p class="legenda-titulo">Horas de mesa</p>
+            {# Uma barra só, dividida: RPG e tabuleiro somam as horas de mesa do período. #}
+            <div class="divisao" aria-hidden="true">
+              {% for tipo in painel.tipos %}
+                <span class="divisao-parte divisao-{{ tipo.chave }}" style="flex-grow: {{ tipo.parte }}">{% if tipo.parte >= 15 %}{{ tipo.parte }}%{% endif %}</span>
+              {% endfor %}
+            </div>
+          {% endif %}
+          <p class="legenda">
+            {% for tipo in painel.tipos %}
+              <span><span class="chave chave-{{ tipo.chave }}" aria-hidden="true"></span><span>{{ tipo.rotulo }}: {{ tipo.horas|duracao }}<span class="visually-hidden"> de mesa ({{ tipo.parte }}%)</span>, {{ tipo.mesas }} mesa{{ tipo.mesas|pluralize }}</span></span>
             {% endfor %}
-          </ul>
+          </p>
+          <p class="legenda-titulo">Pessoas por jogo</p>
+          <ol class="ranking">
+            {% with maior=painel.jogos.0.pessoas %}
+              {% for item in painel.jogos %}
+                <li class="ranking-item">
+                  <span class="ranking-nome">{{ item.jogo.nome }}</span>
+                  <span class="ranking-numero">{{ item.pessoas }}<span class="visually-hidden"> pessoa{{ item.pessoas|pluralize }}</span></span>
+                  <span class="ranking-barra" aria-hidden="true" style="--largura: {% widthratio item.pessoas maior 100 %}%"><span class="parte-principal"></span></span>
+                  <span class="ranking-detalhe"><span>{{ item.mesas }} mesa{{ item.mesas|pluralize }} · {{ item.horas|duracao }}</span></span>
+                  {% if item.de_fora or item.ao_mesmo_tempo > 1 or item.repetiram %}
+                    {# Os sinais de gargalo: fila, exemplares em uso ao mesmo tempo e público para expansões. #}
+                    <ul class="sinais">
+                      {% if item.de_fora %}
+                        <li class="situacao situacao-fila">{{ item.de_fora }} de fora</li>
+                      {% endif %}
+                      {% if item.ao_mesmo_tempo > 1 %}
+                        <li class="situacao">{{ item.ao_mesmo_tempo }} ao mesmo tempo</li>
+                      {% endif %}
+                      {% if item.repetiram %}
+                        <li class="situacao situacao-vagas">{{ item.repetiram }} {{ item.repetiram|pluralize:"jogou,jogaram" }} 3+ vezes</li>
+                      {% endif %}
+                    </ul>
+                  {% endif %}
+                </li>
+              {% endfor %}
+            {% endwith %}
+          </ol>
+        {% else %}
+          <p class="vazio">Nenhuma mesa realizada no período.</p>
         {% endif %}
-        {% if demanda.com_sobra %}
-          <h3 class="titulo-barras">Mesas com mais vagas sobrando</h3>
-          <ul class="lista-painel">
-            {% for item in demanda.com_sobra %}
-              <li class="linha-painel linha-painel-par">
-                <a class="linha-painel-mesa" href="{{ item.mesa.get_absolute_url }}">
-                  <span class="horario">{{ item.mesa.inicio|dia_e_data }} · {{ item.mesa.inicio|hora }}</span>
-                  {{ item.mesa.titulo }}
-                </a>
-                <span class="situacao">{{ item.livres }} de {{ item.mesa.vagas }} livre{{ item.livres|pluralize }}</span>
-              </li>
-            {% endfor %}
-          </ul>
-        {% endif %}
-      {% else %}
-        <p class="vazio">Nenhuma mesa acabou no período.</p>
-      {% endif %}
-    {% endwith %}
-  </section>
+      </section>
 
-  <section class="secao" aria-labelledby="titulo-cheios">
-    <h2 id="titulo-cheios">Dias e horários mais cheios</h2>
-    {% if painel.horarios %}
-      <p class="nota">Pessoas nas mesas realizadas das últimas {{ painel.semanas_dos_cheios }} semanas.</p>
-      <div class="grupo-barras">
-        <div>
-          <h3 class="titulo-barras">Por dia da semana</h3>
-          <ul class="barras">
-            {% for barra in painel.dias %}{% include "mesas/_barra.html" %}{% endfor %}
-          </ul>
-        </div>
-        <div>
-          <h3 class="titulo-barras">Por horário de início</h3>
-          <ul class="barras">
-            {% for barra in painel.horarios %}{% include "mesas/_barra.html" %}{% endfor %}
-          </ul>
-        </div>
-      </div>
-    {% else %}
-      <p class="vazio">Ainda não há mesas realizadas nas últimas {{ painel.semanas_dos_cheios }} semanas.</p>
-    {% endif %}
-  </section>
+    </div>
+
+    <div class="painel-pilha">
+      <section class="secao cartao-painel" aria-labelledby="titulo-frequencia">
+        <h2 id="titulo-frequencia">Quem volta</h2>
+        {% with frequencia=painel.frequencia %}
+          {% if frequencia.pessoas %}
+            <p class="medida">
+              <span class="medida-valor">{{ frequencia.percentual }}%</span>
+              <span class="medida-texto">voltaram: {{ frequencia.voltaram }} de {{ frequencia.pessoas }} pessoa{{ frequencia.pessoas|pluralize }} vieram em 2 dias ou mais</span>
+            </p>
+            <span class="medidor" aria-hidden="true"><span style="--largura: {{ frequencia.percentual }}%"></span></span>
+            {% if frequencia.frequentes %}
+              <h3 class="titulo-barras">Clientes mais frequentes</h3>
+              <ol class="ranking ranking-curto">
+                {% with maior=frequencia.frequentes.0.dias %}
+                  {% for frequente in frequencia.frequentes %}
+                    <li class="ranking-item">
+                      <span class="ranking-nome">{{ frequente.pessoa.nome_publico }}</span>
+                      <span class="ranking-numero">{{ frequente.dias }}<span class="visually-hidden"> dias</span></span>
+                      <span class="ranking-barra" aria-hidden="true" style="--largura: {% widthratio frequente.dias maior 100 %}%"><span class="parte-principal"></span></span>
+                    </li>
+                  {% endfor %}
+                {% endwith %}
+              </ol>
+              <p class="nota">Dias em que a pessoa jogou (os dias em que só organizou não contam).</p>
+            {% endif %}
+          {% else %}
+            <p class="vazio">Nenhuma mesa realizada no período.</p>
+          {% endif %}
+        {% endwith %}
+      </section>
+
+      <section class="secao cartao-painel" aria-labelledby="titulo-demanda">
+        <h2 id="titulo-demanda">Procura</h2>
+        {% with demanda=painel.demanda %}
+          {% if demanda.vagas %}
+            <p class="medida">
+              <span class="medida-valor">{{ demanda.preenchidas }}%</span>
+              <span class="medida-texto">das vagas preenchidas: {{ demanda.inscritos }} inscrito{{ demanda.inscritos|pluralize }} em {{ demanda.vagas }}</span>
+            </p>
+            <span class="medidor" aria-hidden="true"><span style="--largura: {{ demanda.preenchidas }}%"></span></span>
+            {% if demanda.com_fila %}
+              <details class="mais-mesas">
+                <summary>Mesas com fila <span class="contagem">{{ demanda.com_fila|length }}</span></summary>
+                <ul class="lista-compacta">
+                  {% for item in demanda.com_fila %}
+                    <li>
+                      <a href="{{ item.mesa.get_absolute_url }}"><span class="horario">{{ item.mesa.inicio|dia_curto }} · {{ item.mesa.inicio|hora }}</span>{{ item.mesa.titulo }}</a>
+                      <span class="situacao situacao-fila">{{ item.espera }} de fora</span>
+                    </li>
+                  {% endfor %}
+                </ul>
+              </details>
+            {% endif %}
+            {% if demanda.com_sobra %}
+              <details class="mais-mesas">
+                <summary>Mesas com vagas sobrando <span class="contagem">{{ demanda.com_sobra|length }}</span></summary>
+                <ul class="lista-compacta">
+                  {% for item in demanda.com_sobra %}
+                    <li>
+                      <a href="{{ item.mesa.get_absolute_url }}"><span class="horario">{{ item.mesa.inicio|dia_curto }} · {{ item.mesa.inicio|hora }}</span>{{ item.mesa.titulo }}</a>
+                      <span class="situacao">{{ item.livres }} de {{ item.mesa.vagas }} livre{{ item.livres|pluralize }}</span>
+                    </li>
+                  {% endfor %}
+                </ul>
+              </details>
+            {% endif %}
+          {% else %}
+            <p class="vazio">Nenhuma mesa acabou no período.</p>
+          {% endif %}
+        {% endwith %}
+      </section>
+
+      <section class="secao cartao-painel" aria-labelledby="titulo-cheios">
+        <h2 id="titulo-cheios">Quando a loja enche</h2>
+        {% if painel.mapa %}
+          <p class="nota">Pessoas por dia e horário de início, nas últimas {{ painel.semanas_dos_cheios }} semanas.</p>
+          {# Uma tabela de verdade: os leitores de tela leem dia, horário e número; a cor é só para a vista. #}
+          <div class="mapa-rolagem">
+            <table class="mapa">
+              <thead>
+                <tr><td></td>{% for horario in painel.mapa.horarios %}<th scope="col">{{ horario }}</th>{% endfor %}</tr>
+              </thead>
+              <tbody>
+                {% for linha in painel.mapa.linhas %}
+                  <tr>
+                    <th scope="row">{{ linha.dia }}</th>
+                    {% for celula in linha.celulas %}<td class="calor-{{ celula.nivel }}">{% if celula.pessoas %}{{ celula.pessoas }}{% endif %}</td>{% endfor %}
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <p class="legenda escala" aria-hidden="true">
+            menos<span class="calor-1"></span><span class="calor-2"></span><span class="calor-3"></span><span class="calor-4"></span>mais
+          </p>
+        {% else %}
+          <p class="vazio">Ainda não há mesas realizadas nas últimas {{ painel.semanas_dos_cheios }} semanas.</p>
+        {% endif %}
+      </section>
+    </div>
+  </div>
 </div>

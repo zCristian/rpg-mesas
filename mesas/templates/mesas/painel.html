@@ -41,7 +41,7 @@
 
   <section class="secao" aria-labelledby="titulo-evolucao">
     <h2 id="titulo-evolucao">Últimas 8 semanas</h2>
-    <p class="nota">Cada coluna soma 7 dias; a última, em verde, são os 7 dias até agora.</p>
+    <p class="nota">Cada coluna é uma semana; em verde, os últimos 7 dias.</p>
     {# Duas medidas, dois gráficos: horas e pessoas têm escalas diferentes. #}
     <div class="grupo-barras">
       <figure class="evolucao">
@@ -82,29 +82,30 @@
 
   <section class="secao" aria-labelledby="titulo-proximos">
     <h2 id="titulo-proximos">Próximos 7 dias</h2>
-    <p>
-      {{ painel.proximas }} mesa{{ painel.proximas|pluralize }}, {{ painel.inscritos }} inscrito{{ painel.inscritos|pluralize }} e {{ painel.na_espera }} na lista de espera.
-      <a href="{{ loja.get_absolute_url }}">Ver a agenda</a>
-    </p>
+    <dl class="indicadores indicadores-trio">
+      <div class="indicador"><dt>Mesas</dt><dd><span class="indicador-valor">{{ painel.proximas }}</span></dd></div>
+      <div class="indicador"><dt>Inscritos</dt><dd><span class="indicador-valor">{{ painel.inscritos }}</span></dd></div>
+      <div class="indicador"><dt>Na espera</dt><dd><span class="indicador-valor">{{ painel.na_espera }}</span></dd></div>
+    </dl>
     {% for aviso in painel.ao_mesmo_tempo %}
       <p class="aviso-painel">
         {{ aviso.quando|dia_e_data }}, às {{ aviso.quando|hora }}: {{ aviso.mesas }} mesas de {{ aviso.jogo.nome }} ao mesmo tempo.
         Confira se há {{ aviso.mesas }} exemplares livres.
       </p>
     {% endfor %}
+    <p class="ver-agenda"><a href="{{ loja.get_absolute_url }}">Ver a agenda</a></p>
   </section>
 
   <section class="secao" aria-labelledby="titulo-recentes">
     <h2 id="titulo-recentes">Mesas dos últimos 7 dias</h2>
     {% if painel.recentes %}
-      <ul class="lista-painel">
+      <ul class="lista-compacta cartao-painel">
         {% for item in painel.recentes %}
-          <li class="linha-painel">
-            <a class="linha-painel-mesa" href="{{ item.mesa.get_absolute_url }}">
-              <span class="horario">{{ item.mesa.inicio|dia_e_data }} · {{ item.mesa.inicio|hora }}</span>
+          <li>
+            <a href="{{ item.mesa.get_absolute_url }}">
+              <span class="horario">{{ item.mesa.inicio|dia_curto }} · {{ item.mesa.inicio|hora }} · {{ item.mesa.organizador.nome_publico }}</span>
               {{ item.mesa.titulo }}
             </a>
-            <span class="nota">Organizada por {{ item.mesa.organizador.nome_publico }}</span>
             {% if item.mesa.status == "cancelada" %}
               <span class="situacao situacao-cancelada">Cancelada</span>
             {% elif not item.com_lugar %}

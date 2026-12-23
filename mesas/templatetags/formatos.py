@@ -19,6 +19,7 @@ register.filter('vagas', formatos.vagas)
 register.filter('custo_resumido', formatos.custo_resumido)  # {{ mesa|custo_resumido }}
 register.filter('dia_e_data', formatos.dia_e_data)
 register.filter('dia_e_mes', formatos.dia_e_mes)
+register.filter('dia_curto', formatos.dia_curto)  # Seg 26/11
 register.filter('rotulo_do_dia', formatos.rotulo_do_dia)  # {{ dia.data|rotulo_do_dia:hoje }}
 register.filter('cobranca_da_loja', formatos.cobranca_da_loja)
 

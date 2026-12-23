@@ -464,8 +464,12 @@ class PainelDaLojaPaginaTests(PaginasTestCase):
         self.assertContains(resposta, 'Últimos 7 dias')
         self.assertContains(resposta, 'Em horas de mesa')
         self.assertContains(resposta, 'R$\u00a00')
-        self.assertContains(resposta, '2 mesas, 2 inscritos e 0 na lista de espera.')
+        # Próximos 7 dias: três números grandes.
+        for rotulo, numero in (('Mesas', 2), ('Inscritos', 2), ('Na espera', 0)):
+            self.assertContains(resposta, f'<div class="indicador"><dt>{rotulo}</dt><dd><span class="indicador-valor">'
+                                          f'{numero}</span></dd></div>', html=True)
         self.assertContains(resposta, 'Ainda não há mesas realizadas nas últimas 4 semanas.')
+        self.assertNotContains(resposta, 'class="variacao')  # sem o período anterior, sem setas
 
     def test_a_linha_em_reais_segue_a_cobranca_da_loja(self):
         self.client.force_login(self.equipe)
@@ -504,11 +508,18 @@ class PainelDaLojaPaginaTests(PaginasTestCase):
                                  status=Inscricao.Status.CONFIRMADO, checkin_em=mesa.inicio)
         self.client.force_login(self.equipe)
         resposta = self.client.get(self.url)
-        self.assertContains(resposta, 'Bruno A.')
-        self.assertContains(resposta, '1 pessoa, 1 nova')
-        self.assertContains(resposta, '1 mesa · 3h · R$\u00a060')
+        self.assertContains(resposta, '<span class="ranking-nome">Bruno A.</span>', html=True)
+        # O número da barra é quem ele trouxe; o leitor de tela ouve também quantas eram novas.
+        self.assertContains(resposta, '<span class="ranking-numero">1<span class="visually-hidden"> pessoa, 1 nova'
+                                      '</span></span>', html=True)
+        self.assertContains(resposta, '<span class="parte-principal" style="flex-grow: 1"></span>', html=True)
+        self.assertNotContains(resposta, 'class="parte-contexto"')  # ninguém que já tinha vindo
+        self.assertContains(resposta, '1 nova · 1 mesa · 3h · R$\u00a060')
         self.assertNotContains(resposta, 'mesa em 1 de')  # regularidade só em 4 e 12 semanas
-        self.assertContains(self.client.get(self.url, {'semanas': '4'}), 'mesa em 1 de 4 semanas')
+        resposta = self.client.get(self.url, {'semanas': '4'})
+        self.assertContains(resposta, 'mesa em 1 de 4 semanas')
+        self.assertContains(resposta, 'class="semana semana-com-mesa"', count=1)  # uma bolinha verde em 4
+        self.assertContains(resposta, 'class="semana"', count=3)
 
     def test_jogos_com_os_sinais_de_gargalo(self):
         ontem = timezone.now() - timedelta(days=1)
@@ -519,8 +530,9 @@ class PainelDaLojaPaginaTests(PaginasTestCase):
         Inscricao.objects.create(mesa=mesa, usuario=j1, status=Inscricao.Status.ESPERA)
         self.client.force_login(self.equipe)
         resposta = self.client.get(self.url)
-        self.assertContains(resposta, 'Tabuleiro: 1 mesa, 3h e 2 pessoas.')
-        self.assertContains(resposta, '1 ficou de fora')
+        self.assertContains(resposta, 'Tabuleiro: 3h')
+        self.assertNotContains(resposta, 'class="divisao"')  # um tipo só: sem a barra dividida
+        self.assertContains(resposta, '<li class="situacao situacao-fila">1 de fora</li>', html=True)
 
     def test_aviso_de_mesas_do_mesmo_jogo_ao_mesmo_tempo(self):
         outro = get_user_model().objects.create(username='outro')
@@ -539,7 +551,7 @@ class PainelDaLojaPaginaTests(PaginasTestCase):
         self.client.force_login(self.equipe)
         resposta = self.client.get(self.url)
         self.assertContains(resposta, 'Clientes mais frequentes')
-        self.assertContains(resposta, '<span class="linha-painel-nome">Ana S.</span>', html=False)
+        self.assertContains(resposta, '<span class="ranking-nome">Ana S.</span>', html=True)
         self.assertNotContains(resposta, 'Ana Silva')
 
     def test_demanda_com_as_mesas_com_fila(self):
@@ -551,9 +563,11 @@ class PainelDaLojaPaginaTests(PaginasTestCase):
         Inscricao.objects.create(mesa=mesa, usuario=j1, status=Inscricao.Status.ESPERA)
         self.client.force_login(self.equipe)
         resposta = self.client.get(self.url)
-        self.assertContains(resposta, '100% das vagas')
-        self.assertContains(resposta, 'Mesas com fila')
-        self.assertNotContains(resposta, 'Mesas com mais vagas sobrando')
+        self.assertContains(resposta, '<span class="medida-valor">100%</span>', html=True)
+        self.assertContains(resposta, 'das vagas preenchidas: 1 inscrito em 1')
+        # As listas ficam fechadas: quem quiser ver as mesas abre.
+        self.assertContains(resposta, '<summary>Mesas com fila <span class="contagem">1</span></summary>', html=True)
+        self.assertNotContains(resposta, 'Mesas com vagas sobrando')
 
     def test_evolucao_das_8_semanas_com_tabela(self):
         self.client.force_login(self.equipe)
@@ -573,7 +587,24 @@ class PainelDaLojaPaginaTests(PaginasTestCase):
                                  status=Inscricao.Status.CONFIRMADO, checkin_em=mesa.inicio)
         self.client.force_login(self.equipe)
         resposta = self.client.get(self.url)
-        self.assertContains(resposta, '<ul class="destaques"><li>Bruno A. trouxe 1 pessoa nova.</li></ul>', html=True)
+        self.assertContains(resposta, '<li class="destaque destaque-bom"><span class="destaque-numero">1</span>'
+                                      '<span class="destaque-texto">pessoa nova nas mesas de Bruno A.</span></li>',
+                                      html=True)
+
+    def test_mapa_de_calor_e_setas_da_variacao(self):
+        # No mesmo dia da semana e hora, 1 e 2 semanas atrás: uma célula do mapa, e há período anterior.
+        j0 = get_user_model().objects.get(username='j0')
+        for semanas, horas in ((1, 3), (2, 2)):  # 3h nos últimos 7 dias, 2h nos 7 antes
+            inicio = timezone.now() - timedelta(weeks=semanas, hours=1)
+            mesa = Mesa.objects.create(loja=self.loja, jogo=self.catan, organizador=self.mestre, vagas=3,
+                                       titulo='Catan', inicio=inicio, fim=inicio + timedelta(hours=horas))
+            Inscricao.objects.create(mesa=mesa, usuario=j0, status=Inscricao.Status.CONFIRMADO, checkin_em=mesa.inicio)
+        self.client.force_login(self.equipe)
+        resposta = self.client.get(self.url)
+        self.assertContains(resposta, '<table class="mapa">')
+        self.assertContains(resposta, '<th scope="row">Seg</th>', html=True)
+        self.assertContains(resposta, '<td class="calor-4">4</td>', html=True)  # as duas mesas, 2 pessoas cada
+        self.assertContains(resposta, '<span class="visually-hidden">subiu</span> 50%')  # 3h contra 2h
 
     def test_sem_destaques_sem_a_lista(self):
         self.client.force_login(self.equipe)

@@ -68,11 +68,56 @@ PERIODOS = (
     Periodo(12, 'Últimas 12 semanas', '12 semanas', '12 semanas antes', 'às 12 semanas anteriores'),
 )
 PERIODO_PADRAO = PERIODOS[0]
+NIVEIS_DO_MAPA = 4  # tons do mapa de calor, do mais claro ao verde cheio
 
 
 def periodo_por_semanas(valor):
     """O período do endereço (?semanas=4). Vazio ou inventado: 7 dias."""
     return next((periodo for periodo in PERIODOS if str(periodo.semanas) == valor), PERIODO_PADRAO)
+
+
+@dataclass(frozen=True)
+class Variacao:
+    """Quanto um número mudou em relação ao período anterior, em %: 81h contra 62h → +31."""
+
+    percentual: int
+
+    @property
+    def subiu(self):
+        return self.percentual > 0
+
+    @property
+    def caiu(self):
+        return self.percentual < 0
+
+    @property
+    def tamanho(self):
+        return abs(self.percentual)
+
+
+def variacao(atual, anterior):
+    """A Variacao de `anterior` para `atual` (números, Decimal ou timedelta). None se não houver anterior."""
+    if anterior is None or not anterior:
+        return None
+    return Variacao(math.floor(100 * float((atual - anterior) / anterior) + 0.5))
+
+
+@dataclass(frozen=True)
+class Destaque:
+    """Uma frase do topo do painel, puxada por um número que aparece grande.
+
+    Ex.: "11" + "pessoas ficaram de fora das mesas de Catan." + "Vale outro
+    exemplar ou mais mesas." O tom muda a cor da borda; o texto diz o mesmo.
+    """
+
+    numero: str           # '11', '+31%', '19h'
+    texto: str
+    acao: str = ''        # o que fazer, quando há
+    tom: str = 'neutro'   # 'bom', 'atencao' ou 'neutro'
+
+    @property
+    def frase(self):
+        return ' '.join(parte for parte in (self.numero, self.texto, self.acao) if parte)
 
 
 @dataclass(frozen=True)
@@ -130,7 +175,17 @@ class Organizador:
     valor: Decimal | None   # só na cobrança por hora de mesa: na entrada e no consumo, o valor é da pessoa
     trouxe: int             # quem fez check-in nas mesas dele, uma vez cada, sem ele mesmo
     novas: int              # dessas, quem estreou na loja numa mesa dele
-    semanas: int | None     # em quantas semanas do período teve mesa realizada; None no período de 7 dias
+    regularidade: tuple | None  # por semana do período, da mais antiga à atual: teve mesa realizada? None em 7 dias
+
+    @property
+    def ja_vinham(self):
+        """Quem ele trouxe e já tinha vindo à loja antes."""
+        return self.trouxe - self.novas
+
+    @property
+    def semanas(self):
+        """Em quantas semanas do período teve mesa realizada ("em 3 de 4 semanas"); None em 7 dias."""
+        return None if self.regularidade is None else sum(self.regularidade)
 
 
 @dataclass(frozen=True)
@@ -149,10 +204,12 @@ class JogoDoPainel:
 
 @dataclass(frozen=True)
 class TipoDoPainel:
+    chave: str    # 'rpg' ou 'tabuleiro' (a cor no gráfico)
     rotulo: str   # 'RPG' ou 'Tabuleiro'
     mesas: int
     pessoas: int
     horas: timedelta
+    parte: int    # % das horas de mesa do período
 
 
 @dataclass(frozen=True)
@@ -175,6 +232,13 @@ class Frequencia:
     pessoas: int       # presentes no período, uma vez cada (o mesmo que "Pessoas")
     voltaram: int      # dessas, quem esteve em 2 dias diferentes ou mais
     frequentes: list   # Frequente: até 5, com 2 dias ou mais jogando, de quem mais veio para quem menos
+
+    @property
+    def percentual(self):
+        """Quem voltou, em %, arredondado (26 de 34 → 76); None sem pessoas."""
+        if not self.pessoas:
+            return None
+        return math.floor(100 * self.voltaram / self.pessoas + 0.5)
 
 
 @dataclass(frozen=True)
@@ -207,18 +271,32 @@ class SemanaDaEvolucao:
 
 
 @dataclass(frozen=True)
-class Barra:
-    rotulo: str
+class Celula:
     pessoas: int
-    largura: int  # em % da maior barra
+    nivel: int  # 0 (vazia) a 4 (a mais cheia): o tom do mapa
+
+
+@dataclass(frozen=True)
+class LinhaDoMapa:
+    dia: str      # 'Seg'
+    celulas: list  # Celula, uma por horário de início do mapa
+
+
+@dataclass(frozen=True)
+class MapaDeCalor:
+    """Pessoas por dia da semana (linhas, de segunda a domingo) e horário de início (colunas)."""
+
+    horarios: list  # '14h', '19h': só os horários em que alguma mesa começou
+    linhas: list    # LinhaDoMapa
 
 
 @dataclass(frozen=True)
 class PainelDaLoja:
     periodo: Periodo
-    destaques: list                # frases, da mais importante para a menos
+    destaques: list                # Destaque, do mais importante para o menos
     ultimos: NumerosDoPeriodo             # o período escolhido
     anteriores: NumerosDoPeriodo | None   # o de mesmo tamanho antes dele; None sem mesas nele
+    variacoes: dict                # Variacao (ou None) de cada número em relação ao período anterior
     organizadores: list            # Organizador, de quem mais trouxe gente para quem menos
     jogos: list                    # JogoDoPainel, do que juntou mais gente para o que juntou menos
     tipos: list                    # TipoDoPainel: RPG e tabuleiro
@@ -231,9 +309,8 @@ class PainelDaLoja:
     na_espera: int
     ao_mesmo_tempo: list           # AoMesmoTempo nos próximos 7 dias
     recentes: list                 # MesaDoPainel dos últimos 7 dias, canceladas incluídas
-    semanas_dos_cheios: int        # o período dos mais cheios: o escolhido, com no mínimo 4 semanas
-    dias: list                     # Barra por dia da semana
-    horarios: list                 # Barra por horário de início
+    semanas_dos_cheios: int        # o período do mapa de calor: o escolhido, com no mínimo 4 semanas
+    mapa: MapaDeCalor | None       # None sem mesas realizadas nele
 
 
 def painel_da_loja(loja, periodo=PERIODO_PADRAO, agora=None):
@@ -269,7 +346,7 @@ def painel_da_loja(loja, periodo=PERIODO_PADRAO, agora=None):
         or (item.mesa.status == Mesa.Status.CANCELADA and agora - SEMANA < item.mesa.inicio <= agora)
     ]
     mais_cheios = [item for item in acabaram(agora - semanas_dos_cheios * SEMANA, agora) if item.realizada]
-    dias, horarios = _dias_e_horarios(mais_cheios)
+    por_dia_e_hora = _por_dia_e_hora(mais_cheios)
 
     ultimos = _numeros(loja, no_periodo, estreias)
     anteriores = _numeros(loja, anteriores, estreias) if anteriores else None
@@ -277,9 +354,10 @@ def painel_da_loja(loja, periodo=PERIODO_PADRAO, agora=None):
     jogos = _jogos(no_periodo)
     return PainelDaLoja(
         periodo=periodo,
-        destaques=_destaques(periodo, ultimos, anteriores, organizadores, jogos, mais_cheios),
+        destaques=_destaques(periodo, ultimos, anteriores, organizadores, jogos, por_dia_e_hora),
         ultimos=ultimos,
         anteriores=anteriores,
+        variacoes=_variacoes(ultimos, anteriores),
         organizadores=organizadores,
         jogos=jogos,
         tipos=_tipos(no_periodo),
@@ -294,13 +372,18 @@ def painel_da_loja(loja, periodo=PERIODO_PADRAO, agora=None):
                                                and item.mesa.inicio <= agora + SEMANA]),
         recentes=sorted(recentes, key=lambda item: item.mesa.inicio, reverse=True),
         semanas_dos_cheios=semanas_dos_cheios,
-        dias=dias,
-        horarios=horarios,
+        mapa=_mapa_de_calor(por_dia_e_hora),
     )
 
 
-def _destaques(periodo, ultimos, anteriores, organizadores, jogos, mais_cheios):
-    """As frases do topo do painel, nesta ordem, só quando valem a pena (decisão de 2026-12-22):
+def _variacoes(ultimos, anteriores):
+    """A variação de cada número do período (as setas dos números grandes)."""
+    nomes = ('realizadas', 'horas', 'valor', 'horas_de_pessoas', 'pessoas')
+    return {nome: variacao(getattr(ultimos, nome), getattr(anteriores, nome, None)) for nome in nomes}
+
+
+def _destaques(periodo, ultimos, anteriores, organizadores, jogos, por_dia_e_hora):
+    """Os destaques do topo do painel, nesta ordem, só quando valem a pena (decisão de 2026-12-22):
 
     1. fila: o jogo com mais gente de fora, a partir de 3;
     2. pessoas novas: o organizador que mais trouxe gente nova, a partir de 1;
@@ -308,43 +391,48 @@ def _destaques(periodo, ultimos, anteriores, organizadores, jogos, mais_cheios):
     4. horário mais cheio: o dia da semana e a hora de início com mais gente, se houver mais de um;
     5. expansões: o jogo com mais gente que jogou em 3 dias ou mais, a partir de 3.
 
-    Ficam as 4 primeiras que valerem.
+    Ficam os 4 primeiros que valerem. Cada um começa pelo número (o painel é
+    lido de relance): "11 pessoas ficaram de fora das mesas de Catan."
     """
-    frases = []
+    destaques = []
 
     fila = max(jogos, key=lambda item: item.de_fora, default=None)
     if fila and fila.de_fora >= FILA_QUE_IMPORTA:
         exemplar = fila.jogo.tipo == Jogo.Tipo.TABULEIRO and not fila.jogo.variados
-        saida = 'Vale outro exemplar ou mais mesas.' if exemplar else 'Vale abrir mais mesas.'
-        frases.append(f'{fila.jogo.nome} teve fila: {fila.de_fora} pessoas ficaram de fora. {saida}')
+        destaques.append(Destaque(
+            str(fila.de_fora), f'pessoas ficaram de fora das mesas de {fila.jogo.nome}.',
+            'Vale outro exemplar ou mais mesas.' if exemplar else 'Vale abrir mais mesas.', 'atencao',
+        ))
 
     quem = max(organizadores, key=lambda organizador: organizador.novas, default=None)
     if quem and quem.novas:
-        novas = f'{quem.novas} pessoa nova' if quem.novas == 1 else f'{quem.novas} pessoas novas'
-        frases.append(f'{quem.pessoa.nome_publico} trouxe {novas}.')
+        novas = 'pessoa nova' if quem.novas == 1 else 'pessoas novas'
+        nome = quem.pessoa.nome_publico
+        ponto = '' if nome.endswith('.') else '.'  # "Bruno A." já termina em ponto
+        destaques.append(Destaque(str(quem.novas), f'{novas} nas mesas de {nome}{ponto}', tom='bom'))
 
-    if anteriores and anteriores.horas:
-        variacao = math.floor(100 * (ultimos.horas - anteriores.horas) / anteriores.horas + 0.5)
-        if abs(variacao) > VARIACAO_QUE_IMPORTA:
-            rumo = 'subiram' if variacao > 0 else 'caíram'
-            frases.append(f'As horas de mesa {rumo} {abs(variacao)}% em relação {periodo.anteriores}.')
+    horas = variacao(ultimos.horas, anteriores.horas if anteriores else None)
+    if horas and horas.tamanho > VARIACAO_QUE_IMPORTA:
+        sinal = '+' if horas.subiu else '\u2212'  # o sinal de menos de verdade, mais largo que o hífen
+        destaques.append(Destaque(
+            f'{sinal}{horas.tamanho}%', f'nas horas de mesa, em relação {periodo.anteriores}.',
+            tom='bom' if horas.subiu else 'atencao',
+        ))
 
-    por_horario = Counter()
-    for item in mais_cheios:
-        inicio = timezone.localtime(item.mesa.inicio)
-        por_horario[inicio.weekday(), inicio.hour] += len(item.presentes)
-    primeiro, *resto = por_horario.most_common(2) or [None]
+    primeiro, *resto = por_dia_e_hora.most_common(2) or [None]
     if primeiro and resto and primeiro[1] > resto[0][1]:  # empate não é "o mais cheio"
         (dia, hora), _ = primeiro
-        frases.append(f'{formatos.DIAS[dia]} às {hora}h é o horário mais cheio.')
+        destaques.append(Destaque(f'{hora}h', f'de {formatos.DIAS[dia].lower()}: o horário mais cheio.'))
 
     fieis = max((item for item in jogos if not item.jogo.variados), key=lambda item: item.repetiram, default=None)
     if fieis and fieis.repetiram >= REPETIRAM_QUE_IMPORTA:
         publico = 'expansões' if fieis.jogo.tipo == Jogo.Tipo.TABULEIRO else 'livros e suplementos'
-        frases.append(f'{fieis.repetiram} pessoas jogaram {fieis.jogo.nome} {VEZES_PARA_REPETIR} vezes ou mais: '
-                      f'público para {publico}.')
+        destaques.append(Destaque(
+            str(fieis.repetiram), f'pessoas jogaram {fieis.jogo.nome} {VEZES_PARA_REPETIR} vezes ou mais.',
+            f'Público para {publico}.', 'bom',
+        ))
 
-    return frases[:MAXIMO_DE_DESTAQUES]
+    return destaques[:MAXIMO_DE_DESTAQUES]
 
 
 def _mesa_do_painel(mesa):
@@ -424,9 +512,21 @@ def _organizadores(loja, acabaram, estreias, periodo, agora):
                    if loja.modelo_cobranca == Loja.ModeloCobranca.HORA_MESA else None),
             trouxe=len(trouxe),
             novas=sum(1 for quem in trouxe if quem in estreias and estreias[quem].mesa.pk in dele),
-            semanas=len({(agora - item.mesa.fim) // SEMANA for item in mesas}) if periodo.semanas > 1 else None,
+            regularidade=_regularidade(mesas, periodo, agora),
         ))
     return sorted(organizadores, key=lambda o: (-o.trouxe, -o.novas, -o.mesas, o.pessoa.nome_publico))
+
+
+def _regularidade(mesas, periodo, agora):
+    """Por semana do período, da mais antiga à atual: o organizador teve mesa realizada nela?
+
+    As semanas são blocos de 7 dias para trás a partir de agora, como na evolução.
+    Em 7 dias não diz nada (é uma semana só): None.
+    """
+    if periodo.semanas == 1:
+        return None
+    com_mesa = {(agora - item.mesa.fim) // SEMANA for item in mesas}  # 0 = a semana atual
+    return tuple(semana in com_mesa for semana in reversed(range(periodo.semanas)))
 
 
 def _jogos(acabaram):
@@ -470,17 +570,23 @@ def _jogos(acabaram):
 
 def _tipos(acabaram):
     """RPG e tabuleiro lado a lado: mesas realizadas, pessoas e horas."""
-    tipos = []
+    por_tipo = []
     for tipo in Jogo.Tipo:
         realizadas = [item for item in acabaram if item.realizada and item.mesa.jogo.tipo == tipo]
         if realizadas:
-            tipos.append(TipoDoPainel(
-                rotulo=tipo.label,
-                mesas=len(realizadas),
-                pessoas=len(set().union(*(item.presentes for item in realizadas))),
-                horas=sum((item.mesa.duracao for item in realizadas), timedelta()),
-            ))
-    return tipos
+            por_tipo.append((tipo, realizadas, sum((item.mesa.duracao for item in realizadas), timedelta())))
+    total = sum((horas for *_, horas in por_tipo), timedelta()) or timedelta(1)
+    return [
+        TipoDoPainel(
+            chave=tipo.value,
+            rotulo=tipo.label,
+            mesas=len(realizadas),
+            pessoas=len(set().union(*(item.presentes for item in realizadas))),
+            horas=horas,
+            parte=round(100 * horas / total),
+        )
+        for tipo, realizadas, horas in por_tipo
+    ]
 
 
 def _avisos_ao_mesmo_tempo(mesas):
@@ -591,18 +697,37 @@ def _quem_ja_veio(loja, ate):
     return set(jogaram) | set(organizaram)
 
 
-def _dias_e_horarios(realizadas):
-    """Pessoas presentes por dia da semana (de segunda a domingo) e por horário de início."""
-    por_dia, por_horario = Counter(), Counter()
+def _por_dia_e_hora(realizadas):
+    """Pessoas presentes por (dia da semana, hora de início): (3, 19) é quinta às 19h."""
+    contagem = Counter()
     for item in realizadas:
         inicio = timezone.localtime(item.mesa.inicio)
-        por_dia[inicio.weekday()] += len(item.presentes)
-        por_horario[inicio.hour] += len(item.presentes)
-    dias = _barras([(formatos.DIAS[dia], por_dia[dia]) for dia in range(7)])
-    horarios = _barras([(f'{hora}h', por_horario[hora]) for hora in sorted(por_horario)])
-    return dias, horarios
+        contagem[inicio.weekday(), inicio.hour] += len(item.presentes)
+    return contagem
 
 
-def _barras(pares):
-    maior = max((pessoas for _, pessoas in pares), default=0) or 1
-    return [Barra(rotulo, pessoas, round(100 * pessoas / maior)) for rotulo, pessoas in pares]
+def _mapa_de_calor(por_dia_e_hora):
+    """O mapa de "quando a loja enche": de segunda a domingo, nos horários em que alguma mesa começou.
+
+    O tom é o quarto mais próximo da célula mais cheia, de 1 a 4 (com 24 na mais
+    cheia: 1 a 8 pessoas → 1, 9 a 14 → 2, 15 a 20 → 3, 21 a 24 → 4); a célula
+    sem ninguém fica vazia (0).
+    """
+    if not por_dia_e_hora:
+        return None
+    horas = sorted({hora for _, hora in por_dia_e_hora})
+    maior = max(por_dia_e_hora.values())
+
+    def celula(pessoas):
+        if not pessoas:
+            return Celula(0, 0)
+        # 4 × pessoas ÷ maior, arredondado (meio para cima), sem float; quem tem gente fica no 1 ou mais.
+        return Celula(pessoas, max(1, (2 * NIVEIS_DO_MAPA * pessoas + maior) // (2 * maior)))
+
+    return MapaDeCalor(
+        horarios=[f'{hora}h' for hora in horas],
+        linhas=[
+            LinhaDoMapa(formatos.DIAS_CURTOS[dia], [celula(por_dia_e_hora[dia, hora]) for hora in horas])
+            for dia in range(7)
+        ],
+    )
