@@ -24,11 +24,14 @@
   background: var(--rm-superficie);
 }
 
+/* Centrado na coluna: um número curto ("3") não fica colado à esquerda,
+   longe do texto; um longo ("+24%") ocupa a coluna toda. */
 .destaque-numero {
   font-size: 1.85rem;
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.02em;
+  text-align: center;
   white-space: nowrap;
 }
 
