@@ -926,6 +926,11 @@ h1, h2, h3 {
   font-weight: 600;
 }
 
+/* Uma lista seguida de outra (Demanda: com fila, depois com sobra). */
+.lista-painel + .titulo-barras {
+  margin-top: 1.25rem;
+}
+
 .barras {
   display: grid;
   gap: 0.35rem;
