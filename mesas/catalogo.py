@@ -96,7 +96,9 @@ def exemplos(filtro=None, agora=None):
     url = reverse('mesas:componentes')
     return {
         'url_do_catalogo': url,
-        'pessoas': {'bruno': bruno, 'com_foto': _pessoa('Camila', 'Rocha', foto=static('img/icone.svg'))},
+        'pessoas': {'bruno': bruno, 'com_foto': _pessoa('Camila', 'Rocha', foto=static('img/icone.svg')),
+                    # Uma foto toda branca: sem o anel, ela some no topo do site.
+                    'foto_branca': _pessoa('Diego', 'Lima', foto="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3Cpath fill='white' d='M0 0h1v1H0z'/%3E%3C/svg%3E")},
         'formulario': formulario,
         'filtros': [
             {'rotulo': rotulo, 'url': f'{url}?filtro={valor}#c-filtros' if valor else f'{url}#c-filtros',

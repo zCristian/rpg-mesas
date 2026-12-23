@@ -16,6 +16,13 @@
   object-fit: cover;
 }
 
+/* O anel mostra onde a foto está mesmo quando ela é toda branca, como o topo.
+   O fundo aparece se a foto for transparente ou não carregar. */
+.avatar-foto {
+  border: 2px solid var(--rm-principal);
+  background: var(--rm-principal-fundo);
+}
+
 .avatar-inicial {
   background: var(--rm-principal);
   color: var(--rm-sobre-cor);
@@ -26,4 +33,8 @@
   width: 3.5rem;
   height: 3.5rem;
   font-size: 1.4rem;
+}
+
+.avatar-grande.avatar-foto {
+  border-width: 3px;
 }

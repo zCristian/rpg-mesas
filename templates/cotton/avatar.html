@@ -4,7 +4,7 @@
 {% endcomment %}
 <c-vars pessoa tamanho />
 {% if pessoa.foto %}
-  <img class="avatar{% if tamanho %} avatar-{{ tamanho }}{% endif %}" src="{{ pessoa.foto }}" alt="" referrerpolicy="no-referrer">
+  <img class="avatar avatar-foto{% if tamanho %} avatar-{{ tamanho }}{% endif %}" src="{{ pessoa.foto }}" alt="" referrerpolicy="no-referrer">
 {% else %}
   <span class="avatar avatar-inicial{% if tamanho %} avatar-{{ tamanho }}{% endif %}" aria-hidden="true">{{ pessoa.inicial }}</span>
 {% endif %}

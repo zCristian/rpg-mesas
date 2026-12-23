@@ -86,7 +86,7 @@
 
     <article class="catalogo-item" id="c-avatar">
       <h3><code>&lt;c-avatar&gt;</code></h3>
-      <p class="catalogo-descricao">A foto da conta Google ou, sem foto, a inicial. Pequeno (a barra do topo) ou grande (o perfil).</p>
+      <p class="catalogo-descricao">A foto da conta Google, com um anel (uma foto branca sumiria no topo), ou, sem foto, a inicial. Pequeno (a barra do topo) ou grande (o perfil).</p>
       <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
         <c-avatar :pessoa="user" />
         <c-avatar :pessoa="user" tamanho="grande" />
@@ -94,7 +94,10 @@
       <div class="catalogo-exemplo catalogo-variantes">
         <c-avatar :pessoa="pessoas.bruno" />
         <c-avatar :pessoa="pessoas.bruno" tamanho="grande" />
+        <c-avatar :pessoa="pessoas.com_foto" />
         <c-avatar :pessoa="pessoas.com_foto" tamanho="grande" />
+        <c-avatar :pessoa="pessoas.foto_branca" />
+        <c-avatar :pessoa="pessoas.foto_branca" tamanho="grande" />
       </div>
     </article>
 
