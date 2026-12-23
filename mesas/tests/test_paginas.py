@@ -542,6 +542,19 @@ class PainelDaLojaPaginaTests(PaginasTestCase):
         self.assertContains(resposta, '<span class="linha-painel-nome">Ana S.</span>', html=False)
         self.assertNotContains(resposta, 'Ana Silva')
 
+    def test_demanda_com_as_mesas_com_fila(self):
+        ontem = timezone.now() - timedelta(days=1)
+        j0, j1 = get_user_model().objects.filter(username__in=['j0', 'j1']).order_by('username')
+        mesa = Mesa.objects.create(loja=self.loja, jogo=self.catan, organizador=self.mestre, vagas=1,
+                                   titulo='Catan lotado', inicio=ontem - timedelta(hours=3), fim=ontem)
+        Inscricao.objects.create(mesa=mesa, usuario=j0, status=Inscricao.Status.CONFIRMADO, checkin_em=mesa.inicio)
+        Inscricao.objects.create(mesa=mesa, usuario=j1, status=Inscricao.Status.ESPERA)
+        self.client.force_login(self.equipe)
+        resposta = self.client.get(self.url)
+        self.assertContains(resposta, '100% das vagas')
+        self.assertContains(resposta, 'Mesas com fila')
+        self.assertNotContains(resposta, 'Mesas com mais vagas sobrando')
+
     def test_link_do_painel_na_agenda_so_para_a_equipe(self):
         link = f'href="{self.url}">Painel da loja</a>'
         self.assertNotContains(self.client.get(self.url_loja()), link)

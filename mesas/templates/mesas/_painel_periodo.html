@@ -139,6 +139,48 @@
     {% endwith %}
   </section>
 
+  <section class="secao" aria-labelledby="titulo-demanda">
+    <h2 id="titulo-demanda">Demanda</h2>
+    {% with demanda=painel.demanda %}
+      {% if demanda.vagas %}
+        <p>
+          <span class="numero">{{ demanda.preenchidas }}% das vagas</span>
+          {{ demanda.inscritos }} inscrito{{ demanda.inscritos|pluralize }} em {{ demanda.vagas }} vaga{{ demanda.vagas|pluralize }}, nas mesas que acabaram no período.
+        </p>
+        {% if demanda.com_fila %}
+          <h3 class="titulo-barras">Mesas com fila</h3>
+          <ul class="lista-painel">
+            {% for item in demanda.com_fila %}
+              <li class="linha-painel linha-painel-par">
+                <a class="linha-painel-mesa" href="{{ item.mesa.get_absolute_url }}">
+                  <span class="horario">{{ item.mesa.inicio|dia_e_data }} · {{ item.mesa.inicio|hora }}</span>
+                  {{ item.mesa.titulo }}
+                </a>
+                <span class="situacao situacao-fila">{{ item.espera }} {{ item.espera|pluralize:"ficou,ficaram" }} de fora</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+        {% if demanda.com_sobra %}
+          <h3 class="titulo-barras">Mesas com mais vagas sobrando</h3>
+          <ul class="lista-painel">
+            {% for item in demanda.com_sobra %}
+              <li class="linha-painel linha-painel-par">
+                <a class="linha-painel-mesa" href="{{ item.mesa.get_absolute_url }}">
+                  <span class="horario">{{ item.mesa.inicio|dia_e_data }} · {{ item.mesa.inicio|hora }}</span>
+                  {{ item.mesa.titulo }}
+                </a>
+                <span class="situacao">{{ item.livres }} de {{ item.mesa.vagas }} livre{{ item.livres|pluralize }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      {% else %}
+        <p class="vazio">Nenhuma mesa acabou no período.</p>
+      {% endif %}
+    {% endwith %}
+  </section>
+
   <section class="secao" aria-labelledby="titulo-cheios">
     <h2 id="titulo-cheios">Dias e horários mais cheios</h2>
     {% if painel.horarios %}

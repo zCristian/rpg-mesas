@@ -38,6 +38,8 @@ MINIMO_DOS_MAIS_CHEIOS = 4  # semanas: em 7 dias há pouco para dizer que dia en
 VEZES_PARA_REPETIR = 3      # dias diferentes jogando o mesmo jogo: público para expansões
 DIAS_PARA_VOLTAR = 2        # dias diferentes na loja: a pessoa voltou
 MAIS_FREQUENTES = 5         # quantos clientes mais frequentes o painel mostra
+MESAS_COM_FILA = 5          # quantas mesas com gente de fora a demanda lista
+MESAS_COM_SOBRA = 3         # e quantas com mais vagas sobrando
 
 
 @dataclass(frozen=True)
@@ -77,6 +79,11 @@ class MesaDoPainel:
     @property
     def vieram(self):
         return len(self.jogaram)
+
+    @property
+    def livres(self):
+        """Vagas que ninguém ocupou."""
+        return max(self.mesa.vagas - self.com_lugar, 0)
 
     @property
     def realizada(self):
@@ -164,6 +171,23 @@ class Frequencia:
 
 
 @dataclass(frozen=True)
+class Demanda:
+    """A procura nas mesas que acabaram no período: as vagas que encheram, a fila e a sobra."""
+
+    inscritos: int     # com lugar
+    vagas: int
+    com_fila: list     # MesaDoPainel com gente que ficou de fora, da maior fila para a menor
+    com_sobra: list    # MesaDoPainel com vagas livres, da maior sobra para a menor
+
+    @property
+    def preenchidas(self):
+        """Em %, arredondada (36 de 50 → 72); None sem vagas."""
+        if not self.vagas:
+            return None
+        return math.floor(100 * self.inscritos / self.vagas + 0.5)
+
+
+@dataclass(frozen=True)
 class Barra:
     rotulo: str
     pessoas: int
@@ -179,6 +203,7 @@ class PainelDaLoja:
     jogos: list                    # JogoDoPainel, do que juntou mais gente para o que juntou menos
     tipos: list                    # TipoDoPainel: RPG e tabuleiro
     frequencia: Frequencia
+    demanda: Demanda
     hoje: list                     # MesaDoPainel de hoje que ainda não acabaram (com o QR)
     proximas: int                  # mesas que começam nos próximos 7 dias
     inscritos: int                 # pessoas com lugar nelas
@@ -233,6 +258,7 @@ def painel_da_loja(loja, periodo=PERIODO_PADRAO, agora=None):
         jogos=_jogos(no_periodo),
         tipos=_tipos(no_periodo),
         frequencia=_frequencia(no_periodo, usuarios),
+        demanda=_demanda(no_periodo),
         hoje=[item for item in abertas if item.mesa.fim > agora and item.mesa.inicio < amanha],
         proximas=len(proximas),
         inscritos=sum(item.com_lugar for item in proximas),
@@ -436,6 +462,27 @@ def _frequencia(acabaram, usuarios):
         pessoas=len(na_loja),
         voltaram=sum(1 for dias in na_loja.values() if len(dias) >= DIAS_PARA_VOLTAR),
         frequentes=frequentes[:MAIS_FREQUENTES],
+    )
+
+
+def _demanda(acabaram):
+    """Vagas preenchidas (inscritos ÷ vagas, realizadas ou não) e as mesas com fila e com sobra.
+
+    Ex.: 36 inscritos em 50 vagas = 72%. A mesa de 5 vagas com 3 inscritos e
+    2 na espera (a loja estava cheia) aparece nas duas listas: sobrou vaga na
+    mesa, e faltou lugar na loja.
+    """
+    def mais_recente(item):
+        return item.mesa.inicio
+
+    com_fila = sorted((item for item in acabaram if item.espera), key=mais_recente, reverse=True)
+    com_sobra = sorted((item for item in acabaram if item.livres), key=mais_recente, reverse=True)
+    return Demanda(
+        inscritos=sum(item.com_lugar for item in acabaram),
+        vagas=sum(item.mesa.vagas for item in acabaram),
+        # sorted é estável: da maior para a menor, e entre iguais a mais recente primeiro.
+        com_fila=sorted(com_fila, key=lambda item: item.espera, reverse=True)[:MESAS_COM_FILA],
+        com_sobra=sorted(com_sobra, key=lambda item: item.livres, reverse=True)[:MESAS_COM_SOBRA],
     )
 
 

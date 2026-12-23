@@ -385,3 +385,34 @@ class FrequenciaTests(PainelTestCase):
         self.assertEqual([(f.pessoa.username, f.dias) for f in frequencia.frequentes],
                          [('jogador11', 3), ('jogador0', 2), ('jogador10', 2), ('jogador5', 2), ('jogador6', 2)])
         self.assertEqual((frequencia.pessoas, frequencia.voltaram), (12, 9))
+
+
+class DemandaTests(PainelTestCase):
+    """Nos últimos 7 dias acabaram Tormenta (4 com lugar), Ordem (2) e Catan (1), todas de 10 vagas."""
+
+    def test_vagas_preenchidas(self):
+        demanda = self.painel().demanda
+        # 7 inscritos em 30 vagas = 23%. A cancelada não conta; o Catan, sem ninguém, conta.
+        self.assertEqual((demanda.inscritos, demanda.vagas, demanda.preenchidas), (7, 30, 23))
+
+    def test_sem_mesas_sem_porcentagem(self):
+        Mesa.objects.all().delete()
+        self.assertIsNone(self.painel().demanda.preenchidas)
+
+    def test_mesas_com_fila_da_maior_para_a_menor(self):
+        j = self.jogadores
+        cheia = self.mesa('Cheia', dia(-5, 19), dia(-5, 23), vieram=j[0:2], espera=j[2:5], vagas=2)
+        outra = self.mesa('Outra', dia(-6, 19), dia(-6, 23), vieram=[j[5]], espera=[j[6]], vagas=1)
+        self.assertEqual([item.mesa for item in self.painel().demanda.com_fila], [cheia, outra])
+        self.assertEqual(self.painel().demanda.com_fila[0].espera, 3)
+
+    def test_mesas_com_sobra_de_vagas(self):
+        j = self.jogadores
+        # Com 2 vagas livres numa mesa de 3, e a loja cheia: sobrou vaga e houve fila.
+        meio = self.mesa('Meio cheia', dia(-5, 19), dia(-5, 23), vieram=[j[0]], espera=[j[1]], vagas=3)
+        self.mesa('Lotada', dia(-6, 19), dia(-6, 23), vieram=j[2:4], vagas=2)
+        com_sobra = self.painel().demanda.com_sobra
+        # Catan (9 livres), Ordem (8), Tormenta (6): as três de 10 vagas sobram mais que a de 3.
+        self.assertEqual([(item.mesa.titulo, item.livres) for item in com_sobra],
+                         [('Catan', 9), ('Ordem', 8), ('Tormenta', 6)])
+        self.assertIn(meio, [item.mesa for item in self.painel().demanda.com_fila])
