@@ -65,6 +65,10 @@ class DiasTests(SimpleTestCase):
         # 01h30 de sexta em UTC ainda é quinta, 22h30, em São Paulo.
         self.assertEqual(formatos.dia_e_data(datetime(2026, 12, 25, 1, 30, tzinfo=tz.utc)), 'Quinta, 24/12')
 
+    def test_dia_e_mes(self):
+        self.assertEqual(formatos.dia_e_mes(date(2026, 11, 5)), '05/11')
+        self.assertEqual(formatos.dia_e_mes(datetime(2026, 12, 25, 1, 30, tzinfo=tz.utc)), '24/12')
+
     def test_dia_curto(self):
         self.assertEqual(formatos.dia_curto(quinta(19)), 'Qui 24/12')
         self.assertEqual(formatos.dia_curto(date(2026, 12, 26)), 'Sáb 26/12')

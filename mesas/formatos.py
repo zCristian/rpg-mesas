@@ -56,6 +56,11 @@ def dia_e_data(valor):
     return f'{DIAS[data.weekday()]}, {data:%d/%m}'
 
 
+def dia_e_mes(valor):
+    """"26/11" (os rótulos das colunas da evolução, no painel)."""
+    return f'{_data(valor):%d/%m}'
+
+
 def data_completa(valor):
     """"Quinta, 24/12/2026" (dia, mês e ano, em qualquer navegador)."""
     data = _data(valor)

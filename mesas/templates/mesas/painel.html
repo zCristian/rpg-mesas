@@ -39,6 +39,47 @@
 
   {% include "mesas/_painel_periodo.html" %}
 
+  <section class="secao" aria-labelledby="titulo-evolucao">
+    <h2 id="titulo-evolucao">Últimas 8 semanas</h2>
+    <p class="nota">Cada coluna soma 7 dias; a última, em verde, são os 7 dias até agora.</p>
+    {# Duas medidas, dois gráficos: horas e pessoas têm escalas diferentes. #}
+    <div class="grupo-barras">
+      <figure class="evolucao">
+        <figcaption class="titulo-barras">Horas de mesa</figcaption>
+        <ol class="colunas">
+          {% for semana in painel.evolucao %}
+            {% include "mesas/_coluna.html" with altura=semana.altura_horas valor=semana.horas|duracao atual=forloop.last %}
+          {% endfor %}
+        </ol>
+      </figure>
+      <figure class="evolucao">
+        <figcaption class="titulo-barras">Pessoas</figcaption>
+        <ol class="colunas">
+          {% for semana in painel.evolucao %}
+            {% include "mesas/_coluna.html" with altura=semana.altura_pessoas valor=semana.pessoas atual=forloop.last %}
+          {% endfor %}
+        </ol>
+      </figure>
+    </div>
+    <details class="tabela-painel">
+      <summary>Ver os números em tabela</summary>
+      <table class="table table-sm">
+        <thead>
+          <tr><th scope="col">Semana</th><th scope="col">Horas de mesa</th><th scope="col">Pessoas</th></tr>
+        </thead>
+        <tbody>
+          {% for semana in painel.evolucao %}
+            <tr>
+              <td>{{ semana.inicio|dia_e_mes }} a {{ semana.fim|dia_e_mes }}</td>
+              <td>{{ semana.horas|duracao }}</td>
+              <td>{{ semana.pessoas }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </details>
+  </section>
+
   <section class="secao" aria-labelledby="titulo-proximos">
     <h2 id="titulo-proximos">Próximos 7 dias</h2>
     <p>

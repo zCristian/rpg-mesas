@@ -23,7 +23,7 @@ Fica fora de services.py porque só lê: não muda nada no banco.
 import math
 from collections import Counter, defaultdict
 from dataclasses import dataclass
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
 from django.db.models import Prefetch
@@ -40,6 +40,7 @@ DIAS_PARA_VOLTAR = 2        # dias diferentes na loja: a pessoa voltou
 MAIS_FREQUENTES = 5         # quantos clientes mais frequentes o painel mostra
 MESAS_COM_FILA = 5          # quantas mesas com gente de fora a demanda lista
 MESAS_COM_SOBRA = 3         # e quantas com mais vagas sobrando
+SEMANAS_DA_EVOLUCAO = 8
 
 
 @dataclass(frozen=True)
@@ -188,6 +189,18 @@ class Demanda:
 
 
 @dataclass(frozen=True)
+class SemanaDaEvolucao:
+    """Um bloco de 7 dias, contado para trás a partir de agora: o último é "os últimos 7 dias"."""
+
+    inicio: date          # o dia em que o bloco começa (26/11 12h → 26/11)
+    fim: date
+    horas: timedelta      # de mesa, nas realizadas que acabaram no bloco
+    pessoas: int          # presentes nelas, uma vez cada
+    altura_horas: int     # em % da semana com mais horas
+    altura_pessoas: int   # em % da semana com mais pessoas
+
+
+@dataclass(frozen=True)
 class Barra:
     rotulo: str
     pessoas: int
@@ -204,6 +217,7 @@ class PainelDaLoja:
     tipos: list                    # TipoDoPainel: RPG e tabuleiro
     frequencia: Frequencia
     demanda: Demanda
+    evolucao: list                 # SemanaDaEvolucao das últimas 8 semanas, da mais antiga para a mais recente
     hoje: list                     # MesaDoPainel de hoje que ainda não acabaram (com o QR)
     proximas: int                  # mesas que começam nos próximos 7 dias
     inscritos: int                 # pessoas com lugar nelas
@@ -220,7 +234,7 @@ def painel_da_loja(loja, periodo=PERIODO_PADRAO, agora=None):
     agora = agora or timezone.now()
     desde = agora - periodo.duracao
     semanas_dos_cheios = max(periodo.semanas, MINIMO_DOS_MAIS_CHEIOS)
-    janela = agora - max(2 * periodo.duracao, semanas_dos_cheios * SEMANA)
+    janela = agora - max(2 * periodo.duracao, max(semanas_dos_cheios, SEMANAS_DA_EVOLUCAO) * SEMANA)
 
     ativas = Inscricao.objects.filter(status__in=ATIVAS).select_related('usuario')
     mesas = (
@@ -259,6 +273,7 @@ def painel_da_loja(loja, periodo=PERIODO_PADRAO, agora=None):
         tipos=_tipos(no_periodo),
         frequencia=_frequencia(no_periodo, usuarios),
         demanda=_demanda(no_periodo),
+        evolucao=_evolucao(abertas, agora),
         hoje=[item for item in abertas if item.mesa.fim > agora and item.mesa.inicio < amanha],
         proximas=len(proximas),
         inscritos=sum(item.com_lugar for item in proximas),
@@ -484,6 +499,28 @@ def _demanda(acabaram):
         com_fila=sorted(com_fila, key=lambda item: item.espera, reverse=True)[:MESAS_COM_FILA],
         com_sobra=sorted(com_sobra, key=lambda item: item.livres, reverse=True)[:MESAS_COM_SOBRA],
     )
+
+
+def _evolucao(abertas, agora):
+    """Horas de mesa e pessoas nas últimas 8 semanas, em blocos de 7 dias até agora."""
+    semanas = []
+    for n in reversed(range(SEMANAS_DA_EVOLUCAO)):
+        ate = agora - n * SEMANA
+        realizadas = [item for item in abertas if ate - SEMANA < item.mesa.fim <= ate and item.realizada]
+        semanas.append((
+            ate - SEMANA, ate,
+            sum((item.mesa.duracao for item in realizadas), timedelta()),
+            len(set().union(*(item.presentes for item in realizadas))),
+        ))
+    mais_horas = max(horas for _, _, horas, _ in semanas) or timedelta(1)
+    mais_pessoas = max(pessoas for *_, pessoas in semanas) or 1
+    return [
+        SemanaDaEvolucao(
+            inicio=timezone.localdate(de), fim=timezone.localdate(ate), horas=horas, pessoas=pessoas,
+            altura_horas=round(100 * horas / mais_horas), altura_pessoas=round(100 * pessoas / mais_pessoas),
+        )
+        for de, ate, horas, pessoas in semanas
+    ]
 
 
 def _quem_ja_veio(loja, ate):

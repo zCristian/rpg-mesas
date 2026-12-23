@@ -555,6 +555,16 @@ class PainelDaLojaPaginaTests(PaginasTestCase):
         self.assertContains(resposta, 'Mesas com fila')
         self.assertNotContains(resposta, 'Mesas com mais vagas sobrando')
 
+    def test_evolucao_das_8_semanas_com_tabela(self):
+        self.client.force_login(self.equipe)
+        resposta = self.client.get(self.url)
+        self.assertContains(resposta, 'Últimas 8 semanas')
+        self.assertContains(resposta, 'class="coluna"', count=14)  # 7 em cada gráfico...
+        self.assertContains(resposta, 'class="coluna coluna-atual"', count=2)  # ...mais a semana atual
+        self.assertContains(resposta, 'Ver os números em tabela')
+        self.assertContains(self.client.get(self.url, {'semanas': '12'}, headers={'HX-Request': 'true'}),
+                            'Últimas 8 semanas', count=0)  # a evolução não muda com o período
+
     def test_link_do_painel_na_agenda_so_para_a_equipe(self):
         link = f'href="{self.url}">Painel da loja</a>'
         self.assertNotContains(self.client.get(self.url_loja()), link)

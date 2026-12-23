@@ -1,0 +1,14 @@
+{% load formatos %}
+{% comment %}
+  Uma coluna da evolução (painel.SemanaDaEvolucao): `altura` em % da maior semana e
+  `valor` já formatado. A semana atual fica em destaque e mostra o seu número; as outras
+  mostram o delas ao passar o mouse ou focar pelo teclado. A tabela abaixo dos
+  gráficos tem todos os números.
+{% endcomment %}
+<li class="coluna{% if atual %} coluna-atual{% endif %}" tabindex="0">
+  <span class="coluna-trilho" aria-hidden="true">
+    <span class="coluna-valor" style="--altura: {{ altura }}%">{% if atual %}<span class="coluna-numero">{{ valor }}</span>{% endif %}</span>
+  </span>
+  <span class="coluna-rotulo" aria-hidden="true">{{ semana.inicio|dia_e_mes }}</span>
+  <span class="coluna-dica">{{ semana.inicio|dia_e_mes }} a {{ semana.fim|dia_e_mes }}: <strong>{{ valor }}</strong></span>
+</li>

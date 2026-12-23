@@ -416,3 +416,35 @@ class DemandaTests(PainelTestCase):
         self.assertEqual([(item.mesa.titulo, item.livres) for item in com_sobra],
                          [('Catan', 9), ('Ordem', 8), ('Tormenta', 6)])
         self.assertIn(meio, [item.mesa for item in self.painel().demanda.com_fila])
+
+
+class EvolucaoTests(PainelTestCase):
+    """8 blocos de 7 dias até agora (quinta, 10/12, 12h); o último é "os últimos 7 dias"."""
+
+    def test_oito_semanas_da_mais_antiga_para_a_mais_recente(self):
+        evolucao = self.painel().evolucao
+        self.assertEqual(len(evolucao), 8)
+        self.assertEqual((evolucao[0].inicio, evolucao[0].fim), (dia(-56, 12).date(), dia(-49, 12).date()))
+        self.assertEqual((evolucao[-1].inicio, evolucao[-1].fim), (dia(-7, 12).date(), dia(0, 12).date()))
+
+    def test_horas_e_pessoas_de_cada_semana(self):
+        evolucao = self.painel().evolucao
+        # A última semana é igual aos números dos últimos 7 dias; a anterior tem a Antiga.
+        ultimos = self.painel().ultimos
+        self.assertEqual((evolucao[-1].horas, evolucao[-1].pessoas), (ultimos.horas, ultimos.pessoas))
+        self.assertEqual((evolucao[-2].horas, evolucao[-2].pessoas), (timedelta(hours=4), 2))
+        self.assertEqual([s.pessoas for s in evolucao[:-2]], [0] * 6)
+
+    def test_alturas_em_relacao_a_maior_semana(self):
+        evolucao = self.painel().evolucao
+        # 7h30 é a maior; 4h é 53%. 5 pessoas é a maior; 2 é 40%.
+        self.assertEqual((evolucao[-1].altura_horas, evolucao[-2].altura_horas, evolucao[0].altura_horas), (100, 53, 0))
+        self.assertEqual((evolucao[-1].altura_pessoas, evolucao[-2].altura_pessoas), (100, 40))
+
+    def test_a_oitava_semana_entra_mesmo_no_periodo_de_7_dias(self):
+        self.mesa('Velha', dia(-50, 19), dia(-50, 23), vieram=[self.jogadores[0]])
+        self.assertEqual(self.painel().evolucao[0].horas, timedelta(hours=4))
+
+    def test_sem_mesas_tudo_zero(self):
+        Mesa.objects.all().delete()
+        self.assertEqual({(s.altura_horas, s.altura_pessoas) for s in self.painel().evolucao}, {(0, 0)})
