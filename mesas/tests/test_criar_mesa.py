@@ -123,6 +123,16 @@ class EstimativaTests(CriarMesaTestCase):
     def amanha(self):
         return (timezone.localdate() + timedelta(days=1)).isoformat()
 
+    def test_formulario_recem_aberto_nao_avisa_do_horario_sugerido(self):
+        # Caio já tem mesa amanhã às 19h, o dia e o horário que o formulário sugere.
+        Mesa.objects.create(loja=self.loja, jogo=self.catan, organizador=self.caio, vagas=3, titulo='Catan do Caio',
+                            inicio=amanha_as(19), fim=amanha_as(22))
+        aberto = self.client.get(reverse('mesas:criar_mesa') + '?loja=dalaran')
+        self.assertContains(aberto, 'cada pessoa paga')
+        self.assertNotContains(aberto, 'Catan do Caio')
+        # Ao mexer em qualquer campo, o aviso aparece.
+        self.assertContains(self.estimativa(dia=self.amanha()), 'Catan do Caio')
+
     def test_devolve_so_a_caixa(self):
         assert_pedaco(self, self.estimativa(), '<div id="estimativa"')
 

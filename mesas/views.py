@@ -214,6 +214,10 @@ def criar_mesa(request):
     if estimativa and form.has_error('horario'):
         # A recusa (loja cheia, conflito) já está no campo do horário: não repete na caixa.
         estimativa |= {'conflito': None, 'livres': None}
+    elif estimativa and request.method == 'GET':
+        # O dia e o horário ainda são os sugeridos: só o custo. Os avisos de conflito
+        # e de lugares vêm quando a pessoa mexe no formulário (estimativa_da_mesa).
+        estimativa |= {'conflito': None, 'livres': None}
     return render(request, 'mesas/criar_mesa.html', {'form': form, 'estimativa': estimativa})
 
 
