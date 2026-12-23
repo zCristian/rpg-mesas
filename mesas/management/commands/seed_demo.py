@@ -43,7 +43,7 @@ from mesas.services import pico_de_ocupacao
 LOJA = {
     'slug': 'dalaran',
     'nome': 'Dalaran Games',
-    'endereco': 'Endereço de demonstração',
+    'endereco': 'R. Fernando de Noronha, 212 - fundos - Atiradores',
     'cidade': 'Joinville',
     'lugares': 20,
     'modelo_cobranca': Loja.ModeloCobranca.HORA_MESA,

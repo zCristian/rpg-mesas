@@ -31,10 +31,8 @@
 
   --rm-ambar: #8a5200;          /* destaque de atenção (lista de espera) */
   --rm-ambar-fundo: #fbefd9;
-  --rm-ambar-borda: #efd6a6;    /* o aviso de demonstração */
   --rm-ambar-texto: #6b4000;    /* texto âmbar sobre fundo claro */
   --rm-ambar-numero: #7a4900;   /* o número grande de um destaque de atenção */
-  --rm-ambar-aviso: #573400;    /* o texto do aviso de demonstração */
 
   --rm-vermelho: #b4233a;       /* cancelar a mesa */
   --rm-vermelho-texto: #95182c; /* texto sobre o fundo vermelho */

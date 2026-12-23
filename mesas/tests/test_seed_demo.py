@@ -5,13 +5,16 @@ Conferem as regras olhando o banco, sem confiar no que o comando diz de si.
 
 from datetime import timedelta
 from decimal import Decimal
+from importlib import import_module
 from io import StringIO
 
+from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.core.management import CommandError, call_command
 from django.test import TestCase
 from django.utils import timezone
 
+from mesas.management.commands.seed_demo import LOJA
 from mesas.models import EventoLoja, Inscricao, Loja, Mesa
 from mesas.painel import periodo_por_semanas, painel_da_loja
 from mesas.services import pico_de_ocupacao
@@ -178,3 +181,22 @@ class SeedDemoDeNovoTests(TestCase):
     def test_se_vazio_e_recriar_juntos_sao_recusados(self):
         with self.assertRaises(CommandError):
             rodar('--se-vazio', '--recriar')
+
+
+class EnderecoDaDemoTests(TestCase):
+    """A migration 0004 troca só o texto provisório da loja de demonstração."""
+
+    def depois_da_migration(self, **loja):
+        dados = {'nome': 'Loja', 'slug': 'dalaran', 'endereco': 'Endereço de demonstração', 'cidade': 'Joinville',
+                 'lugares': 10, 'modelo_cobranca': Loja.ModeloCobranca.CONSUMO, 'demonstracao': True, **loja}
+        loja = Loja.objects.create(**dados)
+        import_module('mesas.migrations.0004_endereco_da_demo').endereco_da_dalaran(apps, None)
+        loja.refresh_from_db()
+        return loja.endereco
+
+    def test_troca_o_texto_provisorio(self):
+        self.assertEqual(self.depois_da_migration(), LOJA['endereco'])
+
+    def test_nao_mexe_no_que_a_equipe_escreveu_nem_em_outra_loja(self):
+        self.assertEqual(self.depois_da_migration(endereco='Rua Nova, 10'), 'Rua Nova, 10')
+        self.assertEqual(self.depois_da_migration(slug='yona'), 'Endereço de demonstração')

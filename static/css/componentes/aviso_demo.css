@@ -1,5 +1,6 @@
 /*
  * Aviso de demonstração, no topo das páginas de uma loja de demonstração.
+ * Neutro: o âmbar é só da lista de espera.
  *
  * Template: templates/cotton/aviso_demo.html: <c-aviso-demo />
  */
@@ -7,9 +8,7 @@
 .aviso-demo {
   margin-bottom: 1.25rem;
   padding: 0.6rem 0.875rem;
-  border: 1px solid var(--rm-ambar-borda);
   border-radius: var(--bs-border-radius);
-  background: var(--rm-ambar-fundo);
-  color: var(--rm-ambar-aviso);
+  background: var(--rm-borda);
   font-size: 0.9rem;
 }

@@ -7,7 +7,7 @@
   <a class="cartao cartao-link" href="{{ loja.get_absolute_url }}">
     <span class="cartao-linha">
       <span class="cartao-titulo">{{ loja.nome }}</span>
-      {% if loja.demonstracao %}<span class="selo selo-demo">Demonstração</span>{% endif %}
+      {% if loja.demonstracao %}<span class="selo">Demonstração</span>{% endif %}
     </span>
     <span class="cartao-detalhe">
       {{ loja.cidade }} · {{ loja.mesas_marcadas }} mesa{{ loja.mesas_marcadas|pluralize }} marcada{{ loja.mesas_marcadas|pluralize }}

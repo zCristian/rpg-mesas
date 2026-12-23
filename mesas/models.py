@@ -97,7 +97,7 @@ class Loja(models.Model):
     demonstracao = models.BooleanField(
         'demonstração', default=False,
         help_text=(
-            'Loja e mesas fictícias, para apresentar o app: as páginas mostram um aviso '
+            'Mesas fictícias, para apresentar o app: as páginas mostram um aviso '
             'e ficam fora dos buscadores (Google).'
         ),
     )
