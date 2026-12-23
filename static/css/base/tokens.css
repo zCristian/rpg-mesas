@@ -18,6 +18,7 @@
   --rm-sobre-cor: #fff;         /* texto sobre fundo escuro ou colorido */
   --rm-impressao: #fff;         /* a folha impressa (o QR do check-in) */
   --rm-borda: #e4e5ec;
+  --rm-borda-campo: #8a8a9a;    /* contorno dos campos de formulário (3:1 com o papel e o branco) */
   --rm-borda-forte: #c9cad6;    /* botões discretos (sair, Google) */
 
   --rm-principal: #6a3fd6;      /* a cor do site: botões, links, o dado (6,4:1 com o branco) */

@@ -13,3 +13,16 @@
 .campo .form-text {
   color: var(--bs-secondary-color);
 }
+
+/* Os campos são brancos, com um contorno que se vê no celular com pouco brilho. */
+.form-control,
+.form-select {
+  border-color: var(--rm-borda-campo);
+}
+
+.form-control,
+.form-select,
+.form-control:focus,
+.form-select:focus {
+  background-color: var(--rm-superficie);
+}
