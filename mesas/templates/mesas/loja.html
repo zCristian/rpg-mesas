@@ -18,7 +18,7 @@
     <p class="cabecalho-detalhe">{{ loja|cobranca_da_loja }}</p>
     <div class="botoes-loja">
       <a class="btn btn-primary btn-sm" href="{% url 'mesas:criar_mesa' %}?loja={{ loja.slug }}">Criar mesa aqui</a>
-      <a class="btn btn-light btn-sm" href="{{ link_whatsapp }}" target="_blank" rel="noopener">Compartilhar no WhatsApp</a>
+      <a class="btn btn-light btn-sm" href="{{ link_whatsapp }}" target="_blank" rel="noopener" aria-label="Compartilhar no WhatsApp">Compartilhar</a>
       {% if e_da_equipe %}<a class="btn btn-light btn-sm" href="{% url 'mesas:painel' loja.slug %}">Painel da loja</a>{% endif %}
     </div>
   </c-cabecalho>
@@ -49,7 +49,7 @@
     {% empty %}
       <p class="vazio">
         {% if tipo_rotulo %}
-          Nenhuma mesa de {{ tipo_rotulo|lower }} nos próximos dias. <a href="{{ loja.get_absolute_url }}">Ver todas</a>
+          Nenhuma mesa de {{ tipo_rotulo }} nos próximos dias.
         {% else %}
           Nenhuma mesa marcada para os próximos dias.
         {% endif %}

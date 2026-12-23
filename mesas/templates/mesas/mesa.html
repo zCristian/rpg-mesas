@@ -15,7 +15,8 @@
   {# O link pode ter circulado no WhatsApp: a página abre, mas avisa. #}
   {% if estado.situacao == "cancelada" %}
     <div class="alert alert-danger" role="status">
-      Esta mesa foi cancelada. <a href="{{ mesa.loja.get_absolute_url }}">Veja as outras mesas da {{ mesa.loja.nome }}</a>.
+      Esta mesa foi cancelada.
+      {% if participacao.papel == "organizador" %}Avise quem estava inscrito.{% else %}<a href="{{ mesa.loja.get_absolute_url }}">Veja as outras mesas da {{ mesa.loja.nome }}</a>.{% endif %}
     </div>
   {% elif estado.situacao == "encerrada" %}
     <div class="alert alert-secondary" role="status">
@@ -49,13 +50,8 @@
           {% endif %}
           {% if estado.situacao != "encerrada" %}
             <div class="mesa-situacao{% if a_vista and estado.situacao == 'vagas' %} visually-hidden{% endif %}">
-              {% if estado.situacao == "lotada" %}
-                {# O botão já diz "lista de espera" (pedido de 2026-12-23). #}
-                <span class="situacao situacao-fila">Lotada{% if estado.espera %}, {{ estado.espera }} na fila{% endif %}</span>
-              {% else %}
-                <c-situacao :estado="estado" />
-                {% if estado.aceita_inscricao %}<span class="{% if a_vista %}visually-hidden{% else %}nota{% endif %}">{{ mesa.confirmados }} de {{ mesa.vagas }} jogador{{ mesa.vagas|pluralize:"es" }} confirmado{{ mesa.confirmados|pluralize }}</span>{% endif %}
-              {% endif %}
+              <c-situacao :estado="estado" />
+              {% if estado.aceita_inscricao and estado.situacao != "lotada" %}<span class="{% if a_vista %}visually-hidden{% else %}nota{% endif %}">{{ mesa.confirmados }} de {{ mesa.vagas }} jogador{{ mesa.vagas|pluralize:"es" }} confirmado{{ mesa.confirmados|pluralize }}</span>{% endif %}
             </div>
             {% if estado.espera and estado.aceita_inscricao and estado.situacao != "lotada" %}
               <p class="nota text-center mt-2">{{ estado.espera }} {% if estado.espera == 1 %}pessoa{% else %}pessoas{% endif %} na lista de espera.</p>
@@ -112,19 +108,19 @@
     {% if erro %}<div class="alert alert-danger mb-0 recusa" role="alert" tabindex="-1" autofocus>{{ erro }}</div>{% endif %}
 
     {% if participacao.papel == "organizador" %}
-      <p class="lugar">{% if estado.situacao == "encerrada" %}Você organizou esta mesa.{% else %}Você organiza esta mesa.{% endif %}</p>
+      <p class="lugar lugar-texto">{% if estado.situacao == "encerrada" %}Você organizou esta mesa.{% else %}Você organiza esta mesa.{% endif %}</p>
     {% elif participacao.papel == "confirmado" %}
       {% if participacao.checkin_em %}
         <p class="lugar lugar-dentro" role="status">Presença confirmada às {{ participacao.checkin_em|hora }}.{% if estado.situacao != "encerrada" %} Bom jogo!{% endif %}</p>
       {% elif estado.situacao == "encerrada" %}
-        <p class="lugar">Você tinha lugar nesta mesa, sem check-in.</p>
+        <p class="lugar lugar-texto">Você tinha lugar nesta mesa, sem <span class="text-nowrap">check-in</span>.</p>
       {% elif participacao.checkin_aberto %}
         <p class="lugar lugar-dentro" role="status">
-          Você está na mesa! O check-in está aberto.
+          Você está na mesa! O <span class="text-nowrap">check-in</span> está aberto.
           <span class="nota">Leia o QR code da mesa com a câmera do celular.</span>
         </p>
       {% else %}
-        <p class="lugar lugar-texto" role="status"><strong>Você está na mesa!</strong> No dia, faça check-in na loja a partir das {{ mesa.checkin_abre_em|hora }}.</p>
+        <p class="lugar lugar-texto" role="status"><strong>Você está na mesa!</strong> No dia, faça <span class="text-nowrap">check-in</span> na loja a partir das {{ mesa.checkin_abre_em|hora }}.</p>
       {% endif %}
     {% elif participacao.papel == "espera" %}
       <div class="lugar lugar-espera" role="status">

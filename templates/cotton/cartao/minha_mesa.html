@@ -21,9 +21,9 @@
         {% elif item.papel == "organizador" %}
           <span class="situacao situacao-agora">Você organiza</span>
         {% elif item.checkin_em %}
-          <span class="situacao situacao-ultima">Presença confirmada</span>
+          <span class="situacao situacao-vagas"><span aria-hidden="true">✓</span> Presença confirmada</span>
         {% elif item.papel == "confirmado" %}
-          <span class="situacao situacao-ultima">Você está na mesa</span>
+          <span class="situacao situacao-dentro">Você está na mesa</span>
         {% else %}
           <span class="situacao situacao-fila">Lista de espera, em {{ item.posicao }}º</span>
         {% endif %}

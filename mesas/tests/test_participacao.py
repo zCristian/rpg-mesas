@@ -113,7 +113,7 @@ class ConflitoDeHorarioTests(ParticipacaoTestCase):
         tormenta = self.criar_mesa(as_(19), as_(23), titulo='Tormenta')
         catan = self.criar_mesa(as_(20), as_(22), titulo='Catan', jogo=self.catan)
         (ana,) = self.entrar(tormenta, 'ana')
-        with self.assertRaisesMessage(OperacaoRecusada, 'Você já está na mesa "Tormenta" nesse horário (10/12, 19:00–23:00)'):
+        with self.assertRaisesMessage(OperacaoRecusada, 'Você já está na mesa "Tormenta" nesse horário (10/12, 19h–23h)'):
             services.entrar_na_mesa(catan, ana.usuario, agora=ANTES)
 
     def test_a_espera_tambem_conta(self):

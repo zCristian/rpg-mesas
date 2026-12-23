@@ -111,10 +111,18 @@ class CriarMesaTests(CriarMesaTestCase):
                             inicio=amanha_as(19) + timedelta(days=1), fim=amanha_as(22) + timedelta(days=1))
         resposta = self.criar()
         self.assertFormError(resposta.context['form'], 'horario', [
-            f'Você já está na mesa "Catan do Caio" nesse horário ({timezone.localtime(amanha_as(19) + timedelta(days=1)):%d/%m}, 19:00–22:00). '
+            f'Você já está na mesa "Catan do Caio" nesse horário ({timezone.localtime(amanha_as(19) + timedelta(days=1)):%d/%m}, 19h–22h). '
             'Uma pessoa ocupa um lugar só por vez.',
         ])
         self.assertContains(resposta, 'Catan do Caio', count=1)  # a caixa da estimativa não repete
+
+    def test_o_erro_e_a_ajuda_estao_ligados_ao_campo(self):
+        # O Django aponta o campo para estes ids; sem eles, o leitor de tela não lê o motivo.
+        resposta = self.criar(vagas='', titulo='')
+        self.assertContains(resposta, 'aria-describedby="id_vagas_helptext id_vagas_error"')
+        for id_do_texto in ('id_vagas_helptext', 'id_vagas_error', 'id_titulo_error'):
+            with self.subTest(id_do_texto):
+                self.assertContains(resposta, f' id="{id_do_texto}"', count=1)
 
 
 class EstimativaTests(CriarMesaTestCase):

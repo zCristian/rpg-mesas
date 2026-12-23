@@ -12,6 +12,11 @@
   margin: 0.35rem 0;
 }
 
+/* Sem nada antes, o título começa na mesma altura em todas as telas. */
+.cabecalho > h1:first-child {
+  margin-top: 0;
+}
+
 .cabecalho-detalhe {
   margin-bottom: 0.5rem;
   color: var(--bs-secondary-color);

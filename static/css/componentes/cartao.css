@@ -32,8 +32,14 @@
 }
 
 .cartao-link:hover {
-  --peca-lado: var(--rm-principal);
   color: inherit;
+}
+
+/* Só com mouse: no celular, a cor ficaria acesa depois do toque. */
+@media (hover: hover) {
+  .cartao-link:hover {
+    --peca-lado: var(--rm-principal);
+  }
 }
 
 .cartao-linha {

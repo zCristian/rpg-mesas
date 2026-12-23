@@ -11,6 +11,10 @@
   margin-bottom: 0.35rem;
 }
 
+.cabecalho-detalhe + .lugar {
+  margin-top: 1.25rem;
+}
+
 .btn-google {
   display: flex;
   align-items: center;

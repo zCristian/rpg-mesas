@@ -11,7 +11,7 @@
   <a class="voltar nao-imprimir" href="{{ mesa.get_absolute_url }}">← Voltar para a mesa</a>
 
   {% if mesa.status == "cancelada" %}
-    <div class="alert alert-danger" role="status">Esta mesa foi cancelada: o check-in não vale mais.</div>
+    <div class="alert alert-danger" role="status">Esta mesa foi cancelada: o <span class="text-nowrap">check-in</span> não vale mais.</div>
   {% else %}
     <section class="qr-cartao" aria-labelledby="qr-titulo">
       <p class="qr-loja">{{ mesa.loja.nome }}</p>
@@ -24,11 +24,11 @@
 
     <div class="acoes nao-imprimir">
       {% if encerrada %}
-        <p class="nota">O check-in fechou às {{ mesa.fim|hora }}, no fim da mesa.</p>
+        <p class="nota">O <span class="text-nowrap">check-in</span> fechou às {{ mesa.fim|hora }}, no fim da mesa.</p>
       {% elif checkin_aberto %}
         <p class="lugar lugar-dentro" role="status">Check-in aberto até as {{ mesa.fim|hora }}.</p>
       {% else %}
-        <p class="nota">O check-in abre às {{ mesa.checkin_abre_em|hora }} do dia da mesa. Dá para imprimir antes.</p>
+        <p class="nota">O <span class="text-nowrap">check-in</span> abre às {{ mesa.checkin_abre_em|hora }} do dia da mesa. Dá para imprimir antes.</p>
       {% endif %}
       <button type="button" class="btn btn-light" onclick="window.print()">Imprimir</button>
     </div>

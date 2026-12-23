@@ -5,6 +5,8 @@
   rótulo fica só para os leitores de tela); passos (número ou lista curta, com
   − e + dos lados: a página carrega o static/js/passos.js).
   Um campo de RadioSelect vira uma peça por opção.
+  O Django liga o campo à ajuda e aos erros (aria-describedby) por estes ids:
+  <id do campo>_helptext e <id do campo>_error.
 {% endcomment %}
 <c-vars campo rotulo ajuda sem_rotulo passos />
 {% if campo.is_hidden %}
@@ -13,18 +15,17 @@
   <div class="form-check campo">
     {{ campo|controle }}
     <label class="form-check-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
-    {% for erro in campo.errors %}<div class="invalid-feedback d-block">{{ erro }}</div>{% endfor %}
+    {% partial textos %}
   </div>
 {% elif campo|e_escolha %}
-  <fieldset class="campo escolhas">
+  <fieldset class="campo escolhas"{% if campo.aria_describedby %} aria-describedby="{{ campo.aria_describedby }}"{% endif %}>
     <legend class="form-label{% if sem_rotulo %} visually-hidden{% endif %}">{{ rotulo|default:campo.label }}</legend>
     <div class="escolhas-opcoes">
       {% for opcao in campo %}
         <div class="escolha">{{ opcao.tag }}<label for="{{ opcao.id_for_label }}">{{ opcao.choice_label }}</label></div>
       {% endfor %}
     </div>
-    {% if ajuda or campo.help_text %}<div class="form-text">{{ ajuda|default:campo.help_text }}</div>{% endif %}
-    {% for erro in campo.errors %}<div class="invalid-feedback d-block">{{ erro }}</div>{% endfor %}
+    {% partial textos %}
   </fieldset>
 {% else %}
   <div class="campo">
@@ -38,7 +39,10 @@
     {% else %}
       {{ campo|controle }}
     {% endif %}
-    {% if ajuda or campo.help_text %}<div class="form-text">{{ ajuda|default:campo.help_text }}</div>{% endif %}
-    {% for erro in campo.errors %}<div class="invalid-feedback d-block">{{ erro }}</div>{% endfor %}
+    {% partial textos %}
   </div>
 {% endif %}
+{% partialdef textos %}
+  {% if ajuda or campo.help_text %}<div class="form-text" id="{{ campo.auto_id }}_helptext">{{ ajuda|default:campo.help_text }}</div>{% endif %}
+  {% if campo.errors %}<div class="invalid-feedback d-block" id="{{ campo.auto_id }}_error">{% for erro in campo.errors %}<div>{{ erro }}</div>{% endfor %}</div>{% endif %}
+{% endpartialdef %}

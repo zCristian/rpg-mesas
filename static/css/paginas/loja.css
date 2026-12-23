@@ -20,6 +20,10 @@
   margin: 1.75rem 0 0.5rem;
 }
 
+.agenda > .vazio {
+  margin-top: 1.25rem;
+}
+
 .agenda-titulo {
   margin: 0;
   font-size: 1.25rem;

@@ -43,9 +43,20 @@
   padding-bottom: 0.6875rem;
 }
 
+/* Com erro: a linha vermelha e a mensagem embaixo, sem o "!" do Bootstrap. */
 .form-control.is-invalid,
 .form-select.is-invalid {
   box-shadow: inset 0 -2px 0 var(--rm-vermelho);
+}
+
+.form-control.is-invalid {
+  padding-right: 0.75rem;
+  background-image: none;
+}
+
+.form-select.is-invalid:not([multiple]):not([size]) {
+  --bs-form-select-bg-icon: none;
+  padding-right: 2.25rem;
 }
 
 /* No campo, o foco é um contorno (vermelho se tem erro). */

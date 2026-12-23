@@ -20,8 +20,8 @@
         {% for item in painel.hoje %}
           <li class="linha-painel">
             <a class="linha-painel-mesa" href="{{ item.mesa.get_absolute_url }}">
-              <span class="horario">{{ item.mesa.inicio|hora }}–{{ item.mesa.fim|hora }}</span>
-              {{ item.mesa.titulo }}
+              <span><span class="horario">{{ item.mesa.inicio|hora }}–{{ item.mesa.fim|hora }}</span>{{ item.mesa.titulo }}</span>
+              <c-icone nome="seta" />
             </a>
             <span class="nota">{{ item.vieram }} de {{ item.com_lugar }} chegaram</span>
             <a class="btn btn-light btn-sm" href="{% url 'mesas:qr_da_mesa' item.mesa.pk %}">Mostrar QR</a>
@@ -141,21 +141,11 @@
                 {% for item in painel.jogos %}
                   <c-ranking.item :nome="item.jogo.nome" :numero="item.pessoas" leitura=" pessoa{{ item.pessoas|pluralize }}"
                                   :valor="item.pessoas" :maior="maior" :tabuleiro="item.tabuleiro">
-                    <span class="ranking-detalhe"><span>{{ item.mesas }} mesa{{ item.mesas|pluralize }} · {{ item.horas|duracao }}</span></span>
-                    {% if item.de_fora or item.ao_mesmo_tempo > 1 or item.repetiram %}
-                      {# Os sinais de gargalo: fila, exemplares em uso ao mesmo tempo e público para expansões. #}
-                      <ul class="sinais">
-                        {% if item.de_fora %}
-                          <li class="situacao situacao-fila">{{ item.de_fora }} de fora</li>
-                        {% endif %}
-                        {% if item.ao_mesmo_tempo > 1 %}
-                          <li class="situacao">{{ item.ao_mesmo_tempo }} ao mesmo tempo</li>
-                        {% endif %}
-                        {% if item.repetiram %}
-                          <li class="situacao situacao-vagas">{{ item.repetiram }} {{ item.repetiram|pluralize:"jogou,jogaram" }} 3+ vezes</li>
-                        {% endif %}
-                      </ul>
-                    {% endif %}
+                    {# Os sinais de gargalo: exemplares em uso ao mesmo tempo, público para expansões e, em pílula, a fila. #}
+                    <span class="ranking-detalhe">
+                      <span>{{ item.mesas }} mesa{{ item.mesas|pluralize }} · {{ item.horas|duracao }}{% if item.ao_mesmo_tempo > 1 %} · {{ item.ao_mesmo_tempo }} ao mesmo tempo{% endif %}{% if item.repetiram %} · {{ item.repetiram }} {{ item.repetiram|pluralize:"jogou,jogaram" }} 3+ vezes{% endif %}</span>
+                      {% if item.de_fora %}<span class="situacao situacao-fila">{{ item.de_fora }} de fora</span>{% endif %}
+                    </span>
                   </c-ranking.item>
                 {% endfor %}
               {% endwith %}
@@ -212,7 +202,7 @@
                 <c-mais-mesas titulo="Mesas com vagas sobrando" contagem="{{ demanda.com_sobra|length }}">
                   {% for item in demanda.com_sobra %}
                     <c-lista-compacta.item :mesa="item.mesa" quando="{{ item.mesa.inicio|dia_curto }} · {{ item.mesa.inicio|hora }}">
-                      <span class="situacao">{{ item.livres }} de {{ item.mesa.vagas }} livre{{ item.livres|pluralize }}</span>
+                      <span class="nota">{{ item.livres }} de {{ item.mesa.vagas }} livre{{ item.livres|pluralize }}</span>
                     </c-lista-compacta.item>
                   {% endfor %}
                 </c-mais-mesas>
@@ -299,11 +289,11 @@
             {% if item.mesa.status == "cancelada" %}
               <span class="situacao situacao-cancelada">Cancelada</span>
             {% elif not item.com_lugar %}
-              <span class="situacao">Ninguém se inscreveu</span>
+              <span class="nota">Ninguém se inscreveu</span>
             {% elif not item.vieram %}
               <span class="situacao situacao-fila">Ninguém fez check-in</span>
             {% else %}
-              <span class="situacao situacao-vagas">{{ item.vieram }} de {{ item.com_lugar }} vieram</span>
+              <span class="nota">{{ item.vieram }} de {{ item.com_lugar }} vieram</span>
             {% endif %}
           </c-lista-compacta.item>
         {% endfor %}

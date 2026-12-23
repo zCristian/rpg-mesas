@@ -11,10 +11,11 @@
         {% for item in proximas %}<c-cartao.minha-mesa :item="item" />{% endfor %}
       </ul>
     {% else %}
-      <p class="vazio">
-        Você não está em nenhuma mesa marcada.
-        <a href="{% url 'mesas:home' %}">Veja as mesas das lojas</a> ou <a href="{% url 'mesas:criar_mesa' %}">crie uma</a>.
-      </p>
+      <p class="vazio">Você não está em nenhuma mesa marcada.</p>
+      <div class="acoes">
+        <a class="btn btn-primary btn-lg" href="{% url 'mesas:home' %}">Ver as mesas</a>
+        <a class="btn btn-light" href="{% url 'mesas:criar_mesa' %}">Criar mesa</a>
+      </div>
     {% endif %}
   </c-secao>
 
@@ -24,7 +25,7 @@
         {% for item in passadas %}
           <c-lista-compacta.item :mesa="item.mesa" quando="{{ item.mesa.inicio|dia_curto }} · {{ item.mesa.inicio|hora }} · {{ item.mesa.loja.nome }}">
             {# "Você jogou" só com check-in: sem ele, o fato, sem julgamento (decisão de 2026-12-22). #}
-            <span class="situacao">{% if item.papel == "organizador" %}Você organizou{% elif item.checkin_em %}Você jogou{% else %}Sem check-in{% endif %}</span>
+            <span class="nota">{% if item.papel == "organizador" %}Você organizou{% elif item.checkin_em %}Você jogou{% else %}Sem check-in{% endif %}</span>
           </c-lista-compacta.item>
         {% endfor %}
       </ul>

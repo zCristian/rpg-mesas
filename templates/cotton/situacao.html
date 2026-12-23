@@ -3,8 +3,8 @@
   A situação da mesa (services.Situacao), no cartão da agenda e na página da mesa.
   Verde: dá para entrar. Âmbar: lista de espera, que também é um jeito de entrar.
   Recebe: estado (services.EstadoDaMesa); compacta (o cartão da agenda: a lista
-  de espera numa pílula só, "Lista de espera, 2 na fila", sem a frase do lado;
-  pedido de 2026-12-23, "fica muito carregado").
+  de espera, "Lista de espera, 2 na fila"; na página da mesa, o motivo dela:
+  "Lotada, 2 na fila" ou "Loja cheia nesse horário").
   Para uma pílula com outro texto, use só o CSS: <span class="situacao situacao-fila">.
 {% endcomment %}
 <c-vars estado compacta />
@@ -16,11 +16,10 @@
   {% endif %}
 {% elif compacta and estado.aceita_inscricao %}{# lotada ou loja cheia: só sobra a lista de espera #}
   <span class="situacao situacao-fila">Lista de espera{% if estado.situacao == "lotada" and estado.espera %}, {{ estado.espera }} na fila{% endif %}</span>
-{% elif estado.situacao == "lotada" or estado.situacao == "loja_cheia" %}
-  <span class="situacao-espera">
-    <span class="situacao situacao-fila">Lista de espera</span>
-    {% if estado.situacao == "lotada" %}Mesa lotada{% if estado.espera %}, {{ estado.espera }} na fila{% endif %}{% else %}Loja cheia nesse horário{% endif %}
-  </span>
+{% elif estado.situacao == "lotada" %}{# o botão da página já diz "lista de espera" (pedido de 2026-12-23) #}
+  <span class="situacao situacao-fila">Lotada{% if estado.espera %}, {{ estado.espera }} na fila{% endif %}</span>
+{% elif estado.situacao == "loja_cheia" %}
+  <span class="situacao situacao-fila">Loja cheia nesse horário</span>
 {% elif estado.situacao == "andamento" %}
   <span class="situacao situacao-agora">Acontecendo agora</span>
 {% elif estado.situacao == "encerrada" %}

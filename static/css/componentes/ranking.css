@@ -113,10 +113,6 @@
   font-size: 0.8rem;
 }
 
-.ranking-item > .sinais {
-  grid-column: 1 / -1;
-}
-
 /* Regularidade: uma bolinha por semana do período, roxa se teve mesa. */
 .regularidade {
   display: inline-flex;
@@ -134,18 +130,4 @@
 
 .semana-com-mesa {
   background: var(--rm-principal);
-}
-
-/* Os sinais de gargalo de um jogo (fila, mesas ao mesmo tempo, quem repetiu). */
-.sinais {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  margin: 0.15rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sinais .situacao {
-  white-space: normal;
 }

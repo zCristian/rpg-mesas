@@ -5,7 +5,7 @@
 {% block content %}
   <section class="conta">
     <h1 class="conta-titulo">Criar conta</h1>
-    <p class="cabecalho-detalhe">Sem senha: mandamos um código para o seu e-mail.</p>
+    <p class="cabecalho-detalhe">Sem senha: mandamos um código para o seu <span class="text-nowrap">e-mail</span>.</p>
     <form class="formulario" method="post" action="{% url 'account_signup' %}">
       {% csrf_token %}
       {{ redirect_field }}

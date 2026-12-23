@@ -60,7 +60,7 @@ def loja(request, slug):
         'e_da_equipe': loja.e_da_equipe(request.user),  # mostra o link do painel
         'agenda': agenda,
         'hoje': timezone.localdate(agora),
-        'tipo_rotulo': Jogo.Tipo(tipo).label if tipo else '',
+        'tipo_rotulo': {Jogo.Tipo.RPG: 'RPG', Jogo.Tipo.TABULEIRO: 'tabuleiro'}.get(tipo, ''),  # no meio da frase
         'filtros': [
             {'rotulo': rotulo, 'url': f'{url_da_loja}?tipo={valor}' if valor else url_da_loja, 'ativo': valor == tipo}
             for valor, rotulo in [(None, 'Tudo'), *Jogo.Tipo.choices]
@@ -115,8 +115,6 @@ def cancelar(request, pk):
         services.cancelar_mesa(mesa, request.user)
     except services.OperacaoRecusada as recusa:
         messages.error(request, ' '.join(recusa.messages))
-    else:
-        messages.success(request, 'Mesa cancelada. Avise quem estava inscrito: a página da mesa já mostra o aviso.')
     return _ir_para(request, mesa.get_absolute_url())
 
 

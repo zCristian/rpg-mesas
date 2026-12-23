@@ -774,7 +774,7 @@ def mesas_da_pessoa(usuario, agora=None, passadas_max=20):
 
 def _dia_e_horario(mesa):
     inicio, fim = timezone.localtime(mesa.inicio), timezone.localtime(mesa.fim)
-    return f'{inicio:%d/%m}, {inicio:%H:%M}–{fim:%H:%M}'
+    return f'{inicio:%d/%m}, {formatos.hora(inicio)}–{formatos.hora(fim)}'
 
 
 @transaction.atomic

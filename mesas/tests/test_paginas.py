@@ -16,7 +16,8 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.defaults import server_error
 
-from mesas.models import Inscricao, Jogo, Loja, LojaMembro, Mesa
+from mesas import services
+from mesas.models import EventoLoja, Inscricao, Jogo, Loja, LojaMembro, Mesa
 
 from .base import assert_pedaco
 
@@ -77,6 +78,13 @@ class HomeTests(PaginasTestCase):
         self.assertContains(resposta, 'href="/l/dalaran/?tipo=rpg"')
         self.assertContains(resposta, 'href="/l/dalaran/?tipo=tabuleiro"')
         self.assertContains(resposta, '<span class="cartao-detalhe">1 mesa</span>', count=2, html=True)
+
+    def test_agenda_filtrada_sem_mesas_diz_o_tipo(self):
+        Mesa.objects.all().delete()
+        for tipo, nome in (('rpg', 'RPG'), ('tabuleiro', 'tabuleiro')):
+            with self.subTest(tipo):
+                self.assertContains(self.client.get(f'{self.loja.get_absolute_url()}?tipo={tipo}'),
+                                    f'Nenhuma mesa de {nome} nos próximos dias.')
 
     def test_o_dado_conta_so_o_que_a_agenda_mostra(self):
         agora = timezone.now()
@@ -306,6 +314,15 @@ class LugaresNaPaginaDaMesaTests(PaginasTestCase):
         self.assertNotContains(resposta, 'class="assentos"')
 
 
+    def test_loja_cheia_diz_o_motivo_uma_vez(self):
+        EventoLoja.objects.create(loja=self.loja, titulo='Torneio', inicio=self.mesa.inicio, fim=self.mesa.fim,
+                                  lugares=services.lugares_livres(self.loja, self.mesa.inicio, self.mesa.fim))
+        resposta = self.pagina()
+        self.assertContains(resposta, '<span class="situacao situacao-fila">Loja cheia nesse horário</span>', count=1, html=True)
+        self.assertContains(resposta, 'class="assento assento-fechado"', count=2)
+        self.assertContains(resposta, 'Entrar na lista de espera')
+
+
 class EntrarESairPelaPaginaTests(PaginasTestCase):
     """Os botões da página da mesa (as regras em si estão em test_participacao.py)."""
 
@@ -323,7 +340,7 @@ class EntrarESairPelaPaginaTests(PaginasTestCase):
         resposta = self.client.post(self.url('entrar'), headers=HTMX)
         self.assertEqual(self.inscricao().status, Inscricao.Status.CONFIRMADO)
         assert_pedaco(self, resposta, '<div id="mesa-corpo">')
-        self.assertContains(resposta, '<strong>Você está na mesa!</strong> No dia, faça check-in na loja a partir das 17h30.')
+        self.assertContains(resposta, '<strong>Você está na mesa!</strong> No dia, faça <span class="text-nowrap">check-in</span> na loja a partir das 17h30.')
         self.assertContains(resposta, 'class="assento assento-ocupado assento-voce"', count=1)
         self.assertNotContains(resposta, 'Caio S.')  # a peça da pessoa diz "Você"
         self.assertNotContains(resposta, 'assento-toque')  # já está dentro: o lugar livre não convida
@@ -386,7 +403,9 @@ class CancelarPelaPaginaTests(PaginasTestCase):
         self.assertEqual(resposta['HX-Redirect'], self.mesa.get_absolute_url())
         self.mesa.refresh_from_db()
         self.assertEqual(self.mesa.status, Mesa.Status.CANCELADA)
-        self.assertContains(self.client.get(self.mesa.get_absolute_url()), 'Mesa cancelada. Avise quem estava inscrito')
+        resposta = self.client.get(self.mesa.get_absolute_url())
+        self.assertContains(resposta, 'Avise quem estava inscrito.', count=1)
+        self.assertContains(resposta, 'class="alert', count=1)  # um aviso só, sem a mensagem repetida
 
     def test_quem_nao_organiza_nao_ve_nem_cancela(self):
         self.client.force_login(get_user_model().objects.get(username='j0'))
@@ -430,7 +449,7 @@ class MinhasMesasPaginaTests(PaginasTestCase):
         self.client.force_login(get_user_model().objects.create(username='nova'))
         resposta = self.client.get(reverse('mesas:minhas_mesas'))
         self.assertContains(resposta, 'Você não está em nenhuma mesa marcada.')
-        self.assertContains(resposta, f'href="{reverse("mesas:criar_mesa")}">crie uma</a>')
+        self.assertContains(resposta, f'href="{reverse("mesas:criar_mesa")}">Criar mesa</a>')
         self.assertNotContains(resposta, 'Passadas')
 
 
@@ -544,7 +563,7 @@ class CheckinPelaPaginaTests(MesaComCheckinAberto):
     def test_a_pagina_da_mesa_mostra_a_presenca_e_tira_o_sair(self):
         self.client.force_login(self.ana)
         resposta = self.client.get(self.agora.get_absolute_url())
-        self.assertContains(resposta, 'O check-in está aberto.')
+        self.assertContains(resposta, 'O <span class="text-nowrap">check-in</span> está aberto.')
         self.assertContains(resposta, 'Sair da mesa')
         self.client.get(self.url)
         resposta = self.client.get(self.agora.get_absolute_url())
@@ -703,7 +722,7 @@ class PainelDaLojaPaginaTests(PaginasTestCase):
         resposta = self.client.get(self.url)
         self.assertContains(resposta, 'Tabuleiro: 3h')
         self.assertNotContains(resposta, 'class="divisao"')  # um tipo só: sem a barra dividida
-        self.assertContains(resposta, '<li class="situacao situacao-fila">1 de fora</li>', html=True)
+        self.assertContains(resposta, '<span class="situacao situacao-fila">1 de fora</span>', html=True)
 
     def test_aviso_de_mesas_do_mesmo_jogo_ao_mesmo_tempo(self):
         outro = get_user_model().objects.create(username='outro')

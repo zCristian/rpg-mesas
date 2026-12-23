@@ -144,7 +144,18 @@
 .conteudo {
   padding-top: 1.5rem;
   padding-bottom: 2.5rem;
-  min-height: calc(100vh - 3.5rem - 4rem);
+}
+
+/* Em página curta, o conteúdo estica e o rodapé fica no pé da tela. */
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.conteudo {
+  flex: 1 0 auto;
 }
 
 h1, h2, h3 {
@@ -168,16 +179,21 @@ h1 {
 }
 
 .rodape {
-  padding-bottom: 2rem;
+  padding-bottom: 1.25rem;
   color: var(--bs-secondary-color);
   font-size: 0.875rem;
+}
+
+.rodape a {
+  display: inline-block;
+  padding: 0.75rem 0; /* 44px para o dedo */
 }
 
 /* A linha fica dentro das margens do container, na largura do conteúdo. */
 .rodape::before {
   content: "";
   display: block;
-  margin-bottom: 1.25rem;
+  margin-bottom: 0.5rem;
   border-top: 1px solid var(--rm-borda);
 }
 
@@ -186,10 +202,9 @@ h1 {
   font-size: 0.875rem;
 }
 
+/* Quando não há o que mostrar: só o texto, sem caixa. */
 .vazio {
-  padding: 1rem;
-  border: 1px dashed var(--rm-borda);
-  border-radius: 0.75rem;
+  margin: 0;
   color: var(--bs-secondary-color);
 }
 

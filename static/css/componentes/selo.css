@@ -6,6 +6,8 @@
  */
 
 .selo {
+  display: inline-block;
+  line-height: 1.5;
   padding: 0.1rem 0.55rem;
   border-radius: 0.5rem;
   background: var(--rm-borda);

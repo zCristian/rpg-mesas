@@ -16,6 +16,11 @@
   text-align: center;
 }
 
+/* Sem nada para fazer (mesa cancelada ou encerrada), não sobra um vão. */
+.acoes:not(:has(*)) {
+  display: none;
+}
+
 /* A recusa recebe o foco, e a tela rola até ela: longe da borda, para ser vista. */
 .recusa {
   scroll-margin-block: 25vh;
@@ -32,7 +37,7 @@
 
 /* "Você está na mesa!": o lugar roxo já diz; aqui só o que falta saber. */
 .lugar-texto {
-  padding: 0 0.25rem;
+  padding: 0;
   background: none;
   font-weight: 400;
 }

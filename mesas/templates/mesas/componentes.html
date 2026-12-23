@@ -154,6 +154,7 @@
         <li><c-icone nome="checkin" /> <code>checkin</code></li>
         <li><c-icone nome="mais" /> <code>mais</code></li>
         <li><c-icone nome="menos" /> <code>menos</code></li>
+        <li><c-icone nome="seta" /> <code>seta</code></li>
       </ul>
     </article>
 
@@ -181,7 +182,7 @@
           <li><code>{{ estado.situacao }}</code> <c-situacao :estado="estado" /></li>
         {% endfor %}
       </ul>
-      <p class="catalogo-descricao">Com <code>compacta</code> (o cartão da agenda), a lista de espera vira uma pílula só:</p>
+      <p class="catalogo-descricao">Na página da mesa, a pílula diz o motivo; com <code>compacta</code> (o cartão da agenda), diz que há lista de espera:</p>
       <ul class="catalogo-exemplo catalogo-lista">
         {% for estado in estados %}{% if estado.situacao == "lotada" or estado.situacao == "loja_cheia" %}
           <li><code>{{ estado.situacao }}</code> <c-situacao :estado="estado" compacta /></li>
@@ -427,13 +428,13 @@
       <p class="catalogo-descricao">Uma mesa numa lista compacta (<code>&lt;ul class="lista-compacta"&gt;</code>): o quando, o título e, entre as tags, a situação.</p>
       <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
         <c-lista-compacta.item :mesa="item.mesa" quando="{{ item.mesa.inicio|dia_curto }} · {{ item.mesa.inicio|hora }}">
-          <span class="situacao">2 de 4 livres</span>
+          <span class="nota">2 de 4 livres</span>
         </c-lista-compacta.item>
       {% endverbatim %}{% endfilter %}</code></pre>
       <div class="catalogo-exemplo cartao-painel">
         <ul class="lista-compacta">
           <c-lista-compacta.item :mesa="mesa" quando="{{ mesa.inicio|dia_curto }} · {{ mesa.inicio|hora }} · Bruno A.">
-            <span class="situacao">2 de 4 livres</span>
+            <span class="nota">2 de 4 livres</span>
           </c-lista-compacta.item>
         </ul>
       </div>

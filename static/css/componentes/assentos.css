@@ -111,8 +111,10 @@ span.assento-face {
   background: none;
 }
 
-.assento-toque:hover ~ .assento-peca {
-  --assento-lado: var(--rm-borda-campo);
+@media (hover: hover) {
+  .assento-toque:hover ~ .assento-peca {
+    --assento-lado: var(--rm-borda-campo);
+  }
 }
 
 .assento-toque:active ~ .assento-peca {

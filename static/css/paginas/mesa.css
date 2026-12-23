@@ -26,8 +26,7 @@
   margin-top: 0.875rem;
 }
 
-.assentos ~ .mesa-situacao,
-.assentos ~ .mesa-situacao .situacao-espera {
+.assentos ~ .mesa-situacao {
   justify-content: center;
 }
 

@@ -4,7 +4,7 @@
  * Template: templates/cotton/situacao.html: <c-situacao :estado="estado" /> (as outras pílulas usam só as classes)
  */
 
-/* Situação da mesa. Verde: dá para entrar. Âmbar: lista de espera. */
+/* Situação da mesa. Verde: dá para entrar. Âmbar: lista de espera. Roxo: você está dentro. */
 .situacao {
   display: inline-block;
   align-self: flex-start;
@@ -33,6 +33,11 @@
   color: var(--rm-ambar-texto);
 }
 
+.situacao-dentro {
+  background: var(--rm-principal-fundo);
+  color: var(--rm-principal-escuro);
+}
+
 .situacao-agora {
   background: var(--rm-tinta);
   color: var(--rm-sobre-cor);
@@ -41,14 +46,4 @@
 .situacao-cancelada {
   background: var(--rm-vermelho-fundo);
   color: var(--rm-vermelho-texto);
-}
-
-.situacao-espera {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 0.5rem;
-  color: var(--rm-ambar-texto);
-  font-size: 0.85rem;
-  font-weight: 500;
 }
