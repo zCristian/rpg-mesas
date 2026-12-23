@@ -448,3 +448,68 @@ class EvolucaoTests(PainelTestCase):
     def test_sem_mesas_tudo_zero(self):
         Mesa.objects.all().delete()
         self.assertEqual({(s.altura_horas, s.altura_pessoas) for s in self.painel().evolucao}, {(0, 0)})
+
+
+class DestaquesTests(PainelTestCase):
+    """Nos últimos 7 dias do PainelTestCase: o mestre trouxe j1, j2 e j4 pela 1ª vez; 7h30 de mesa
+    contra 4h antes (+88%); nas 4 semanas, quarta às 19h juntou 4 pessoas e terça às 20h, 3."""
+
+    def destaques(self, **extra):
+        return self.painel(**extra).destaques
+
+    def test_os_destaques_do_cenario(self):
+        self.assertEqual(self.destaques(), [
+            'mestre trouxe 3 pessoas novas.',
+            'As horas de mesa subiram 88% em relação aos 7 dias anteriores.',
+            'Quarta às 19h é o horário mais cheio.',
+        ])
+
+    def test_fila_vem_primeiro_a_partir_de_3_pessoas(self):
+        j = self.jogadores
+        self.mesa('Catan lotado', dia(-5, 14), dia(-5, 17), vieram=[j[8]], espera=j[9:11], vagas=1, jogo=self.catan)
+        self.assertFalse(any('fila' in frase for frase in self.destaques()))  # 2 de fora: ainda não
+        Inscricao.objects.create(mesa=Mesa.objects.get(titulo='Catan lotado'), usuario=j[11], status=Inscricao.Status.ESPERA)
+        self.assertEqual(self.destaques()[0], 'Catan teve fila: 3 pessoas ficaram de fora. Vale outro exemplar ou mais mesas.')
+
+    def test_fila_no_rpg_pede_mais_mesas(self):
+        self.mesa('Tormenta lotada', dia(-5, 19), dia(-5, 23), vieram=[self.jogadores[8]],
+                  espera=self.jogadores[9:12], vagas=1)
+        self.assertEqual(self.destaques()[0], 'Tormenta20 teve fila: 3 pessoas ficaram de fora. Vale abrir mais mesas.')
+
+    def test_uma_pessoa_nova(self):
+        Inscricao.objects.filter(mesa=self.tormenta).update(checkin_em=None)  # sobra a Ordem: só j4 é nova
+        self.assertEqual(self.destaques()[0], 'mestre trouxe 1 pessoa nova.')
+
+    def test_horas_que_cairam_e_variacao_pequena(self):
+        # 7 dias antes: Antiga (4h) + 9h = 13h; agora 7h30 → caíram 42%.
+        self.mesa('Maratona', dia(-12, 9), dia(-12, 18), vieram=[self.jogadores[9]])
+        self.assertIn('As horas de mesa caíram 42% em relação aos 7 dias anteriores.', self.destaques())
+        Mesa.objects.filter(titulo='Maratona').update(fim=dia(-12, 12))  # 4h + 3h = 7h: +7%, não vale
+        self.assertFalse(any('horas de mesa' in frase for frase in self.destaques()))
+
+    def test_sem_periodo_anterior_sem_variacao(self):
+        self.antiga.delete()
+        self.assertFalse(any('horas de mesa' in frase for frase in self.destaques()))
+
+    def test_horario_mais_cheio_precisa_de_mais_de_um_horario(self):
+        self.ordem.delete()
+        self.antiga.delete()
+        self.assertFalse(any('mais cheio' in frase for frase in self.destaques()))
+
+    def test_expansoes_a_partir_de_3_pessoas(self):
+        j = self.jogadores
+        for n, d in enumerate([-6, -5, -4]):  # j8, j9 e o mestre jogam Catan em 3 dias
+            self.mesa(f'Catan {n}', dia(d, 9), dia(d, 12), vieram=j[8:10], jogo=self.catan)
+        self.assertIn('3 pessoas jogaram Catan 3 vezes ou mais: público para expansões.', self.destaques(semanas=4))
+
+    def test_no_maximo_4_na_ordem_combinada(self):
+        j = self.jogadores
+        self.mesa('Catan lotado', dia(-5, 14), dia(-5, 17), vieram=[j[8]], espera=j[9:12], vagas=1, jogo=self.catan)
+        for n, d in enumerate([-6, -4, -3]):  # com o Catan lotado, j8 e o mestre jogam Catan em 4 dias
+            self.mesa(f'Catan {n}', dia(d, 9), dia(d, 12), vieram=j[7:9], jogo=self.catan)
+        destaques = self.destaques()
+        self.assertEqual(len(destaques), 4)
+        self.assertTrue(destaques[0].startswith('Catan teve fila'))
+        self.assertTrue(destaques[1].startswith('mestre trouxe'))
+        self.assertTrue(destaques[2].startswith('As horas de mesa subiram'))
+        self.assertTrue(destaques[3].endswith('é o horário mais cheio.'))  # a de expansões ficou de fora

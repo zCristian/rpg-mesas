@@ -17,6 +17,12 @@
           {% endfor %}
         </nav>
       </div>
+      {% if painel.destaques %}
+        <h3 class="visually-hidden">Destaques</h3>
+        <ul class="destaques">
+          {% for frase in painel.destaques %}<li>{{ frase }}</li>{% endfor %}
+        </ul>
+      {% endif %}
       <dl class="detalhes painel-numeros">
         <div>
           <dt>Mesas realizadas</dt>

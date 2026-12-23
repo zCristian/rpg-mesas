@@ -42,6 +42,12 @@ MESAS_COM_FILA = 5          # quantas mesas com gente de fora a demanda lista
 MESAS_COM_SOBRA = 3         # e quantas com mais vagas sobrando
 SEMANAS_DA_EVOLUCAO = 8
 
+# Destaques: até 4 frases, cada uma só quando vale a pena dizer.
+MAXIMO_DE_DESTAQUES = 4
+FILA_QUE_IMPORTA = 3         # pessoas de fora num jogo
+VARIACAO_QUE_IMPORTA = 10    # % de horas de mesa em relação ao período anterior
+REPETIRAM_QUE_IMPORTA = 3    # pessoas que repetiram o jogo
+
 
 @dataclass(frozen=True)
 class Periodo:
@@ -210,6 +216,7 @@ class Barra:
 @dataclass(frozen=True)
 class PainelDaLoja:
     periodo: Periodo
+    destaques: list                # frases, da mais importante para a menos
     ultimos: NumerosDoPeriodo             # o período escolhido
     anteriores: NumerosDoPeriodo | None   # o de mesmo tamanho antes dele; None sem mesas nele
     organizadores: list            # Organizador, de quem mais trouxe gente para quem menos
@@ -264,12 +271,17 @@ def painel_da_loja(loja, periodo=PERIODO_PADRAO, agora=None):
     mais_cheios = [item for item in acabaram(agora - semanas_dos_cheios * SEMANA, agora) if item.realizada]
     dias, horarios = _dias_e_horarios(mais_cheios)
 
+    ultimos = _numeros(loja, no_periodo, estreias)
+    anteriores = _numeros(loja, anteriores, estreias) if anteriores else None
+    organizadores = _organizadores(loja, no_periodo, estreias, periodo, agora)
+    jogos = _jogos(no_periodo)
     return PainelDaLoja(
         periodo=periodo,
-        ultimos=_numeros(loja, no_periodo, estreias),
-        anteriores=_numeros(loja, anteriores, estreias) if anteriores else None,
-        organizadores=_organizadores(loja, no_periodo, estreias, periodo, agora),
-        jogos=_jogos(no_periodo),
+        destaques=_destaques(periodo, ultimos, anteriores, organizadores, jogos, mais_cheios),
+        ultimos=ultimos,
+        anteriores=anteriores,
+        organizadores=organizadores,
+        jogos=jogos,
         tipos=_tipos(no_periodo),
         frequencia=_frequencia(no_periodo, usuarios),
         demanda=_demanda(no_periodo),
@@ -285,6 +297,54 @@ def painel_da_loja(loja, periodo=PERIODO_PADRAO, agora=None):
         dias=dias,
         horarios=horarios,
     )
+
+
+def _destaques(periodo, ultimos, anteriores, organizadores, jogos, mais_cheios):
+    """As frases do topo do painel, nesta ordem, só quando valem a pena (decisão de 2026-12-22):
+
+    1. fila: o jogo com mais gente de fora, a partir de 3;
+    2. pessoas novas: o organizador que mais trouxe gente nova, a partir de 1;
+    3. horas de mesa: a variação em relação ao período anterior, se passar de 10%;
+    4. horário mais cheio: o dia da semana e a hora de início com mais gente, se houver mais de um;
+    5. expansões: o jogo com mais gente que jogou em 3 dias ou mais, a partir de 3.
+
+    Ficam as 4 primeiras que valerem.
+    """
+    frases = []
+
+    fila = max(jogos, key=lambda item: item.de_fora, default=None)
+    if fila and fila.de_fora >= FILA_QUE_IMPORTA:
+        exemplar = fila.jogo.tipo == Jogo.Tipo.TABULEIRO and not fila.jogo.variados
+        saida = 'Vale outro exemplar ou mais mesas.' if exemplar else 'Vale abrir mais mesas.'
+        frases.append(f'{fila.jogo.nome} teve fila: {fila.de_fora} pessoas ficaram de fora. {saida}')
+
+    quem = max(organizadores, key=lambda organizador: organizador.novas, default=None)
+    if quem and quem.novas:
+        novas = f'{quem.novas} pessoa nova' if quem.novas == 1 else f'{quem.novas} pessoas novas'
+        frases.append(f'{quem.pessoa.nome_publico} trouxe {novas}.')
+
+    if anteriores and anteriores.horas:
+        variacao = math.floor(100 * (ultimos.horas - anteriores.horas) / anteriores.horas + 0.5)
+        if abs(variacao) > VARIACAO_QUE_IMPORTA:
+            rumo = 'subiram' if variacao > 0 else 'caíram'
+            frases.append(f'As horas de mesa {rumo} {abs(variacao)}% em relação {periodo.anteriores}.')
+
+    por_horario = Counter()
+    for item in mais_cheios:
+        inicio = timezone.localtime(item.mesa.inicio)
+        por_horario[inicio.weekday(), inicio.hour] += len(item.presentes)
+    primeiro, *resto = por_horario.most_common(2) or [None]
+    if primeiro and resto and primeiro[1] > resto[0][1]:  # empate não é "o mais cheio"
+        (dia, hora), _ = primeiro
+        frases.append(f'{formatos.DIAS[dia]} às {hora}h é o horário mais cheio.')
+
+    fieis = max((item for item in jogos if not item.jogo.variados), key=lambda item: item.repetiram, default=None)
+    if fieis and fieis.repetiram >= REPETIRAM_QUE_IMPORTA:
+        publico = 'expansões' if fieis.jogo.tipo == Jogo.Tipo.TABULEIRO else 'livros e suplementos'
+        frases.append(f'{fieis.repetiram} pessoas jogaram {fieis.jogo.nome} {VEZES_PARA_REPETIR} vezes ou mais: '
+                      f'público para {publico}.')
+
+    return frases[:MAXIMO_DE_DESTAQUES]
 
 
 def _mesa_do_painel(mesa):

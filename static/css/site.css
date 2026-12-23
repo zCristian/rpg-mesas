@@ -799,6 +799,24 @@ h1, h2, h3 {
   margin: 0;
 }
 
+/* Destaques: as frases do topo do período, o que o painel acha que vale a pena saber. */
+.destaques {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.destaques li {
+  padding: 0.65rem 0.9rem;
+  border-left: 3px solid var(--rm-verde);
+  border-radius: 0.5rem;
+  background: var(--rm-verde-fundo);
+  color: var(--rm-verde-escuro);
+  font-weight: 500;
+}
+
 /* As linhas de números usam o visual dos detalhes da mesa, com o rótulo mais largo. */
 .painel-numeros > div {
   grid-template-columns: 7.5rem 1fr;

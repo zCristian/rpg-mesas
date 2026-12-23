@@ -565,6 +565,20 @@ class PainelDaLojaPaginaTests(PaginasTestCase):
         self.assertContains(self.client.get(self.url, {'semanas': '12'}, headers={'HX-Request': 'true'}),
                             'Últimas 8 semanas', count=0)  # a evolução não muda com o período
 
+    def test_destaques_no_topo_do_periodo(self):
+        ontem = timezone.now() - timedelta(days=1)
+        mesa = Mesa.objects.create(loja=self.loja, jogo=self.catan, organizador=self.mestre, vagas=3,
+                                   titulo='Catan de ontem', inicio=ontem - timedelta(hours=3), fim=ontem)
+        Inscricao.objects.create(mesa=mesa, usuario=get_user_model().objects.get(username='j0'),
+                                 status=Inscricao.Status.CONFIRMADO, checkin_em=mesa.inicio)
+        self.client.force_login(self.equipe)
+        resposta = self.client.get(self.url)
+        self.assertContains(resposta, '<ul class="destaques"><li>Bruno A. trouxe 1 pessoa nova.</li></ul>', html=True)
+
+    def test_sem_destaques_sem_a_lista(self):
+        self.client.force_login(self.equipe)
+        self.assertNotContains(self.client.get(self.url), 'class="destaques"')
+
     def test_link_do_painel_na_agenda_so_para_a_equipe(self):
         link = f'href="{self.url}">Painel da loja</a>'
         self.assertNotContains(self.client.get(self.url_loja()), link)
