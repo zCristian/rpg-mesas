@@ -24,7 +24,7 @@ def criar_mesa(duracao, vagas, modelo=Loja.ModeloCobranca.HORA_MESA,
 
 class CustoPorHoraDeMesaTests(SimpleTestCase):
     def test_horas_inteiras_divide_entre_vagas_e_organizador(self):
-        # O exemplo da demo: R$20 × 4h ÷ (4 vagas + organizador) = R$16
+        # O exemplo da nota 10: R$20 × 4h ÷ (4 vagas + organizador) = R$16
         mesa = criar_mesa(timedelta(hours=4), vagas=4)
         self.assertEqual(mesa.custo_por_pessoa(), Decimal('16.00'))
 

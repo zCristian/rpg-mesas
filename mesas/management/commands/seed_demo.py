@@ -5,11 +5,15 @@
     python manage.py seed_demo --se-vazio  # só cria se a loja demo estiver vazia
                                            # (usado a cada início do servidor; ver bin/iniciar.sh)
 
-As datas são relativas a hoje: rode com --recriar perto da apresentação para
+As datas são relativas a hoje: rode com --recriar no dia da apresentação para
 a agenda ficar "desta semana". A programação segue a história da nota
 "08 - Demo para apresentação": a mesa de Tormenta na quinta à noite com 2
-vagas e R$16 por pessoa, uma mesa lotada com lista de espera e 8 semanas de
+vagas e R$12 por pessoa, uma mesa lotada com lista de espera e 8 semanas de
 histórico (check-ins e faltas) para o painel da loja.
+
+Tudo cabe no horário da loja (`ABERTA`). Nas festas de fim de ano (`FECHADA`),
+a mesa muda para o dia aberto mais perto: sem isso, o painel de janeiro
+mostraria uma mesa na noite de Natal.
 
 O histórico tem um perfil por organizador, para cada insight do painel (M5)
 contar uma história:
@@ -17,9 +21,9 @@ contar uma história:
   quem traz gente nova;
 - Camila (Ordem Paranormal, sexta): sempre lota, com lista de espera;
 - Diego (D&D, terça): campanha com o mesmo grupo, quase ninguém novo;
-- Larissa (tabuleiro): o Catan de sábado lota com fila e chama quem já jogou
-  Catan (o público para expansões); numa quinta, duas mesas de Catan ao mesmo
-  tempo (de novo na próxima quinta, para o aviso do painel).
+- Larissa (tabuleiro): a tarde de Catan, no sábado, lota com fila e chama quem
+  já jogou Catan (o público para expansões); numa quinta, duas mesas de Catan ao
+  mesmo tempo (de novo na próxima quinta, para o aviso do painel).
 A loja começa menor (terça, quinta e sexta) e cresce ao longo das semanas.
 
 Pode rodar em produção: os usuários da demo não têm senha (ninguém entra
@@ -51,6 +55,10 @@ LOJA = {
     'demonstracao': True,  # aviso nas páginas e fora do Google: a agenda é inventada
 }
 
+# Quando a loja abre, de segunda a domingo: pelo calendário público e pelos anúncios dela (2026-12-23).
+ABERTA = [('14:00', '22:00')] * 4 + [('10:00', '22:00'), ('10:00', '20:00'), ('14:00', '20:00')]
+FECHADA = {(24, 12), (25, 12), (31, 12), (1, 1)}  # (dia, mês)
+
 JOGOS = [  # slug, nome, tipo, variados (a mesa escolhe o jogo na hora)
     ('tormenta20', 'Tormenta20', Jogo.Tipo.RPG, False),
     ('dnd-5e', 'Dungeons & Dragons 5e', Jogo.Tipo.RPG, False),
@@ -58,6 +66,13 @@ JOGOS = [  # slug, nome, tipo, variados (a mesa escolhe o jogo na hora)
     ('catan', 'Catan', Jogo.Tipo.TABULEIRO, False),
     ('terraforming-mars', 'Terraforming Mars', Jogo.Tipo.TABULEIRO, False),
     ('tabuleiro-variados', 'Jogos de tabuleiro variados', Jogo.Tipo.TABULEIRO, True),
+    # Só para a lista de criar mesa. Os de tabuleiro estão no acervo de aluguel da loja.
+    ('call-of-cthulhu', 'Call of Cthulhu', Jogo.Tipo.RPG, False),
+    ('vampiro-a-mascara', 'Vampiro: A Máscara', Jogo.Tipo.RPG, False),
+    ('7-wonders', '7 Wonders', Jogo.Tipo.TABULEIRO, False),
+    ('azul', 'Azul', Jogo.Tipo.TABULEIRO, False),
+    ('dixit', 'Dixit', Jogo.Tipo.TABULEIRO, False),
+    ('ticket-to-ride', 'Ticket to Ride', Jogo.Tipo.TABULEIRO, False),
 ]
 
 EQUIPE = ('equipe.dalaran', 'Equipe', 'Dalaran')
@@ -101,7 +116,7 @@ class Sessao:
     dia: str                # 'qui'
     semanas_atras: int      # 0 = próximos 7 dias; de 1 a 8 = semanas passadas
     inicio: str             # '19:00'
-    fim: str                # '23:00'
+    fim: str                # '22:00'
     jogo: str               # slug do jogo
     titulo: str
     organizador: str        # username
@@ -129,29 +144,29 @@ class Evento:
 
 
 PROXIMOS_7_DIAS = [  # a agenda que a demo mostra
-    Sessao('qui', 0, '19:00', '23:00', 'tormenta20', 'Tormenta20: one-shot para iniciantes',
+    Sessao('qui', 0, '19:00', '22:00', 'tormenta20', 'Tormenta20: one-shot para iniciantes',
            'bruno.almeida', vagas=4, confirmados=2, nivel=Mesa.Nivel.INICIANTE, destaque=True,
            descricao='Aventura curta para conhecer o sistema. Fichas prontas: é só chegar.'),
     Sessao('qui', 0, '19:00', '22:00', 'catan', 'Catan com regras explicadas',
            'larissa.costa', vagas=3, confirmados=1, nivel=Mesa.Nivel.INICIANTE,
            descricao='Partida tranquila; as regras são explicadas antes de começar.'),
     # Ao mesmo tempo que a da Larissa: o painel avisa para conferir os 2 exemplares.
-    Sessao('qui', 0, '19:30', '22:30', 'catan', 'Catan para quem já joga',
+    Sessao('qui', 0, '19:30', '21:30', 'catan', 'Catan para quem já joga',
            'rafael.moura', vagas=3, confirmados=2, nivel=Mesa.Nivel.EXPERIENTE, publico='fieis',
            descricao='Partida completa, sem explicação de regras.'),
-    Sessao('sex', 0, '19:00', '23:00', 'ordem-paranormal', 'Ordem Paranormal: o sítio abandonado',
+    Sessao('sex', 0, '19:00', '22:00', 'ordem-paranormal', 'Ordem Paranormal: o sítio abandonado',
            'camila.rocha', vagas=5, confirmados=5, espera=2, publico='voltam',
            descricao='Investigação com clima de terror. Personagens prontos disponíveis.'),
-    Sessao('sab', 0, '15:00', '19:00', 'terraforming-mars', 'Terraforming Mars: partida completa',
-           'larissa.costa', vagas=3, confirmados=2, nivel=Mesa.Nivel.EXPERIENTE,
-           descricao='Para quem já conhece o jogo. Com as expansões básicas.'),
-    Sessao('sab', 0, '19:00', '23:00', 'dnd-5e', 'D&D: início de nova campanha',
-           'diego.martins', vagas=5, confirmados=3,
+    Sessao('sab', 0, '14:00', '18:00', 'dnd-5e', 'D&D: início de nova campanha',
+           'diego.martins', vagas=4, confirmados=2,
            descricao='Sessão zero e primeira aventura. Quem gostar, continua toda semana.'),
+    Sessao('sab', 0, '15:00', '18:00', 'terraforming-mars', 'Terraforming Mars: partida completa',
+           'larissa.costa', vagas=3, confirmados=2, nivel=Mesa.Nivel.EXPERIENTE,
+           descricao='Para quem já conhece o jogo. Sem expansões.'),
     Sessao('dom', 0, '15:00', '18:00', 'tabuleiro-variados', 'Tarde de jogos de tabuleiro',
            'larissa.costa', vagas=7, confirmados=4,
            descricao='Vários jogos leves; a mesa escolhe na hora.'),
-    Sessao('ter', 0, '19:00', '23:00', 'dnd-5e', f'D&D: campanha de terça (sessão {SEMANAS_DE_HISTORICO + 1})',
+    Sessao('ter', 0, '19:00', '22:00', 'dnd-5e', f'D&D: campanha de terça (sessão {SEMANAS_DE_HISTORICO + 1})',
            'diego.martins', vagas=4, confirmados=4, grupo='campanha-terca'),
 ]
 
@@ -161,7 +176,7 @@ AVENTURAS = [  # Tormenta do Bruno, da semana passada (1) para a mais antiga (8)
 ]
 CASOS = [  # Ordem Paranormal da Camila, na mesma ordem
     'sinais no rádio', 'a casa do lago', 'o hospital fechado', 'a estação de trem',
-    'o colégio interno', 'a fazenda', 'o último arquivo', 'o primeiro caso',
+    'o colégio interno', 'a fazenda', 'o arquivo perdido', 'o primeiro caso',
 ]
 
 
@@ -174,36 +189,37 @@ def historico():
     sessoes = []
     for n in range(1, SEMANAS_DE_HISTORICO + 1):
         sessoes += [
-            Sessao('ter', n, '19:00', '23:00', 'dnd-5e',
+            Sessao('ter', n, '19:00', '22:00', 'dnd-5e',
                    f'D&D: campanha de terça (sessão {SEMANAS_DE_HISTORICO + 1 - n})', 'diego.martins',
                    vagas=4, confirmados=4, faltas=1 if n in (3, 6) else 0, grupo='campanha-terca'),
-            Sessao('qui', n, '19:00', '23:00', 'tormenta20', f'Tormenta20: {AVENTURAS[n - 1]}', 'bruno.almeida',
-                   vagas=4, confirmados=4 if n % 2 else 3, faltas=1 if n in (1, 4, 7) else 0,
+            Sessao('qui', n, '19:00', '22:00', 'tormenta20', f'Tormenta20: {AVENTURAS[n - 1]}', 'bruno.almeida',
+                   vagas=4, confirmados=4 if n % 2 else 3, faltas=1 if n in (2, 4, 7) else 0,
                    nivel=Mesa.Nivel.INICIANTE, publico='novos'),
-            Sessao('sex', n, '19:00', '23:00', 'ordem-paranormal', f'Ordem Paranormal: {CASOS[n - 1]}',
+            Sessao('sex', n, '19:00', '22:00', 'ordem-paranormal', f'Ordem Paranormal: {CASOS[n - 1]}',
                    'camila.rocha', vagas=5, confirmados=5, espera=1 + n % 2, faltas=1 if n in (2, 5) else 0,
                    publico='voltam'),
         ]
         if n <= 6:  # o tabuleiro começou duas semanas depois
             sessoes += [
-                Sessao('sab', n, '14:00', '17:00', 'catan', 'Catan no sábado', 'larissa.costa',
+                Sessao('sab', n, '14:00', '17:00', 'catan', 'Tarde de Catan', 'larissa.costa',
                        vagas=3, confirmados=3, espera=3 if n <= 2 else 2 if n <= 4 else 1,
                        faltas=1 if n == 4 else 0, publico='fieis'),
                 Sessao('dom', n, '15:00', '18:00', 'tabuleiro-variados', 'Tarde de jogos de tabuleiro',
                        'larissa.costa', vagas=7, confirmados=0 if n == 4 else 4 + n % 3, faltas=1 if n in (1, 5) else 0,
                        publico='voltam', cancelada=n == 4),
             ]
-        if n in (1, 3, 5):
-            sessoes.append(Sessao('sab', n, '18:00', '22:00', 'terraforming-mars', 'Terraforming Mars: partida completa',
+        if n in (2, 3, 5):
+            sessoes.append(Sessao('sab', n, '17:00', '20:00', 'terraforming-mars', 'Terraforming Mars: partida completa',
                                   'larissa.costa', vagas=3, confirmados=3, nivel=Mesa.Nivel.EXPERIENTE, publico='voltam'))
     sessoes += [
-        # Duas mesas de Catan ao mesmo tempo: precisou dos 2 exemplares da loja.
-        Sessao('qui', 2, '19:00', '22:00', 'catan', 'Catan com regras explicadas', 'larissa.costa',
+        # Duas mesas de Catan ao mesmo tempo: precisou dos 2 exemplares da loja. Na semana
+        # passada, para ela ser a mais cheia: o painel abre nos 7 dias, e as horas sobem.
+        Sessao('qui', 1, '19:00', '22:00', 'catan', 'Catan com regras explicadas', 'larissa.costa',
                vagas=3, confirmados=3, espera=1, nivel=Mesa.Nivel.INICIANTE),
-        Sessao('qui', 2, '19:30', '22:30', 'catan', 'Catan para quem já joga', 'rafael.moura',
+        Sessao('qui', 1, '19:30', '21:30', 'catan', 'Catan para quem já joga', 'rafael.moura',
                vagas=3, confirmados=3, nivel=Mesa.Nivel.EXPERIENTE, publico='fieis'),
         # A primeira tentativa de Catan: a única inscrita faltou (mesa não realizada).
-        Sessao('sab', 7, '14:00', '17:00', 'catan', 'Catan à tarde', 'larissa.costa',
+        Sessao('sab', 7, '14:00', '17:00', 'catan', 'Tarde de Catan', 'larissa.costa',
                vagas=3, confirmados=1, faltas=1),
     ]
     return sessoes
@@ -211,10 +227,13 @@ def historico():
 
 PROGRAMACAO = PROXIMOS_7_DIAS + historico()
 
-EVENTOS = [  # sempre nos próximos 7 dias
-    Evento('sab', '14:00', '18:00', 'Torneio de Catan', lugares=12,
+EVENTOS = [  # sempre nos próximos 7 dias; o torneio e o workshop são do tipo que a loja faz
+    Evento('sex', '19:00', '22:00', 'Torneio de Lorcana', lugares=12,
            descricao='Inscrições no balcão.'),
-    Evento('qua', '18:00', '22:00', 'Noite de lançamentos', lugares=0,
+    Evento('sab', '10:00', '14:00', 'Workshop de pintura', lugares=8,
+           descricao='Inscrições no balcão.'),
+    # Na segunda, para não ficar na frente da mesa da história na agenda.
+    Evento('seg', '19:00', '22:00', 'Noite de lançamentos', lugares=0,
            descricao='Demonstração de jogos novos da loja.'),
 ]
 
@@ -226,6 +245,32 @@ def data_da_sessao(hoje, dia, semanas_atras):
         return hoje + timedelta(days=(alvo - hoje.weekday()) % 7 or 7)
     dias_atras = (hoje.weekday() - alvo) % 7 or 7
     return hoje - timedelta(days=dias_atras + 7 * (semanas_atras - 1))
+
+
+def fechada(data):
+    """A loja não abre nas festas de fim de ano."""
+    return (data.day, data.month) in FECHADA
+
+
+def datas_da_sessao(hoje, s):
+    """As datas em que a mesa pode cair, da melhor para a pior.
+
+    É só a de `data_da_sessao`, menos nas festas: aí são os dias mais perto em que
+    ela cabe no horário da loja. A mesa das 19h de 24/12 vai para 23/12; a de sexta,
+    25/12, também, porque no sábado a loja fecha às 20h. O que passou continua no
+    passado, e a agenda continua nos próximos 7 dias.
+    """
+    data = data_da_sessao(hoje, s.dia, s.semanas_atras)
+    if not fechada(data):
+        return [data]
+
+    def serve(outra):
+        abre, fecha = ABERTA[outra.weekday()]
+        no_lugar = outra < hoje if s.semanas_atras else hoje < outra <= hoje + timedelta(days=7)
+        return no_lugar and not fechada(outra) and abre <= s.inicio and s.fim <= fecha
+
+    perto = [data + timedelta(days=lado * n) for n in range(1, 8) for lado in (-1, 1)]
+    return [outra for outra in perto if serve(outra)]
 
 
 def reais(valor):
@@ -272,15 +317,18 @@ class Command(BaseCommand):
         jogos = self.criar_jogos()
         self.usuarios = self.criar_usuarios(loja)
 
-        # Eventos primeiro: na vida real são marcados antes das mesas.
-        for evento in EVENTOS:
-            self.criar_evento(loja, evento)
-        programacao = sorted(PROGRAMACAO, key=lambda s: self.horario(s)[0])
+        # Eventos primeiro: na vida real são marcados antes das mesas. Na semana das festas
+        # não há nenhum: os lugares ficam para as mesas que mudaram de dia.
+        if not any(fechada(self.hoje + timedelta(days=n)) for n in range(1, 8)):
+            for evento in EVENTOS:
+                self.criar_evento(loja, evento)
         # Quem organiza tem o horário guardado antes do sorteio dos jogadores: o Rafael,
         # que organiza o Catan das 19h30, não pode cair como jogador na Tormenta das 19h.
-        for s in programacao:
-            self.reservar(s.organizador, *self.horario(s))
-        mesas = [self.criar_mesa(loja, jogos, s) for s in programacao]
+        # As mesas das festas vêm por último: mudam para um dia em que a pessoa esteja livre.
+        na_ordem = sorted(PROGRAMACAO, key=lambda s: fechada(data_da_sessao(self.hoje, s.dia, s.semanas_atras)))
+        # No mesmo horário, o grupo fixo antes: as outras mesas sorteiam entre quem sobrou.
+        programacao = sorted(((s, *self.marcar(s)) for s in na_ordem), key=lambda item: (item[1], not item[0].grupo))
+        mesas = [self.criar_mesa(loja, jogos, s, inicio, fim) for s, inicio, fim in programacao]
 
         # Rede de segurança: a programação acima não pode furar a capacidade.
         pico = pico_de_ocupacao(loja, min(m.inicio for m in mesas))
@@ -334,12 +382,14 @@ class Command(BaseCommand):
         evento.full_clean()
         evento.save()
 
-    def horario(self, s):
-        data = data_da_sessao(self.hoje, s.dia, s.semanas_atras)
-        return momento(data, s.inicio), momento(data, s.fim)
+    def marcar(self, s):
+        """(início, fim) da mesa, com o horário já guardado para quem organiza."""
+        horarios = [(momento(data, s.inicio), momento(data, s.fim)) for data in datas_da_sessao(self.hoje, s)]
+        inicio, fim = next((h for h in horarios if self.livre(s.organizador, *h)), horarios[0])
+        self.reservar(s.organizador, inicio, fim)
+        return inicio, fim
 
-    def criar_mesa(self, loja, jogos, s):
-        inicio, fim = self.horario(s)
+    def criar_mesa(self, loja, jogos, s, inicio, fim):
         organizador = self.usuarios[s.organizador]
 
         mesa = Mesa(
@@ -417,7 +467,7 @@ class Command(BaseCommand):
         self.stdout.write(
             f'  {len(JOGOS)} jogos, {len(self.usuarios)} usuários de demo (sem senha), '
             f'{len(futuras)} mesas nos próximos 7 dias, {len(mesas) - len(futuras)} no histórico, '
-            f'{len(EVENTOS)} eventos.'
+            f'{loja.eventos.count()} eventos.'
         )
         self.stdout.write(
             f'  Mesa da história: "{destaque}" em {quando:%d/%m} às {quando:%H:%M}, '

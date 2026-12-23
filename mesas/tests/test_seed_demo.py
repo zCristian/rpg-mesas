@@ -1,12 +1,15 @@
 """Testes do comando seed_demo: os dados da demo seguem as regras do sistema.
 
-Conferem as regras olhando o banco, sem confiar no que o comando diz de si.
+Conferem as regras olhando o banco, sem confiar no que o comando diz de si. As
+datas da demo são relativas ao dia em que ela roda, então os testes escolhem o
+dia: uma quarta-feira comum e, à parte, as festas de fim de ano.
 """
 
-from datetime import timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from importlib import import_module
 from io import StringIO
+from unittest import mock
 
 from django.apps import apps
 from django.contrib.auth import get_user_model
@@ -15,29 +18,41 @@ from django.test import TestCase
 from django.utils import timezone
 
 from mesas.forms import DURACOES, HORARIOS
-from mesas.management.commands.seed_demo import LOJA
+from mesas.management.commands.seed_demo import ABERTA, LOJA, PROGRAMACAO, Sessao, datas_da_sessao, fechada
 from mesas.models import EventoLoja, Inscricao, Loja, Mesa
 from mesas.painel import periodo_por_semanas, painel_da_loja
-from mesas.services import pico_de_ocupacao
+from mesas.services import agenda_da_loja, pico_de_ocupacao
+
+from .base import FUSO
+
+QUARTA_COMUM = datetime(2027, 3, 10, 15, 0, tzinfo=FUSO)  # as 8 semanas de histórico não pegam as festas
 
 
-def rodar(*args):
-    call_command('seed_demo', *args, stdout=StringIO())
+def rodar(*args, em=None):
+    """Roda o comando; com `em`, como se fosse esse momento."""
+    if em is None:
+        return call_command('seed_demo', *args, stdout=StringIO())
+    with mock.patch.object(timezone, 'now', return_value=em):
+        return call_command('seed_demo', *args, stdout=StringIO())
+
+
+def dia_do_inicio(coisa):
+    return timezone.localdate(coisa.inicio)
 
 
 class SeedDemoTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        rodar()
+        cls.agora = QUARTA_COMUM
+        rodar(em=cls.agora)
         cls.loja = Loja.objects.get(slug='dalaran')
-        cls.agora = timezone.now()
 
-    def test_mesa_da_historia_tormenta_na_quinta_com_2_vagas_e_16_reais(self):
+    def test_mesa_da_historia_tormenta_na_quinta_com_2_vagas_e_12_reais(self):
         mesa = Mesa.objects.get(loja=self.loja, jogo__slug='tormenta20', inicio__gt=self.agora)
         inicio = timezone.localtime(mesa.inicio)
         self.assertEqual((inicio.weekday(), inicio.hour), (3, 19))  # quinta, 19h
         self.assertEqual(mesa.vagas_restantes, 2)
-        self.assertEqual(mesa.custo_por_pessoa(), Decimal('16.00'))
+        self.assertEqual(mesa.custo_por_pessoa(), Decimal('12.00'))  # 3h × R$20 ÷ 5
 
     def test_agenda_tem_mesas_nos_proximos_7_dias_e_uma_lotada_com_espera(self):
         futuras = Mesa.objects.filter(loja=self.loja, inicio__gt=self.agora)
@@ -65,6 +80,15 @@ class SeedDemoTests(TestCase):
             with self.subTest(mesa.titulo):
                 self.assertIn(timezone.localtime(mesa.inicio).time(), HORARIOS)
                 self.assertIn(mesa.duracao / timedelta(minutes=1), DURACOES)  # horas cheias: a loja cobra por hora
+
+    def test_tudo_cabe_no_horario_da_loja(self):
+        # A Dalaran fecha às 22h durante a semana e às 20h no sábado: uma mesa até 23h saltaria aos olhos do dono.
+        for item in [*Mesa.objects.filter(loja=self.loja), *EventoLoja.objects.filter(loja=self.loja)]:
+            with self.subTest(item.titulo):
+                inicio, fim = timezone.localtime(item.inicio), timezone.localtime(item.fim)
+                abre, fecha = ABERTA[inicio.weekday()]
+                self.assertEqual(inicio.date(), fim.date())
+                self.assertTrue(abre <= f'{inicio:%H:%M}' and f'{fim:%H:%M}' <= fecha, f'{inicio:%a %H:%M}–{fim:%H:%M}')
 
     def test_uma_pessoa_ocupa_um_lugar_so_por_horario(self):
         compromissos = {}  # usuário -> [(inicio, fim)], como organizador ou inscrito ativo
@@ -94,17 +118,13 @@ class SeedDemoTests(TestCase):
 
 
 class HistoriaDoPainelTests(TestCase):
-    """Os insights do painel (M5) contam a história de cada organizador nas últimas 4 semanas.
-
-    As datas dependem do dia em que a demo roda: os testes conferem só o que vale
-    em qualquer dia da semana.
-    """
+    """Os insights do painel (M5) contam a história de cada organizador nas últimas 4 semanas."""
 
     @classmethod
     def setUpTestData(cls):
-        rodar()
+        rodar(em=QUARTA_COMUM)
         cls.loja = Loja.objects.get(slug='dalaran')
-        cls.painel = painel_da_loja(cls.loja, periodo_por_semanas('4'))
+        cls.painel = painel_da_loja(cls.loja, periodo_por_semanas('4'), agora=QUARTA_COMUM)
 
     def organizador(self, username):
         return next(o for o in self.painel.organizadores if o.pessoa.username == username)
@@ -114,7 +134,7 @@ class HistoriaDoPainelTests(TestCase):
 
     def test_oito_semanas_de_historico_que_crescem(self):
         mais_antiga = Mesa.objects.filter(loja=self.loja).order_by('inicio').first()
-        self.assertGreater(timezone.now() - mais_antiga.inicio, timedelta(weeks=7))
+        self.assertGreater(QUARTA_COMUM - mais_antiga.inicio, timedelta(weeks=7))
         self.assertTrue(all(semana.horas for semana in self.painel.evolucao))
         self.assertGreater(self.painel.ultimos.horas, self.painel.anteriores.horas)
 
@@ -143,9 +163,7 @@ class HistoriaDoPainelTests(TestCase):
         self.assertEqual(ordem.com_fila, ordem.mesas)
 
     def test_proxima_quinta_tem_duas_mesas_de_catan_ao_mesmo_tempo(self):
-        # Olhando na véspera: se a demo roda numa quinta, a "próxima quinta" é daqui a 7 dias.
-        primeira = Mesa.objects.filter(loja=self.loja, jogo__slug='catan', inicio__gt=timezone.now()).earliest('inicio')
-        aviso, = painel_da_loja(self.loja, agora=primeira.inicio - timedelta(days=1)).ao_mesmo_tempo
+        aviso, = self.painel.ao_mesmo_tempo
         self.assertEqual((aviso.jogo.slug, aviso.mesas, timezone.localtime(aviso.quando).weekday()), ('catan', 2, 3))
 
     def test_tem_quem_volta_e_clientes_frequentes(self):
@@ -153,6 +171,66 @@ class HistoriaDoPainelTests(TestCase):
         self.assertGreater(frequencia.voltaram, frequencia.pessoas / 2)
         self.assertEqual(len(frequencia.frequentes), 5)
         self.assertLessEqual(frequencia.frequentes[0].dias, 12)  # realista: até 3 dias por semana
+
+
+class FestasDeFimDeAnoTests(TestCase):
+    """A loja não abre em 24, 25 e 31/12 nem em 1º/1: a mesa muda para o dia aberto mais perto.
+
+    A apresentação deve ser em janeiro ou fevereiro de 2027, e as 8 semanas de
+    histórico passam pelas festas: o painel mostraria mesas na noite de Natal.
+    """
+
+    def datas(self, hoje, dia, semanas_atras, inicio='19:00', fim='22:00'):
+        sessao = Sessao(dia, semanas_atras, inicio, fim, 'catan', 'Catan', 'larissa.costa', vagas=3, confirmados=1)
+        return datas_da_sessao(hoje, sessao)
+
+    def test_fora_das_festas_a_data_e_uma_so(self):
+        self.assertEqual(self.datas(date(2027, 1, 12), 'qui', 1), [date(2027, 1, 7)])
+
+    def test_a_mesa_da_vespera_vai_para_o_dia_anterior(self):
+        hoje = date(2027, 1, 12)
+        self.assertEqual(self.datas(hoje, 'qui', 3)[0], date(2026, 12, 23))  # era quinta, 24/12
+        self.assertEqual(self.datas(hoje, 'qui', 2)[0], date(2026, 12, 30))  # era quinta, 31/12
+
+    def test_a_mesa_da_noite_de_natal_nao_cabe_no_sabado(self):
+        # Era sexta, 25/12. Sábado, 26, está mais perto, mas a loja fecha às 20h.
+        hoje = date(2027, 1, 12)
+        self.assertEqual(self.datas(hoje, 'sex', 3)[0], date(2026, 12, 23))
+        self.assertEqual(self.datas(hoje, 'sex', 3, '15:00', '18:00')[0], date(2026, 12, 26))
+
+    def test_uma_mesa_da_agenda_nao_volta_para_hoje_nem_passa_dos_7_dias(self):
+        self.assertEqual(self.datas(date(2026, 12, 23), 'qui', 0)[0], date(2026, 12, 28))
+        self.assertEqual(self.datas(date(2026, 12, 18), 'sex', 0)[0], date(2026, 12, 23))
+
+    def test_a_agenda_na_vespera_de_natal(self):
+        agora = datetime(2026, 12, 23, 15, 0, tzinfo=FUSO)
+        rodar(em=agora)
+        loja = Loja.objects.get(slug='dalaran')
+        self.assertFalse(any(fechada(dia_do_inicio(mesa)) for mesa in loja.mesas.all()))
+        self.assertFalse(loja.eventos.exists())  # os lugares ficam para as mesas que mudaram de dia
+        na_agenda = [item.mesa for dia in agenda_da_loja(loja, agora=agora) for item in dia.itens]
+        self.assertEqual(len(na_agenda), 8)
+        self.assertLessEqual(pico_de_ocupacao(loja, agora).lugares, loja.lugares)
+
+    def test_a_historia_vale_em_qualquer_dia_de_janeiro(self):
+        """Uma semana inteira de apresentações possíveis, com as festas dentro das últimas 4 semanas."""
+        for dia in range(11, 18):
+            agora = datetime(2027, 1, dia, 15, 0, tzinfo=FUSO)
+            with self.subTest(f'{agora:%a %d/%m}'):
+                rodar('--recriar', em=agora)
+                loja = Loja.objects.get(slug='dalaran')
+                self.assertEqual(loja.mesas.count(), len(PROGRAMACAO))
+                self.assertFalse(any(fechada(dia_do_inicio(mesa)) for mesa in loja.mesas.all()))
+                painel = painel_da_loja(loja, periodo_por_semanas('4'), agora=agora)
+                fila, novas, _, publico = [destaque.frase for destaque in painel.destaques]
+                self.assertIn('ficaram de fora das mesas de Catan', fila)
+                self.assertIn('pessoas novas nas mesas de Bruno A.', novas)
+                self.assertIn('3 vezes ou mais. Público para', publico)
+                self.assertTrue(painel.variacoes['horas'].subiu)
+                # O painel abre nos 7 dias: a última semana é a mais cheia, e o Bruno também lidera nela.
+                semana = painel_da_loja(loja, periodo_por_semanas('1'), agora=agora)
+                self.assertTrue(semana.variacoes['horas'].subiu)
+                self.assertIn('pessoas novas nas mesas de Bruno A.', semana.destaques[1].frase)
 
 
 class SeedDemoDeNovoTests(TestCase):

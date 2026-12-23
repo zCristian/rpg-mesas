@@ -32,7 +32,7 @@ Não há senha. Em produção, só pelo Google. No computador local, também por
 
 ```bash
 python manage.py seed_demo            # loja Dalaran, agenda da semana, jogadores e histórico
-python manage.py seed_demo --recriar  # gera de novo com as datas de hoje (rodar perto da apresentação)
+python manage.py seed_demo --recriar  # gera de novo com as datas de hoje (rodar no dia da apresentação)
 python manage.py seed_demo --se-vazio # só cria se a loja demo estiver vazia (usado no início do servidor)
 ```
 
