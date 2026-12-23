@@ -1,10 +1,15 @@
 {% comment %}
   Uma seção de página com o título (h2), ligado a ela para os leitores de tela.
   Recebe: titulo; nome (vira o id do título: nome="hoje" dá id="titulo-hoje");
-  classe (a mais, ex. "cartao-painel"). O conteúdo vai entre as tags.
+  classe (a mais, ex. "cartao-painel"); aparte (um texto curto na ponta da linha
+  do título, ex. "últimas 4 semanas"). O conteúdo vai entre as tags.
 {% endcomment %}
-<c-vars titulo nome classe />
+<c-vars titulo nome classe aparte />
 <section class="secao{% if classe %} {{ classe }}{% endif %}" aria-labelledby="titulo-{{ nome }}">
-  <h2 id="titulo-{{ nome }}">{{ titulo }}</h2>
+  {% if aparte %}
+    <div class="secao-topo"><h2 id="titulo-{{ nome }}">{{ titulo }}</h2><span>{{ aparte }}</span></div>
+  {% else %}
+    <h2 id="titulo-{{ nome }}">{{ titulo }}</h2>
+  {% endif %}
   {{ slot }}
 </section>

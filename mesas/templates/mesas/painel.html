@@ -96,7 +96,7 @@
             <p class="legenda">
               <span><span class="chave chave-principal" aria-hidden="true"></span>novas na loja</span>
               <span><span class="chave chave-contexto" aria-hidden="true"></span>já tinham vindo</span>
-              {% if painel.periodo.semanas > 1 %}<span><span class="chave chave-semana" aria-hidden="true"></span>semana com mesa</span>{% endif %}
+              {% if painel.organizadores.0.regularidade %}<span><span class="chave chave-semana" aria-hidden="true"></span>semana com mesa</span>{% endif %}
             </p>
             <ol class="ranking">
               {% with maior=painel.organizadores.0.trouxe %}
@@ -110,7 +110,7 @@
                       {% if organizador.regularidade %}
                         <span class="regularidade">
                           {% for teve in organizador.regularidade %}<span class="semana{% if teve %} semana-com-mesa{% endif %}" aria-hidden="true"></span>{% endfor %}
-                          <span class="visually-hidden">mesa em {{ organizador.semanas }} de {{ painel.periodo.semanas }} semanas</span>
+                          <span class="visually-hidden">mesa em {{ organizador.semanas }} de {{ organizador.regularidade|length }} semanas</span>
                         </span>
                       {% endif %}
                     </span>
@@ -158,7 +158,9 @@
       </div>
 
       <div class="painel-pilha">
-        <c-secao titulo="Quem volta" nome="frequencia" classe="cartao-painel">
+        {# Em 7 dias, quem vem toda semana pareceria não ter voltado: aqui são no mínimo 4 semanas, e o título diz. #}
+        <c-secao titulo="Quem volta" nome="frequencia" classe="cartao-painel"
+                 aparte="{% if painel.semanas_do_costume != painel.periodo.semanas %}últimas {{ painel.semanas_do_costume }} semanas{% endif %}">
           {% with frequencia=painel.frequencia %}
             {% if frequencia.pessoas %}
               <c-medida valor="{{ frequencia.percentual }}%">voltaram: {{ frequencia.voltaram }} de {{ frequencia.pessoas }} pessoa{{ frequencia.pessoas|pluralize }} vieram em 2 dias ou mais</c-medida>
@@ -179,7 +181,7 @@
                 </ol>
               {% endif %}
             {% else %}
-              <p class="vazio">Nenhuma mesa realizada no período.</p>
+              <p class="vazio">Nenhuma mesa realizada nas últimas {{ painel.semanas_do_costume }} semanas.</p>
             {% endif %}
           {% endwith %}
         </c-secao>
@@ -190,7 +192,7 @@
               <c-medida valor="{{ demanda.preenchidas }}%">das vagas preenchidas: {{ demanda.inscritos }} inscrito{{ demanda.inscritos|pluralize }} em {{ demanda.vagas }}</c-medida>
               <c-medidor :percentual="demanda.preenchidas" />
               {% if demanda.com_fila %}
-                <c-mais-mesas titulo="Mesas com fila" contagem="{{ demanda.com_fila|length }}">
+                <c-mais-mesas titulo="Mesas com fila" :contagem="demanda.total_com_fila" :resto="demanda.mais_com_fila">
                   {% for item in demanda.com_fila %}
                     <c-lista-compacta.item :mesa="item.mesa" quando="{{ item.mesa.inicio|dia_curto }} · {{ item.mesa.inicio|hora }}">
                       <span class="situacao situacao-fila">{{ item.espera }} de fora</span>
@@ -199,7 +201,7 @@
                 </c-mais-mesas>
               {% endif %}
               {% if demanda.com_sobra %}
-                <c-mais-mesas titulo="Mesas com vagas sobrando" contagem="{{ demanda.com_sobra|length }}">
+                <c-mais-mesas titulo="Mesas com vagas sobrando" :contagem="demanda.total_com_sobra" :resto="demanda.mais_com_sobra">
                   {% for item in demanda.com_sobra %}
                     <c-lista-compacta.item :mesa="item.mesa" quando="{{ item.mesa.inicio|dia_curto }} · {{ item.mesa.inicio|hora }}">
                       <span class="nota">{{ item.livres }} de {{ item.mesa.vagas }} livre{{ item.livres|pluralize }}</span>
@@ -215,10 +217,10 @@
 
         <c-secao titulo="Quando a loja enche" nome="cheios" classe="cartao-painel">
           {% if painel.mapa %}
-            <p class="nota">Pessoas por dia e horário de início, nas últimas {{ painel.semanas_dos_cheios }} semanas.</p>
+            <p class="nota">Média de pessoas por dia e horário de início, {% if painel.mapa.semanas > 1 %}nas últimas {{ painel.mapa.semanas }} semanas{% else %}nos últimos 7 dias{% endif %}.</p>
             <c-mapa-de-calor :mapa="painel.mapa" />
           {% else %}
-            <p class="vazio">Ainda não há mesas realizadas nas últimas {{ painel.semanas_dos_cheios }} semanas.</p>
+            <p class="vazio">Ainda não há mesas realizadas nas últimas {{ painel.semanas_do_costume }} semanas.</p>
           {% endif %}
         </c-secao>
       </div>
@@ -234,7 +236,7 @@
         <figcaption class="titulo-barras">Horas de mesa</figcaption>
         <ol class="colunas">
           {% for semana in painel.evolucao %}
-            <c-coluna :semana="semana" :altura="semana.altura_horas" valor="{{ semana.horas|duracao }}" :atual="forloop.last" />
+            <c-coluna :semana="semana" :altura="semana.altura_horas" valor="{{ semana.horas|duracao }}" :atual="forloop.last" :maior="semana.maior_em_horas" />
           {% endfor %}
         </ol>
       </figure>
@@ -242,7 +244,7 @@
         <figcaption class="titulo-barras">Pessoas</figcaption>
         <ol class="colunas">
           {% for semana in painel.evolucao %}
-            <c-coluna :semana="semana" :altura="semana.altura_pessoas" :valor="semana.pessoas" :atual="forloop.last" />
+            <c-coluna :semana="semana" :altura="semana.altura_pessoas" :valor="semana.pessoas" :atual="forloop.last" :maior="semana.maior_em_pessoas" />
           {% endfor %}
         </ol>
       </figure>

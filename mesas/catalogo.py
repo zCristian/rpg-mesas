@@ -83,6 +83,7 @@ def exemplos(filtro=None, agora=None):
             inicio=(agora - timedelta(weeks=7 - i, days=6)).date(), fim=(agora - timedelta(weeks=7 - i)).date(),
             horas=timedelta(hours=h), pessoas=p,
             altura_horas=round(100 * h / max(horas)), altura_pessoas=round(100 * p / max(pessoas)),
+            maior_em_horas=h == max(horas),
         )
         for i, (h, p) in enumerate(zip(horas, pessoas))
     ]
@@ -147,6 +148,7 @@ def exemplos(filtro=None, agora=None):
             horarios=['14h', '16h', '19h'],
             linhas=[linha('Seg', 0, 0, 4), linha('Ter', 0, 0, 0), linha('Qua', 0, 3, 9), linha('Qui', 0, 0, 22),
                     linha('Sex', 0, 6, 14), linha('Sáb', 12, 17, 8), linha('Dom', 7, 5, 0)],
+            semanas=4,
         ),
         # A página da mesa: com vagas (para quem não entrou), depois de entrar, loja cheia, e acima de 10 lugares.
         'assentos': [

@@ -16,6 +16,11 @@
   cursor: pointer;
 }
 
+/* Fecha a lista quando ela mostra só algumas. */
+.mais-mesas-resto {
+  padding: 0.6rem 0;
+}
+
 .contagem {
   margin-left: 0.25rem;
   padding: 0 0.45rem;

@@ -10,7 +10,7 @@
   gap: 0.25rem;
   height: 8.5rem;
   margin: 0;
-  padding: 1.25rem 0 0;  /* espaço para o número da semana atual em cima da coluna */
+  padding: 1.25rem 0 0;  /* espaço para o número em cima da coluna */
   list-style: none;
 }
 
@@ -62,6 +62,11 @@
   font-weight: 600;
   white-space: nowrap;
   transform: translateX(-50%);
+}
+
+/* O da semana mais alta, só para dar a medida: mais fraco que o da atual. */
+.coluna:not(.coluna-atual) .coluna-numero {
+  color: var(--bs-secondary-color);
 }
 
 .coluna-rotulo {

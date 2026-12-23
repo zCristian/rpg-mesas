@@ -1,11 +1,13 @@
 {% comment %}
   Uma lista de mesas que fica fechada até a pessoa abrir, com a contagem no título.
-  Recebe: titulo; contagem. As linhas (c-lista-compacta.item) vão entre as tags.
+  A contagem é de todas; se a lista mostra só algumas, o resto fecha: "e mais 4 mesas".
+  Recebe: titulo; contagem; resto (quantas não couberam). As linhas (c-lista-compacta.item) vão entre as tags.
 {% endcomment %}
-<c-vars titulo contagem />
+<c-vars titulo contagem resto />
 <details class="mais-mesas">
   <summary>{{ titulo }} <span class="contagem">{{ contagem }}</span></summary>
   <ul class="lista-compacta">
     {{ slot }}
+    {% if resto %}<li class="nota mais-mesas-resto">e mais {{ resto }} mesa{{ resto|pluralize }}</li>{% endif %}
   </ul>
 </details>

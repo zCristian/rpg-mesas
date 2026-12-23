@@ -773,6 +773,12 @@ class PainelDaLojaPaginaTests(PaginasTestCase):
                                    titulo='Catan de ontem', inicio=ontem - timedelta(hours=3), fim=ontem)
         Inscricao.objects.create(mesa=mesa, usuario=get_user_model().objects.get(username='j0'),
                                  status=Inscricao.Status.CONFIRMADO, checkin_em=mesa.inicio)
+        # A loja usa o app há 4 semanas: outra pessoa organizou a primeira mesa.
+        rita, ivo = (get_user_model().objects.create(username=nome) for nome in ('rita', 'ivo'))
+        antes = timezone.now() - timedelta(weeks=3, days=1)
+        primeira = Mesa.objects.create(loja=self.loja, jogo=self.catan, organizador=rita, vagas=3, titulo='A primeira',
+                                       inicio=antes - timedelta(hours=3), fim=antes)
+        Inscricao.objects.create(mesa=primeira, usuario=ivo, status=Inscricao.Status.CONFIRMADO, checkin_em=primeira.inicio)
         self.client.force_login(self.equipe)
         resposta = self.client.get(self.url)
         self.assertContains(resposta, '<span class="ranking-nome">Bruno A.</span>', html=True)
@@ -784,9 +790,11 @@ class PainelDaLojaPaginaTests(PaginasTestCase):
         self.assertContains(resposta, '1 nova · 1 mesa · 3h · R$\u00a060')
         self.assertNotContains(resposta, 'mesa em 1 de')  # regularidade só em 4 e 12 semanas
         resposta = self.client.get(self.url, {'semanas': '4'})
-        self.assertContains(resposta, 'mesa em 1 de 4 semanas')
-        self.assertContains(resposta, 'class="semana semana-com-mesa"', count=1)  # uma bolinha verde em 4
-        self.assertContains(resposta, 'class="semana"', count=3)
+        self.assertContains(resposta, 'mesa em 1 de 4 semanas', count=2)
+        self.assertContains(resposta, 'class="semana semana-com-mesa"', count=2)  # uma bolinha cheia em 4, para cada
+        self.assertContains(resposta, 'class="semana"', count=6)
+        # Em 12 semanas, as 8 de antes do app não aparecem como faltas.
+        self.assertContains(self.client.get(self.url, {'semanas': '12'}), 'mesa em 1 de 4 semanas', count=2)
 
     def test_jogos_com_os_sinais_de_gargalo(self):
         ontem = timezone.now() - timedelta(days=1)
@@ -837,6 +845,20 @@ class PainelDaLojaPaginaTests(PaginasTestCase):
         # As listas ficam fechadas: quem quiser ver as mesas abre.
         self.assertContains(resposta, '<summary>Mesas com fila <span class="contagem">1</span></summary>', html=True)
         self.assertNotContains(resposta, 'Mesas com vagas sobrando')
+        self.assertNotContains(resposta, 'e mais')
+
+    def test_a_contagem_e_de_todas_as_mesas_e_nao_so_das_listadas(self):
+        j0, j1 = get_user_model().objects.filter(username__in=['j0', 'j1']).order_by('username')
+        for dias in range(1, 7):  # 6 mesas com fila: a lista mostra 5
+            fim = timezone.now() - timedelta(days=dias)
+            mesa = Mesa.objects.create(loja=self.loja, jogo=self.catan, organizador=self.mestre, vagas=1,
+                                       titulo='Catan lotado', inicio=fim - timedelta(hours=3), fim=fim)
+            Inscricao.objects.create(mesa=mesa, usuario=j0, status=Inscricao.Status.CONFIRMADO, checkin_em=mesa.inicio)
+            Inscricao.objects.create(mesa=mesa, usuario=j1, status=Inscricao.Status.ESPERA)
+        self.client.force_login(self.equipe)
+        resposta = self.client.get(self.url)
+        self.assertContains(resposta, '<summary>Mesas com fila <span class="contagem">6</span></summary>', html=True)
+        self.assertContains(resposta, '<li class="nota mais-mesas-resto">e mais 1 mesa</li>', html=True)
 
     def test_evolucao_das_8_semanas_com_tabela(self):
         self.client.force_login(self.equipe)
@@ -861,9 +883,9 @@ class PainelDaLojaPaginaTests(PaginasTestCase):
                                       html=True)
 
     def test_mapa_de_calor_e_setas_da_variacao(self):
-        # No mesmo dia da semana e hora, 1 e 2 semanas atrás: uma célula do mapa, e há período anterior.
+        # No mesmo dia da semana e hora, nas 3 últimas semanas: uma célula do mapa, e há período anterior.
         j0 = get_user_model().objects.get(username='j0')
-        for semanas, horas in ((1, 3), (2, 2)):  # 3h nos últimos 7 dias, 2h nos 7 antes
+        for semanas, horas in ((1, 3), (2, 2), (3, 2)):  # 3h nos últimos 7 dias, 2h nos 7 antes
             inicio = timezone.now() - timedelta(weeks=semanas, hours=1)
             mesa = Mesa.objects.create(loja=self.loja, jogo=self.catan, organizador=self.mestre, vagas=3,
                                        titulo='Catan', inicio=inicio, fim=inicio + timedelta(hours=horas))
@@ -872,7 +894,9 @@ class PainelDaLojaPaginaTests(PaginasTestCase):
         resposta = self.client.get(self.url)
         self.assertContains(resposta, '<table class="mapa">')
         self.assertContains(resposta, '<th scope="row">Seg</th>', html=True)
-        self.assertContains(resposta, '<td class="calor-4">4</td>', html=True)  # as duas mesas, 2 pessoas cada
+        self.assertContains(resposta, '<td class="calor-4">2</td>', html=True)  # 2 pessoas em cada uma das 3 semanas
+        self.assertContains(resposta, 'nas últimas 3 semanas.')  # as da média: a loja usa o app há 3
+        self.assertContains(resposta, '<span>últimas 4 semanas</span>', html=True)  # "Quem volta", em 7 dias
         self.assertContains(resposta, '<span class="visually-hidden">subiu</span> 50%')  # 3h contra 2h
 
     def test_sem_destaques_sem_a_lista(self):

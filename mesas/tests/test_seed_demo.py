@@ -136,6 +136,7 @@ class HistoriaDoPainelTests(TestCase):
     def test_os_4_destaques_aparecem_e_o_ultimo_e_o_publico_fiel(self):
         self.assertEqual(len(self.painel.destaques), 4)
         self.assertIn('3 vezes ou mais. Público para', self.painel.destaques[3].frase)
+        self.assertEqual(self.painel.destaques[2].frase, '19h de quinta e sexta: os horários mais cheios.')
 
     def test_camila_lota_com_lista_de_espera(self):
         ordem = self.jogo('ordem-paranormal')

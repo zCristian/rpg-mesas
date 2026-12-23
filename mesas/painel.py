@@ -11,7 +11,12 @@ há contador guardado para ficar desatualizado. As contas (decisões de 2026-12-
 - pessoas: os presentes, uma vez cada;
 - pela 1ª vez: a primeira presença da pessoa na loja, pelo app, foi no período;
 - período: 7 dias, 4 semanas ou 12 semanas, sempre em semanas inteiras (30
-  dias têm 4 ou 5 quintas, e a comparação mostraria uma subida que não houve).
+  dias têm 4 ou 5 quintas, e a comparação mostraria uma subida que não houve);
+- o que é costume (quem volta, os horários mais cheios) olha no mínimo 4
+  semanas: em 7 dias, quem vem toda quinta pareceria não ter voltado;
+- semanas de uso: contam a partir da primeira mesa realizada da loja. As de
+  antes do app não são semanas vazias: ficam fora da comparação com o período
+  anterior, da média dos horários e das bolinhas dos organizadores.
 
 Uma consulta busca as mesas da janela inteira (o período e o anterior), mais
 uma para as inscrições e duas para quem já tinha vindo antes da janela; as
@@ -34,7 +39,8 @@ from .models import Inscricao, Jogo, Loja, Mesa
 from .services import ATIVAS
 
 SEMANA = timedelta(weeks=1)
-MINIMO_DOS_MAIS_CHEIOS = 4  # semanas: em 7 dias há pouco para dizer que dia enche
+MINIMO_DO_COSTUME = 4       # semanas: em 7 dias há pouco para dizer que dia enche ou quem volta
+MINIMO_PARA_COMPARAR = 3    # semanas de uso: a 1ª pode ter começado no meio, e sozinha não serve de base
 VEZES_PARA_REPETIR = 3      # dias diferentes jogando o mesmo jogo: público para expansões
 DIAS_PARA_VOLTAR = 2        # dias diferentes na loja: a pessoa voltou
 MAIS_FREQUENTES = 5         # quantos clientes mais frequentes o painel mostra
@@ -66,7 +72,7 @@ PERIODOS = (
     Periodo(12, 'Últimas 12 semanas', '12 semanas', '12 semanas antes', 'às 12 semanas anteriores'),
 )
 PERIODO_PADRAO = PERIODOS[0]
-NIVEIS_DO_MAPA = 4  # tons do mapa de calor, do mais claro ao verde cheio
+NIVEIS_DO_MAPA = 4  # tons do mapa de calor, do mais claro ao roxo cheio
 
 
 def periodo_por_semanas(valor):
@@ -173,7 +179,9 @@ class Organizador:
     valor: Decimal | None   # só na cobrança por hora de mesa: na entrada e no consumo, o valor é da pessoa
     trouxe: int             # quem fez check-in nas mesas dele, uma vez cada, sem ele mesmo
     novas: int              # dessas, quem estreou na loja numa mesa dele
-    regularidade: tuple | None  # por semana do período, da mais antiga à atual: teve mesa realizada? None em 7 dias
+    # Por semana do período em que a loja já usava o app, da mais antiga à atual: teve
+    # mesa realizada? None com uma semana só (nos 7 dias e na loja que acabou de começar).
+    regularidade: tuple | None
 
     @property
     def ja_vinham(self):
@@ -182,7 +190,7 @@ class Organizador:
 
     @property
     def semanas(self):
-        """Em quantas semanas do período teve mesa realizada ("em 3 de 4 semanas"); None em 7 dias."""
+        """Em quantas dessas semanas teve mesa realizada ("em 3 de 4 semanas"); None sem a regularidade."""
         return None if self.regularidade is None else sum(self.regularidade)
 
 
@@ -227,12 +235,14 @@ class AoMesmoTempo:
 @dataclass(frozen=True)
 class Frequente:
     pessoa: object  # o usuário
-    dias: int       # dias diferentes em que jogou no período
+    dias: int       # dias diferentes em que jogou
 
 
 @dataclass(frozen=True)
 class Frequencia:
-    pessoas: int       # presentes no período, uma vez cada (o mesmo que "Pessoas")
+    """Quem volta, no período escolhido ou nas últimas 4 semanas, o que for maior."""
+
+    pessoas: int       # presentes, uma vez cada
     voltaram: int      # dessas, quem esteve em 2 dias diferentes ou mais
     frequentes: list   # Frequente: até 5, com 2 dias ou mais jogando, de quem mais veio para quem menos
 
@@ -250,8 +260,19 @@ class Demanda:
 
     inscritos: int     # com lugar
     vagas: int
-    com_fila: list     # MesaDoPainel com gente que ficou de fora, da maior fila para a menor
-    com_sobra: list    # MesaDoPainel com vagas livres, da maior sobra para a menor
+    com_fila: list     # MesaDoPainel com gente que ficou de fora, da maior fila para a menor (até 5)
+    com_sobra: list    # MesaDoPainel com vagas livres, da maior sobra para a menor (até 3)
+    total_com_fila: int   # todas, e não só as que a lista mostra
+    total_com_sobra: int
+
+    @property
+    def mais_com_fila(self):
+        """Quantas não couberam na lista: "e mais 4 mesas"."""
+        return self.total_com_fila - len(self.com_fila)
+
+    @property
+    def mais_com_sobra(self):
+        return self.total_com_sobra - len(self.com_sobra)
 
     @property
     def preenchidas(self):
@@ -271,12 +292,21 @@ class SemanaDaEvolucao:
     pessoas: int          # presentes nelas, uma vez cada
     altura_horas: int     # em % da semana com mais horas
     altura_pessoas: int   # em % da semana com mais pessoas
+    maior_em_horas: bool = False    # a coluna mais alta, se for maior que a atual: também leva o número
+    maior_em_pessoas: bool = False
 
 
 @dataclass(frozen=True)
 class Celula:
-    pessoas: int
-    nivel: int  # 0 (vazia) a 4 (a mais cheia): o tom do mapa
+    pessoas: int  # em média, por semana
+    nivel: int    # 0 (vazia) a 4 (a mais cheia): o tom do mapa
+
+    @property
+    def texto(self):
+        """O número na célula: "6", "<1" quando teve gente, mas menos de 1 por semana, e nada na vazia."""
+        if not self.nivel:
+            return ''
+        return str(self.pessoas) if self.pessoas else '<1'
 
 
 @dataclass(frozen=True)
@@ -287,10 +317,11 @@ class LinhaDoMapa:
 
 @dataclass(frozen=True)
 class MapaDeCalor:
-    """Pessoas por dia da semana (linhas, de segunda a domingo) e horário de início (colunas)."""
+    """Média de pessoas por dia da semana (linhas, de segunda a domingo) e horário de início (colunas)."""
 
     horarios: list  # '14h', '19h': só os horários em que alguma mesa começou
     linhas: list    # LinhaDoMapa
+    semanas: int    # as da média: o período, sem as de antes de a loja usar o app
 
 
 @dataclass(frozen=True)
@@ -298,7 +329,8 @@ class PainelDaLoja:
     periodo: Periodo
     destaques: list                # Destaque, do mais importante para o menos
     ultimos: NumerosDoPeriodo             # o período escolhido
-    anteriores: NumerosDoPeriodo | None   # o de mesmo tamanho antes dele; None sem mesas nele
+    # O período de mesmo tamanho antes dele; None sem mesas nele ou se a loja ainda não usava o app nele todo.
+    anteriores: NumerosDoPeriodo | None
     variacoes: dict                # Variacao (ou None) de cada número em relação ao período anterior
     organizadores: list            # Organizador, de quem mais trouxe gente para quem menos
     jogos: list                    # JogoDoPainel, do que juntou mais gente para o que juntou menos
@@ -312,7 +344,7 @@ class PainelDaLoja:
     na_espera: int
     ao_mesmo_tempo: list           # AoMesmoTempo nos próximos 7 dias
     recentes: list                 # MesaDoPainel dos últimos 7 dias, canceladas incluídas
-    semanas_dos_cheios: int        # o período do mapa de calor: o escolhido, com no mínimo 4 semanas
+    semanas_do_costume: int        # o período de "quem volta" e do mapa: o escolhido, com no mínimo 4 semanas
     mapa: MapaDeCalor | None       # None sem mesas realizadas nele
 
 
@@ -320,8 +352,9 @@ def painel_da_loja(loja, periodo=PERIODO_PADRAO, agora=None):
     """Os números do painel da loja: o período escolhido, hoje, os próximos 7 dias e os mais cheios."""
     agora = agora or timezone.now()
     desde = agora - periodo.duracao
-    semanas_dos_cheios = max(periodo.semanas, MINIMO_DOS_MAIS_CHEIOS)
-    janela = agora - max(2 * periodo.duracao, max(semanas_dos_cheios, SEMANAS_DA_EVOLUCAO) * SEMANA)
+    semanas_do_costume = max(periodo.semanas, MINIMO_DO_COSTUME)
+    semanas_da_janela = max(2 * periodo.semanas, semanas_do_costume, SEMANAS_DA_EVOLUCAO)
+    janela = agora - semanas_da_janela * SEMANA
 
     ativas = Inscricao.objects.filter(status__in=ATIVAS).select_related('usuario')
     mesas = (
@@ -337,9 +370,14 @@ def painel_da_loja(loja, periodo=PERIODO_PADRAO, agora=None):
     def acabaram(de, ate):
         return [item for item in abertas if de < item.mesa.fim <= ate]
 
-    estreias = _estreias(acabaram(janela, agora), _quem_ja_veio(loja, janela))
+    na_janela = acabaram(janela, agora)
+    ja_vieram = _quem_ja_veio(loja, janela)
+    estreias = _estreias(na_janela, ja_vieram)
+    # Alguém veio antes da janela: a loja já usava o app em todas as semanas que o painel olha.
+    semanas_de_uso = semanas_da_janela if ja_vieram else _semanas_de_uso(na_janela, agora)
     no_periodo = acabaram(desde, agora)
-    anteriores = acabaram(desde - periodo.duracao, desde)
+    da_para_comparar = semanas_de_uso >= max(2 * periodo.semanas, MINIMO_PARA_COMPARAR)
+    anteriores = acabaram(desde - periodo.duracao, desde) if da_para_comparar else []
 
     amanha = timezone.make_aware(datetime.combine(timezone.localdate(agora) + timedelta(days=1), time.min))
     proximas = [item for item in abertas if agora < item.mesa.inicio <= agora + SEMANA]
@@ -348,23 +386,25 @@ def painel_da_loja(loja, periodo=PERIODO_PADRAO, agora=None):
         if (item.mesa.status == Mesa.Status.ABERTA and agora - SEMANA < item.mesa.fim <= agora)
         or (item.mesa.status == Mesa.Status.CANCELADA and agora - SEMANA < item.mesa.inicio <= agora)
     ]
-    mais_cheios = [item for item in acabaram(agora - semanas_dos_cheios * SEMANA, agora) if item.realizada]
-    por_dia_e_hora = _por_dia_e_hora(mais_cheios)
+    do_costume = acabaram(agora - semanas_do_costume * SEMANA, agora)
+    semanas_do_mapa = min(semanas_do_costume, semanas_de_uso)
+    medias = _medias(_por_dia_e_hora([item for item in do_costume if item.realizada]), semanas_do_mapa)
 
     ultimos = _numeros(loja, no_periodo, estreias)
     anteriores = _numeros(loja, anteriores, estreias) if anteriores else None
-    organizadores = _organizadores(loja, no_periodo, estreias, periodo, agora)
+    organizadores = _organizadores(loja, no_periodo, estreias, min(periodo.semanas, semanas_de_uso), agora)
     jogos = _jogos(no_periodo)
     return PainelDaLoja(
         periodo=periodo,
-        destaques=_destaques(organizadores, jogos, por_dia_e_hora),
+        # Em 7 dias, o horário mais cheio viria de outras 4 semanas: fica só no mapa, que diz de quando é.
+        destaques=_destaques(organizadores, jogos, medias if periodo.semanas >= MINIMO_DO_COSTUME else {}),
         ultimos=ultimos,
         anteriores=anteriores,
         variacoes=_variacoes(ultimos, anteriores),
         organizadores=organizadores,
         jogos=jogos,
         tipos=_tipos(no_periodo),
-        frequencia=_frequencia(no_periodo, usuarios),
+        frequencia=_frequencia(do_costume, usuarios),
         demanda=_demanda(no_periodo),
         evolucao=_evolucao(abertas, agora),
         hoje=[item for item in abertas if item.mesa.fim > agora and item.mesa.inicio < amanha],
@@ -374,8 +414,8 @@ def painel_da_loja(loja, periodo=PERIODO_PADRAO, agora=None):
         ao_mesmo_tempo=_avisos_ao_mesmo_tempo([item.mesa for item in abertas if item.mesa.fim > agora
                                                and item.mesa.inicio <= agora + SEMANA]),
         recentes=sorted(recentes, key=lambda item: item.mesa.inicio, reverse=True),
-        semanas_dos_cheios=semanas_dos_cheios,
-        mapa=_mapa_de_calor(por_dia_e_hora),
+        semanas_do_costume=semanas_do_costume,
+        mapa=_mapa_de_calor(medias, semanas_do_mapa),
     )
 
 
@@ -385,12 +425,22 @@ def _variacoes(ultimos, anteriores):
     return {nome: variacao(getattr(ultimos, nome), getattr(anteriores, nome, None)) for nome in nomes}
 
 
-def _destaques(organizadores, jogos, por_dia_e_hora):
+def _semanas_de_uso(acabaram, agora):
+    """Há quantas semanas a loja usa o app: blocos de 7 dias até agora, desde a primeira mesa realizada.
+
+    Ex.: a primeira acabou há 33 dias → 5 semanas. Sem nenhuma realizada, 0.
+    """
+    primeira = min((item.mesa.fim for item in acabaram if item.realizada), default=None)
+    return (agora - primeira) // SEMANA + 1 if primeira else 0
+
+
+def _destaques(organizadores, jogos, medias):
     """Os destaques do topo do painel, nesta ordem, só quando valem a pena (decisão de 2026-12-22):
 
     1. fila: o jogo com mais gente de fora, a partir de 3;
     2. pessoas novas: o organizador que mais trouxe gente nova, a partir de 1;
-    3. horário mais cheio: o dia da semana e a hora de início com mais gente, se houver mais de um;
+    3. horário mais cheio: o dia da semana e a hora de início com mais gente em média (só em 4
+       e 12 semanas). Empatados no mesmo horário aparecem juntos: "19h de quinta e sexta";
     4. expansões: o jogo com mais gente que jogou em 3 dias ou mais, a partir de 3.
 
     Cada um começa pelo número (o painel é lido de relance): "11 pessoas ficaram
@@ -414,10 +464,12 @@ def _destaques(organizadores, jogos, por_dia_e_hora):
         ponto = '' if nome.endswith('.') else '.'  # "Bruno A." já termina em ponto
         destaques.append(Destaque(str(quem.novas), f'{novas} nas mesas de {nome}{ponto}', tom='bom'))
 
-    primeiro, *resto = por_dia_e_hora.most_common(2) or [None]
-    if primeiro and resto and primeiro[1] > resto[0][1]:  # empate não é "o mais cheio"
-        (dia, hora), _ = primeiro
-        destaques.append(Destaque(f'{hora}h', f'de {formatos.DIAS[dia].lower()}: o horário mais cheio.'))
+    dias, hora = _mais_cheios(medias)
+    if dias:
+        nomes = [formatos.DIAS[dia].lower() for dia in dias]
+        quais = ' e '.join(filter(None, [', '.join(nomes[:-1]), nomes[-1]]))
+        oque = 'o horário mais cheio' if len(dias) == 1 else 'os horários mais cheios'
+        destaques.append(Destaque(f'{hora}h', f'de {quais}: {oque}.'))
 
     fieis = max((item for item in jogos if not item.jogo.variados), key=lambda item: item.repetiram, default=None)
     if fieis and fieis.repetiram >= REPETIRAM_QUE_IMPORTA:
@@ -482,13 +534,14 @@ def _numeros(loja, acabaram, estreias):
     )
 
 
-def _organizadores(loja, acabaram, estreias, periodo, agora):
+def _organizadores(loja, acabaram, estreias, semanas, agora):
     """Cada organizador de mesa realizada no período: mesas, horas, R$, quem trouxe e regularidade.
 
     Ex.: Bruno organizou 4 mesas e 9 pessoas jogaram nelas; 3 estavam na loja
     pela 1ª vez. Quem estreia organizando não dá crédito a ninguém. A
     regularidade conta blocos de 7 dias para trás a partir de agora: "em 4
-    de 4 semanas" é quem teve mesa em cada uma delas.
+    de 4 semanas" é quem teve mesa em cada uma delas. `semanas` são as do
+    período em que a loja já usava o app.
     """
     por_quem = defaultdict(list)
     for item in acabaram:
@@ -507,21 +560,21 @@ def _organizadores(loja, acabaram, estreias, periodo, agora):
                    if loja.modelo_cobranca == Loja.ModeloCobranca.HORA_MESA else None),
             trouxe=len(trouxe),
             novas=sum(1 for quem in trouxe if quem in estreias and estreias[quem].mesa.pk in dele),
-            regularidade=_regularidade(mesas, periodo, agora),
+            regularidade=_regularidade(mesas, semanas, agora),
         ))
     return sorted(organizadores, key=lambda o: (-o.trouxe, -o.novas, -o.mesas, o.pessoa.nome_publico))
 
 
-def _regularidade(mesas, periodo, agora):
-    """Por semana do período, da mais antiga à atual: o organizador teve mesa realizada nela?
+def _regularidade(mesas, semanas, agora):
+    """Por semana, da mais antiga à atual: o organizador teve mesa realizada nela?
 
     As semanas são blocos de 7 dias para trás a partir de agora, como na evolução.
-    Em 7 dias não diz nada (é uma semana só): None.
+    Uma semana só não diz nada: None.
     """
-    if periodo.semanas == 1:
+    if semanas <= 1:
         return None
     com_mesa = {(agora - item.mesa.fim) // SEMANA for item in mesas}  # 0 = a semana atual
-    return tuple(semana in com_mesa for semana in reversed(range(periodo.semanas)))
+    return tuple(semana in com_mesa for semana in reversed(range(semanas)))
 
 
 def _jogos(acabaram):
@@ -659,6 +712,8 @@ def _demanda(acabaram):
         # sorted é estável: da maior para a menor, e entre iguais a mais recente primeiro.
         com_fila=sorted(com_fila, key=lambda item: item.espera, reverse=True)[:MESAS_COM_FILA],
         com_sobra=sorted(com_sobra, key=lambda item: item.livres, reverse=True)[:MESAS_COM_SOBRA],
+        total_com_fila=len(com_fila),
+        total_com_sobra=len(com_sobra),
     )
 
 
@@ -675,12 +730,21 @@ def _evolucao(abertas, agora):
         ))
     mais_horas = max(horas for _, _, horas, _ in semanas) or timedelta(1)
     mais_pessoas = max(pessoas for *_, pessoas in semanas) or 1
+
+    def maior(valores):
+        """Qual semana ganha o número além da atual: a mais alta (a mais recente, no empate), se passar da atual."""
+        n = max(range(len(valores)), key=lambda n: (valores[n], n))
+        return n if valores[n] > valores[-1] else None
+
+    maior_em_horas = maior([horas for _, _, horas, _ in semanas])
+    maior_em_pessoas = maior([pessoas for *_, pessoas in semanas])
     return [
         SemanaDaEvolucao(
             inicio=timezone.localdate(de), fim=timezone.localdate(ate), horas=horas, pessoas=pessoas,
             altura_horas=round(100 * horas / mais_horas), altura_pessoas=round(100 * pessoas / mais_pessoas),
+            maior_em_horas=n == maior_em_horas, maior_em_pessoas=n == maior_em_pessoas,
         )
-        for de, ate, horas, pessoas in semanas
+        for n, (de, ate, horas, pessoas) in enumerate(semanas)
     ]
 
 
@@ -701,28 +765,50 @@ def _por_dia_e_hora(realizadas):
     return contagem
 
 
-def _mapa_de_calor(por_dia_e_hora):
+def _medias(por_dia_e_hora, semanas):
+    """Pessoas por semana em cada (dia, hora), arredondadas: 24 em quatro quintas às 19h → 6.
+
+    Meia pessoa sobe (18 em 4 semanas → 5). Menos de meia fica em 0, e o mapa mostra "<1".
+    """
+    return {quando: (2 * total + semanas) // (2 * semanas) for quando, total in por_dia_e_hora.items()}
+
+
+def _mais_cheios(medias):
+    """(dias, hora) do horário com a maior média; ([], None) quando nenhum se destaca.
+
+    Vale o número que aparece no mapa: 24 e 23 pessoas em 4 semanas são 6 e 6, um
+    empate. No mesmo horário, os dias saem juntos; em horários diferentes, ou se
+    todos empatam, não há "o mais cheio".
+    """
+    maior = max(medias.values(), default=0)
+    empatados = sorted(quando for quando, media in medias.items() if media == maior)
+    horas = {hora for _, hora in empatados}
+    if not maior or len(horas) > 1 or len(empatados) == len(medias):
+        return [], None
+    return [dia for dia, _ in empatados], horas.pop()
+
+
+def _mapa_de_calor(medias, semanas):
     """O mapa de "quando a loja enche": de segunda a domingo, nos horários em que alguma mesa começou.
 
-    O tom é o quarto mais próximo da célula mais cheia, de 1 a 4 (com 24 na mais
-    cheia: 1 a 8 pessoas → 1, 9 a 14 → 2, 15 a 20 → 3, 21 a 24 → 4); a célula
-    sem ninguém fica vazia (0).
+    O número é a média de pessoas por semana, e o tom sai dele: o quarto mais
+    próximo da célula mais cheia, de 1 a 4 (com 24 na mais cheia: até 8 pessoas
+    → 1, 9 a 14 → 2, 15 a 20 → 3, 21 a 24 → 4). Sem ninguém, a célula fica vazia (0).
     """
-    if not por_dia_e_hora:
+    if not medias:
         return None
-    horas = sorted({hora for _, hora in por_dia_e_hora})
-    maior = max(por_dia_e_hora.values())
+    horas = sorted({hora for _, hora in medias})
+    maior = max(medias.values()) or 1
 
-    def celula(pessoas):
-        if not pessoas:
+    def celula(quando):
+        if quando not in medias:
             return Celula(0, 0)
         # 4 × pessoas ÷ maior, arredondado (meio para cima), sem float; quem tem gente fica no 1 ou mais.
+        pessoas = medias[quando]
         return Celula(pessoas, max(1, (2 * NIVEIS_DO_MAPA * pessoas + maior) // (2 * maior)))
 
     return MapaDeCalor(
         horarios=[f'{hora}h' for hora in horas],
-        linhas=[
-            LinhaDoMapa(formatos.DIAS_CURTOS[dia], [celula(por_dia_e_hora[dia, hora]) for hora in horas])
-            for dia in range(7)
-        ],
+        linhas=[LinhaDoMapa(formatos.DIAS_CURTOS[dia], [celula((dia, hora)) for hora in horas]) for dia in range(7)],
+        semanas=semanas,
     )

@@ -1,15 +1,16 @@
 {% load formatos %}
 {% comment %}
   Uma coluna da evolução (painel.SemanaDaEvolucao), dentro de um <ol class="colunas">.
-  A semana atual fica em destaque e mostra o seu número; as outras mostram o
-  delas ao passar o mouse ou focar pelo teclado. A tabela embaixo dos gráficos
+  A semana atual fica em destaque e mostra o seu número; a mais alta (maior)
+  também, em cinza, para dar a medida das outras, que mostram o delas ao passar o
+  mouse ou focar pelo teclado. A tabela embaixo dos gráficos
   tem todos os números.
-  Recebe: semana; altura (em % da maior semana); valor (já formatado); atual.
+  Recebe: semana; altura (em % da maior semana); valor (já formatado); atual; maior.
 {% endcomment %}
-<c-vars semana altura valor atual />
+<c-vars semana altura valor atual maior />
 <li class="coluna{% if atual %} coluna-atual{% endif %}" tabindex="0">
   <span class="coluna-trilho" aria-hidden="true">
-    <span class="coluna-valor" style="--altura: {{ altura }}%">{% if atual %}<span class="coluna-numero">{{ valor }}</span>{% endif %}</span>
+    <span class="coluna-valor" style="--altura: {{ altura }}%">{% if atual or maior %}<span class="coluna-numero">{{ valor }}</span>{% endif %}</span>
   </span>
   <span class="coluna-rotulo" aria-hidden="true">{{ semana.inicio|dia_e_mes }}</span>
   <span class="coluna-dica">{{ semana.inicio|dia_e_mes }} a {{ semana.fim|dia_e_mes }}: <strong>{{ valor }}</strong></span>

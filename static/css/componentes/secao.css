@@ -11,3 +11,18 @@
 .secao h2 {
   font-size: 1.1rem;
 }
+
+/* O título com um texto curto na outra ponta ("últimas 4 semanas"). */
+.secao-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+}
+
+.secao-topo > span {
+  color: var(--bs-secondary-color);
+  font-size: 0.8rem;
+  font-weight: 600;
+}

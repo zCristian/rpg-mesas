@@ -12,11 +12,13 @@ combinadas em 2026-12-22 (nota 05 do vault). Todas as mesas são do mestre.
 - Cancelada, domingo 6/12: tinha um check-in, e não conta.
 7 dias antes:
 - Antiga, terça 1/12, 19h–23h: 2 com lugar, só a jogadora 0 veio.
+Bem antes:
+- Primeira, há 190 dias, de outras duas pessoas: a loja já usava o app em todos
+  os períodos. A LojaNovaTests é o contrário: a primeira mesa é a Antiga.
 Hoje e depois:
 - Hoje, 10/12, 19h–23h: 2 com lugar. Sábado, 12/12: 1 com lugar, 1 na espera.
 """
 
-from collections import Counter
 from datetime import timedelta
 from decimal import Decimal
 
@@ -26,7 +28,8 @@ from django.test.utils import CaptureQueriesContext
 
 from mesas.models import Inscricao, Jogo, Loja, Mesa
 from mesas.painel import (
-    PERIODO_PADRAO, PERIODOS, Celula, Variacao, _mapa_de_calor, painel_da_loja, periodo_por_semanas, variacao,
+    PERIODO_PADRAO, PERIODOS, Celula, Variacao, _mais_cheios, _mapa_de_calor, _medias, painel_da_loja,
+    periodo_por_semanas, variacao,
 )
 
 from .base import LojaTestCase, as_
@@ -40,8 +43,13 @@ def dia(n, hora, minuto=0):
 
 
 class PainelTestCase(LojaTestCase):
+    loja_nova = False
+
     def setUp(self):
         j = self.jogadores
+        if not self.loja_nova:
+            pioneiro, pioneira = (get_user_model().objects.create(username=nome) for nome in ('pioneiro', 'pioneira'))
+            self.mesa('Primeira', dia(-190, 19), dia(-190, 23), vieram=[pioneira], organizador=pioneiro)
         self.tormenta = self.mesa('Tormenta', dia(-1, 19), dia(-1, 23), vieram=j[0:3], faltaram=j[3:4])
         self.ordem = self.mesa('Ordem', dia(-2, 20), dia(-2, 23, 30), vieram=[j[4], j[0]])
         self.mesa_catan = self.mesa('Catan', dia(-3, 14), dia(-3, 17), faltaram=[j[5]])
@@ -149,22 +157,36 @@ def celula(painel, dia, horario):
 class MapaDeCalorTests(PainelTestCase):
     def test_pessoas_por_dia_da_semana_e_horario_de_inicio(self):
         mapa = self.painel().mapa
-        # Terça: Antiga às 19h (2) e Ordem às 20h (3); quarta: Tormenta às 19h (4). O Catan não aconteceu.
+        # Em 4 semanas, terça: Antiga às 19h (2) e Ordem às 20h (3); quarta: Tormenta às 19h (4).
+        # Por semana, dá 0,5, 0,75 e 1: todas arredondam para 1. O Catan não aconteceu.
         self.assertEqual(mapa.horarios, ['19h', '20h'])
         self.assertEqual([linha.dia for linha in mapa.linhas], ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'])
-        self.assertEqual(mapa.linhas[1].celulas, [Celula(2, 2), Celula(3, 3)])
-        self.assertEqual(mapa.linhas[2].celulas, [Celula(4, 4), Celula(0, 0)])
+        self.assertEqual(mapa.linhas[1].celulas, [Celula(1, 4), Celula(1, 4)])
+        self.assertEqual(mapa.linhas[2].celulas, [Celula(1, 4), Celula(0, 0)])
         self.assertEqual(mapa.linhas[0].celulas, [Celula(0, 0), Celula(0, 0)])  # dia vazio continua no mapa
+
+    def test_o_numero_e_a_media_por_semana(self):
+        # 24 pessoas em quatro quintas são 6 por quinta (decisão de 2026-12-23). Meia pessoa sobe.
+        self.assertEqual(_medias({(3, 19): 24, (4, 19): 23, (1, 19): 19, (5, 14): 18, (5, 18): 8}, 4),
+                         {(3, 19): 6, (4, 19): 6, (1, 19): 5, (5, 14): 5, (5, 18): 2})
+
+    def test_menos_de_uma_pessoa_por_semana(self):
+        # 2 pessoas em 12 semanas: a célula não fica vazia nem mostra 0.
+        mapa = _mapa_de_calor(_medias({(3, 19): 48, (5, 14): 2}, 12), 12)
+        sabado = mapa.linhas[5].celulas[0]
+        self.assertEqual((sabado.nivel, sabado.texto), (1, '<1'))
+        self.assertEqual((mapa.linhas[3].celulas[1].texto, mapa.linhas[0].celulas[0].texto), ('4', ''))
 
     def test_tom_e_o_quarto_mais_proximo_da_mais_cheia(self):
         # Com 24 na mais cheia: 1 a 8 → 1, 9 a 14 → 2, 15 a 20 → 3, 21 a 24 → 4.
         pessoas = [1, 8, 9, 14, 15, 20, 21, 24]
-        mapa = _mapa_de_calor(Counter({(0, 10 + n): p for n, p in enumerate(pessoas)}))
+        mapa = _mapa_de_calor({(0, 10 + n): p for n, p in enumerate(pessoas)}, 4)
         self.assertEqual([c.nivel for c in mapa.linhas[0].celulas], [1, 1, 2, 2, 3, 3, 4, 4])
 
     def test_so_as_ultimas_4_semanas(self):
-        self.mesa('Velha', dia(-29, 19), dia(-29, 23), vieram=self.jogadores[0:3])  # quarta, 11/11
-        self.assertEqual(celula(self.painel(), 'Qua', '19h').pessoas, 4)
+        self.mesa('Velha', dia(-29, 14), dia(-29, 18), vieram=self.jogadores[0:3])  # quarta, 11/11
+        self.assertEqual(self.painel().mapa.horarios, ['19h', '20h'])  # sem a das 14h
+        self.assertEqual(self.painel().mapa.semanas, 4)
 
     def test_sem_mesas_realizadas_sem_mapa(self):
         Inscricao.objects.update(checkin_em=None)
@@ -220,12 +242,12 @@ class PeriodoTests(PainelTestCase):
         self.assertEqual(self.painel(semanas=12).ultimos.novas, 3)  # a Antiga entra no período: j0, j2 e j4
 
     def test_mais_cheios_no_periodo_com_no_minimo_4_semanas(self):
-        self.mesa('Velha', dia(-29, 19), dia(-29, 23), vieram=self.jogadores[0:3])
-        self.assertEqual(self.painel().semanas_dos_cheios, 4)
-        self.assertEqual(celula(self.painel(semanas=4), 'Qua', '19h').pessoas, 4)
+        self.mesa('Velha', dia(-29, 14), dia(-29, 18), vieram=self.jogadores[0:12])
+        self.assertEqual((self.painel().semanas_do_costume, self.painel(semanas=4).semanas_do_costume), (4, 4))
+        self.assertNotIn('14h', self.painel(semanas=4).mapa.horarios)
         painel = self.painel(semanas=12)
-        self.assertEqual(painel.semanas_dos_cheios, 12)
-        self.assertEqual(celula(painel, 'Qua', '19h').pessoas, 8)  # a Velha (quarta, 3 + o mestre) entra
+        self.assertEqual((painel.semanas_do_costume, painel.mapa.semanas), (12, 12))
+        self.assertEqual(celula(painel, 'Qua', '14h').pessoas, 1)  # a Velha entra: 13 pessoas em 12 semanas
 
     def test_hoje_proximos_e_recentes_nao_mudam_com_o_periodo(self):
         sete, doze = self.painel(), self.painel(semanas=12)
@@ -384,18 +406,23 @@ class JogosTests(PainelTestCase):
 
 
 class FrequenciaTests(PainelTestCase):
-    """Nos últimos 7 dias, j0 jogou na terça (Ordem) e na quarta (Tormenta); o mestre organizou as duas."""
+    """Nas últimas 4 semanas, j0 jogou a Antiga (1/12), a Ordem (8/12) e a Tormenta (9/12), as três do mestre."""
 
     def test_quem_voltou(self):
         frequencia = self.painel().frequencia
-        # 5 pessoas (j0, j1, j2, j4 e o mestre); voltaram j0 e o mestre, em 2 dias: 40%.
+        # 5 pessoas (j0, j1, j2, j4 e o mestre); voltaram j0 e o mestre: 40%.
         self.assertEqual((frequencia.pessoas, frequencia.voltaram, frequencia.percentual), (5, 2, 40))
+
+    def test_em_7_dias_olha_4_semanas(self):
+        # Quem vem toda quarta aparece uma vez só em 7 dias, e mesmo assim voltou (decisão de 2026-12-23).
+        self.mesa('Tormenta, semana passada', dia(-8, 19), dia(-8, 23), vieram=self.jogadores[1:3])
+        frequencia = self.painel().frequencia
+        self.assertEqual((frequencia.pessoas, frequencia.voltaram, frequencia.percentual), (5, 4, 80))  # j4 não
+        self.assertEqual(frequencia, self.painel(semanas=4).frequencia)
 
     def test_mais_frequentes_contam_so_os_dias_jogando(self):
         frequentes = self.painel().frequencia.frequentes
-        self.assertEqual([(f.pessoa, f.dias) for f in frequentes], [(self.jogadores[0], 2)])  # o mestre só organizou
-        self.assertEqual([(f.pessoa, f.dias) for f in self.painel(semanas=4).frequencia.frequentes],
-                         [(self.jogadores[0], 3)])  # mais a Antiga, terça 1/12
+        self.assertEqual([(f.pessoa, f.dias) for f in frequentes], [(self.jogadores[0], 3)])  # o mestre só organizou
 
     def test_duas_mesas_no_mesmo_dia_contam_uma_vez(self):
         self.mesa('Manhã', dia(-1, 9), dia(-1, 12), vieram=[self.jogadores[1]])  # j1 já jogou na quarta
@@ -408,9 +435,9 @@ class FrequenciaTests(PainelTestCase):
         self.mesa('Sábado', dia(-5, 19), dia(-5, 23), vieram=j[5:12])
         self.mesa('Domingo', dia(-4, 9), dia(-4, 12), vieram=[j[11]])
         frequencia = self.painel().frequencia
-        # j11 em 3 dias; j0 e j5 a j10 em 2, pelo nome (sem nome cadastrado: o usuário).
+        # j0 e j11 em 3 dias; j5 a j10 em 2, pelo nome (sem nome cadastrado: o usuário).
         self.assertEqual([(f.pessoa.username, f.dias) for f in frequencia.frequentes],
-                         [('jogador11', 3), ('jogador0', 2), ('jogador10', 2), ('jogador5', 2), ('jogador6', 2)])
+                         [('jogador0', 3), ('jogador11', 3), ('jogador10', 2), ('jogador5', 2), ('jogador6', 2)])
         self.assertEqual((frequencia.pessoas, frequencia.voltaram), (12, 9))
 
 
@@ -432,6 +459,16 @@ class DemandaTests(PainelTestCase):
         outra = self.mesa('Outra', dia(-6, 19), dia(-6, 23), vieram=[j[5]], espera=[j[6]], vagas=1)
         self.assertEqual([item.mesa for item in self.painel().demanda.com_fila], [cheia, outra])
         self.assertEqual(self.painel().demanda.com_fila[0].espera, 3)
+
+    def test_a_contagem_e_de_todas_e_a_lista_para_em_5_e_em_3(self):
+        j = self.jogadores
+        for n in range(6):  # 6 mesas lotadas, com fila
+            self.mesa(f'Cheia {n}', dia(-5, 8 + 2 * n), dia(-5, 9 + 2 * n), vieram=[j[n]], espera=[j[n + 6]], vagas=1)
+        self.mesa('Folgada', dia(-6, 9), dia(-6, 12), vieram=[j[0]])
+        demanda = self.painel().demanda
+        self.assertEqual((len(demanda.com_fila), demanda.total_com_fila, demanda.mais_com_fila), (5, 6, 1))
+        # Tormenta, Ordem, Catan e Folgada têm vagas livres.
+        self.assertEqual((len(demanda.com_sobra), demanda.total_com_sobra, demanda.mais_com_sobra), (3, 4, 1))
 
     def test_mesas_com_sobra_de_vagas(self):
         j = self.jogadores
@@ -472,29 +509,55 @@ class EvolucaoTests(PainelTestCase):
         self.mesa('Velha', dia(-50, 19), dia(-50, 23), vieram=[self.jogadores[0]])
         self.assertEqual(self.painel().evolucao[0].horas, timedelta(hours=4))
 
+    def test_a_semana_mais_alta_tambem_leva_o_numero(self):
+        def com_numero(campo):
+            return [n for n, semana in enumerate(self.painel().evolucao) if getattr(semana, campo)]
+
+        self.assertEqual(com_numero('maior_em_horas'), [])  # a mais alta é a atual, que já tem o dela
+        # Há 2 semanas, 2 mesas de 4h: 8h, mais que as 7h30 de agora. Em pessoas, a atual ainda é a maior.
+        self.mesa('Velha', dia(-16, 19), dia(-16, 23), vieram=[self.jogadores[0]])
+        self.mesa('Velha 2', dia(-17, 19), dia(-17, 23), vieram=[self.jogadores[0]])
+        self.assertEqual((com_numero('maior_em_horas'), com_numero('maior_em_pessoas')), ([5], []))
+        # Empate entre duas semanas: só a mais recente.
+        for d in (-23, -24):
+            self.mesa('Mais velha', dia(d, 19), dia(d, 23), vieram=[self.jogadores[0]])
+        self.assertEqual(com_numero('maior_em_horas'), [5])
+
     def test_sem_mesas_tudo_zero(self):
         Mesa.objects.all().delete()
         self.assertEqual({(s.altura_horas, s.altura_pessoas) for s in self.painel().evolucao}, {(0, 0)})
 
 
 class DestaquesTests(PainelTestCase):
-    """Nos últimos 7 dias do PainelTestCase: o mestre trouxe j1, j2 e j4 pela 1ª vez;
-    nas 4 semanas, quarta às 19h juntou 4 pessoas e terça às 20h, 3.
+    """Nos últimos 7 dias do PainelTestCase, o mestre trouxe j1, j2 e j4 pela 1ª vez.
 
     Cada destaque começa pelo número, que o painel mostra grande."""
 
     def destaques(self, **extra):
         return [destaque.frase for destaque in self.painel(**extra).destaques]
 
+    def quartas_cheias(self):
+        """Mais três quartas às 19h com 4 pessoas (com a Tormenta, 16 em 4 semanas): 4 por quarta."""
+        j = self.jogadores
+        for d, quem in ((-8, j[0:3]), (-15, j[3:6]), (-22, j[6:9])):
+            self.mesa(f'Quarta {d}', dia(d, 19), dia(d, 23), vieram=quem)
+
     def test_os_destaques_do_cenario(self):
-        self.assertEqual(self.destaques(), [
-            '3 pessoas novas nas mesas de mestre.',
+        self.quartas_cheias()
+        self.assertEqual(self.destaques(semanas=4), [
+            '9 pessoas novas nas mesas de mestre.',
             '19h de quarta: o horário mais cheio.',
         ])
 
+    def test_em_7_dias_sem_o_horario_mais_cheio(self):
+        # Ele viria de outras 4 semanas, e nestes 7 dias o mais cheio pode ser outro (decisão de 2026-12-23).
+        self.quartas_cheias()
+        self.assertFalse(any('mais cheio' in frase for frase in self.destaques()))
+
     def test_numero_e_tom_de_cada_destaque(self):
-        novas, horario = self.painel().destaques
-        self.assertEqual((novas.numero, novas.tom), ('3', 'bom'))
+        self.quartas_cheias()
+        novas, horario = self.painel(semanas=4).destaques
+        self.assertEqual((novas.numero, novas.tom), ('9', 'bom'))
         self.assertEqual((horario.numero, horario.tom), ('19h', 'neutro'))
 
     def test_nome_que_termina_em_ponto_nao_ganha_outro(self):
@@ -526,10 +589,21 @@ class DestaquesTests(PainelTestCase):
         self.assertEqual(self.painel().variacoes['horas'], Variacao(88))
         self.assertFalse(any('horas de mesa' in frase for frase in self.destaques()))
 
-    def test_horario_mais_cheio_precisa_de_mais_de_um_horario(self):
-        self.ordem.delete()
-        self.antiga.delete()
-        self.assertFalse(any('mais cheio' in frase for frase in self.destaques()))
+    def test_horario_mais_cheio_pelo_numero_do_mapa(self):
+        quinta, sexta, terca, sabado = (3, 19), (4, 19), (1, 19), (5, 14)
+        self.assertEqual(_mais_cheios({quinta: 6, sexta: 5, terca: 5}), ([3], 19))
+        self.assertEqual(_mais_cheios({quinta: 6, sexta: 6, terca: 5}), ([3, 4], 19))  # empate: os dois dias
+        self.assertEqual(_mais_cheios({quinta: 6, sabado: 6, terca: 5}), ([], None))   # em horários diferentes
+        self.assertEqual(_mais_cheios({quinta: 6, sexta: 6}), ([], None))              # todos iguais
+        self.assertEqual(_mais_cheios({quinta: 6}), ([], None))                        # um horário só
+        self.assertEqual(_mais_cheios({}), ([], None))
+
+    def test_dois_dias_empatados_no_mesmo_horario(self):
+        self.quartas_cheias()
+        j = self.jogadores
+        for d, quem in ((-6, j[0:3]), (-13, j[3:6]), (-20, j[6:9]), (-27, j[9:11])):  # sextas: 15 pessoas, 3,75
+            self.mesa(f'Sexta {d}', dia(d, 19), dia(d, 23), vieram=quem)
+        self.assertIn('19h de quarta e sexta: os horários mais cheios.', self.destaques(semanas=4))
 
     def test_expansoes_a_partir_de_3_pessoas(self):
         j = self.jogadores
@@ -539,10 +613,11 @@ class DestaquesTests(PainelTestCase):
 
     def test_os_4_na_ordem_combinada(self):
         j = self.jogadores
+        self.quartas_cheias()
         self.mesa('Catan lotado', dia(-5, 14), dia(-5, 17), vieram=[j[8]], espera=j[9:12], vagas=1, jogo=self.catan)
         for n, d in enumerate([-6, -4, -3]):  # com o Catan lotado, j8 e o mestre jogam Catan em 4 dias
             self.mesa(f'Catan {n}', dia(d, 9), dia(d, 12), vieram=j[7:9], jogo=self.catan)
-        destaques = self.destaques()
+        destaques = self.destaques(semanas=4)
         self.assertEqual(len(destaques), 4)
         self.assertIn('ficaram de fora', destaques[0])
         self.assertIn('pessoas novas nas mesas de', destaques[1])
@@ -573,3 +648,45 @@ class VariacaoTests(PainelTestCase):
         self.assertEqual(variacoes['realizadas'], Variacao(100))  # 2 contra 1
         self.antiga.delete()
         self.assertEqual(set(self.painel().variacoes.values()), {None})
+
+
+class LojaNovaTests(PainelTestCase):
+    """A primeira mesa da loja foi a Antiga, há 9 dias: ela usa o app há 2 semanas (decisão de 2026-12-23).
+
+    As semanas de antes do app não são semanas vazias."""
+
+    loja_nova = True
+
+    def test_7_dias_comparam_a_partir_da_terceira_semana(self):
+        # A 1ª semana pode ter começado no meio: sozinha, ela não serve de comparação.
+        self.assertIsNone(self.painel().anteriores)
+        self.assertEqual(set(self.painel().variacoes.values()), {None})
+        self.mesa('Velha', dia(-16, 19), dia(-16, 23), vieram=[self.jogadores[0]])
+        self.assertEqual(self.painel().variacoes['horas'], Variacao(88))
+
+    def test_4_semanas_comparam_a_partir_da_oitava(self):
+        self.mesa('Na 5ª semana', dia(-33, 19), dia(-33, 23), vieram=[self.jogadores[0]])
+        self.assertIsNone(self.painel(semanas=4).anteriores)  # eram 3 semanas sem app: a seta diria +188%
+        self.mesa('Na 8ª semana', dia(-50, 19), dia(-50, 23), vieram=[self.jogadores[0]])
+        self.assertEqual(self.painel(semanas=4).variacoes['horas'], Variacao(44))  # 11h30 contra 8h
+        self.assertIsNone(self.painel(semanas=12).anteriores)
+
+    def test_bolinhas_comecam_na_primeira_semana_da_loja(self):
+        self.assertEqual(self.painel(semanas=4).organizadores[0].regularidade, (True, True))
+        self.mesa('Na 5ª semana', dia(-33, 19), dia(-33, 23), vieram=[self.jogadores[0]])
+        self.assertEqual(self.painel(semanas=12).organizadores[0].regularidade, (True, False, False, True, True))
+        self.assertEqual(self.painel(semanas=4).organizadores[0].regularidade, (False, False, True, True))
+
+    def test_na_primeira_semana_uma_bolinha_so_nao_diz_nada(self):
+        self.antiga.delete()
+        self.assertIsNone(self.painel(semanas=4).organizadores[0].regularidade)
+
+    def test_a_media_do_mapa_conta_so_as_semanas_de_uso(self):
+        painel = self.painel(semanas=4)
+        self.assertEqual(painel.mapa.semanas, 2)
+        self.assertEqual(celula(painel, 'Qua', '19h').pessoas, 2)  # a Tormenta: 4 pessoas em 2 semanas
+
+    def test_sem_mesas_realizadas(self):
+        Inscricao.objects.update(checkin_em=None)
+        painel = self.painel(semanas=12)
+        self.assertEqual((painel.mapa, painel.anteriores, painel.organizadores), (None, None, []))

@@ -55,14 +55,16 @@
 
     <article class="catalogo-item" id="c-secao">
       <h3><code>&lt;c-secao&gt;</code></h3>
-      <p class="catalogo-descricao">Uma seção com o título (h2) ligado a ela. Com <code>classe="cartao-painel"</code>, vira um cartão do painel.</p>
+      <p class="catalogo-descricao">Uma seção com o título (h2) ligado a ela. Com <code>classe="cartao-painel"</code>, vira um cartão do painel; <code>aparte</code> é um texto curto na ponta da linha do título.</p>
       <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
         <c-secao titulo="Quem vai jogar" nome="jogadores">…</c-secao>
         <c-secao titulo="Jogos" nome="jogos" classe="cartao-painel">…</c-secao>
+        <c-secao titulo="Quem volta" nome="frequencia" classe="cartao-painel" aparte="últimas 4 semanas">…</c-secao>
       {% endverbatim %}{% endfilter %}</code></pre>
       <div class="catalogo-exemplo">
         <c-secao titulo="Sobre a mesa" nome="exemplo-sobre"><p>O conteúdo vai entre as tags.</p></c-secao>
         <c-secao titulo="Jogos" nome="exemplo-jogos" classe="cartao-painel"><p class="mb-0">No cartão do painel.</p></c-secao>
+        <c-secao titulo="Quem volta" nome="exemplo-volta" classe="cartao-painel" aparte="últimas 4 semanas"><p class="mb-0">Com um texto ao lado do título.</p></c-secao>
       </div>
     </article>
 
@@ -407,15 +409,15 @@
 
     <article class="catalogo-item" id="c-coluna">
       <h3><code>&lt;c-coluna&gt;</code></h3>
-      <p class="catalogo-descricao">Uma coluna da evolução (<code>painel.SemanaDaEvolucao</code>) em <code>&lt;ol class="colunas"&gt;</code>. A atual fica roxa e mostra o número; as outras, ao passar o mouse.</p>
+      <p class="catalogo-descricao">Uma coluna da evolução (<code>painel.SemanaDaEvolucao</code>) em <code>&lt;ol class="colunas"&gt;</code>. A atual fica roxa e mostra o número; a mais alta também, em cinza; as outras, ao passar o mouse.</p>
       <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
-        <c-coluna :semana="semana" :altura="semana.altura_horas" valor="{{ semana.horas|duracao }}" :atual="forloop.last" />
+        <c-coluna :semana="semana" :altura="semana.altura_horas" valor="{{ semana.horas|duracao }}" :atual="forloop.last" :maior="semana.maior_em_horas" />
       {% endverbatim %}{% endfilter %}</code></pre>
       <figure class="catalogo-exemplo evolucao">
         <figcaption class="titulo-barras">Horas de mesa</figcaption>
         <ol class="colunas">
           {% for semana in semanas %}
-            <c-coluna :semana="semana" :altura="semana.altura_horas" valor="{{ semana.horas|duracao }}" :atual="forloop.last" />
+            <c-coluna :semana="semana" :altura="semana.altura_horas" valor="{{ semana.horas|duracao }}" :atual="forloop.last" :maior="semana.maior_em_horas" />
           {% endfor %}
         </ol>
       </figure>
@@ -423,7 +425,7 @@
 
     <article class="catalogo-item" id="c-mapa-de-calor">
       <h3><code>&lt;c-mapa-de-calor&gt;</code></h3>
-      <p class="catalogo-descricao">Pessoas por dia e horário de início (<code>painel.MapaDeCalor</code>): uma tabela de verdade, em 4 tons, com a escala embaixo.</p>
+      <p class="catalogo-descricao">Média de pessoas por dia e horário de início (<code>painel.MapaDeCalor</code>): uma tabela de verdade, em 4 tons, com a escala embaixo.</p>
       <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
         <c-mapa-de-calor :mapa="painel.mapa" />
       {% endverbatim %}{% endfilter %}</code></pre>
@@ -432,14 +434,14 @@
 
     <article class="catalogo-item" id="c-mais-mesas">
       <h3><code>&lt;c-mais-mesas&gt;</code></h3>
-      <p class="catalogo-descricao">Uma lista de mesas fechada até a pessoa abrir, com a contagem no título. As linhas vão entre as tags.</p>
+      <p class="catalogo-descricao">Uma lista de mesas fechada até a pessoa abrir, com a contagem no título. Se ela mostra só algumas, <code>resto</code> diz quantas faltam. As linhas vão entre as tags.</p>
       <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
-        <c-mais-mesas titulo="Mesas com fila" contagem="{{ demanda.com_fila|length }}">
+        <c-mais-mesas titulo="Mesas com fila" :contagem="demanda.total_com_fila" :resto="demanda.mais_com_fila">
           {% for item in demanda.com_fila %}<c-lista-compacta.item … />{% endfor %}
         </c-mais-mesas>
       {% endverbatim %}{% endfilter %}</code></pre>
       <div class="catalogo-exemplo cartao-painel">
-        <c-mais-mesas titulo="Mesas com fila" contagem="2">
+        <c-mais-mesas titulo="Mesas com fila" :contagem="6" :resto="4">
           <c-lista-compacta.item :mesa="outra_mesa" quando="{{ outra_mesa.inicio|dia_curto }} · {{ outra_mesa.inicio|hora }}">
             <span class="situacao situacao-fila">3 de fora</span>
           </c-lista-compacta.item>
