@@ -136,7 +136,7 @@
               {% with maior=painel.jogos.0.pessoas %}
                 {% for item in painel.jogos %}
                   <c-ranking.item :nome="item.jogo.nome" :numero="item.pessoas" leitura=" pessoa{{ item.pessoas|pluralize }}"
-                                  :valor="item.pessoas" :maior="maior">
+                                  :valor="item.pessoas" :maior="maior" :tabuleiro="item.tabuleiro">
                     <span class="ranking-detalhe"><span>{{ item.mesas }} mesa{{ item.mesas|pluralize }} · {{ item.horas|duracao }}</span></span>
                     {% if item.de_fora or item.ao_mesmo_tempo > 1 or item.repetiram %}
                       {# Os sinais de gargalo: fila, exemplares em uso ao mesmo tempo e público para expansões. #}

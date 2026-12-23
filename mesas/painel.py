@@ -201,6 +201,11 @@ class JogoDoPainel:
     ao_mesmo_tempo: int   # tabuleiro: o máximo de mesas realizadas que se cruzaram (exemplares em uso)
     repetiram: int        # pessoas que jogaram em 3 dias diferentes ou mais
 
+    @property
+    def tabuleiro(self):
+        """A cor da barra: a mesma da legenda de RPG e tabuleiro."""
+        return self.jogo.tipo == Jogo.Tipo.TABULEIRO
+
 
 @dataclass(frozen=True)
 class TipoDoPainel:

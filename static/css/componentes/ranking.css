@@ -94,6 +94,10 @@
   background: var(--rm-principal);
 }
 
+.parte-tabuleiro {
+  background: var(--rm-tabuleiro);
+}
+
 .parte-contexto {
   background: var(--rm-contexto);
 }

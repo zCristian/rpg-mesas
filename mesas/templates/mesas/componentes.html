@@ -319,10 +319,10 @@
 
     <article class="catalogo-item" id="c-ranking.item">
       <h3><code>&lt;c-ranking.item&gt;</code></h3>
-      <p class="catalogo-descricao">Uma linha de ranking em <code>&lt;ol class="ranking"&gt;</code>: a barra é relativa ao maior. Com <code>principal</code> e <code>contexto</code>, ela se divide em roxo e cinza. Entre as tags, os detalhes.</p>
+      <p class="catalogo-descricao">Uma linha de ranking em <code>&lt;ol class="ranking"&gt;</code>: a barra é relativa ao maior. Com <code>principal</code> e <code>contexto</code>, ela se divide em roxo e cinza; com <code>tabuleiro</code>, fica na cor dos jogos de tabuleiro. Entre as tags, os detalhes.</p>
       <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
         <c-ranking.item :nome="item.jogo.nome" :numero="item.pessoas" leitura=" pessoas"
-                        :valor="item.pessoas" :maior="maior" />
+                        :valor="item.pessoas" :maior="maior" :tabuleiro="item.tabuleiro" />
         <c-ranking.item :nome="org.pessoa.nome_publico" :numero="org.trouxe" leitura=" pessoas"
                         :valor="org.trouxe" :maior="maior" :principal="org.novas" :contexto="org.ja_vinham">
           <span class="ranking-detalhe">…</span>
@@ -330,7 +330,7 @@
       {% endverbatim %}{% endfilter %}</code></pre>
       <div class="catalogo-exemplo cartao-painel catalogo-pilha">
         <ol class="ranking">
-          <c-ranking.item nome="Catan" :numero="35" leitura=" pessoas" :valor="35" :maior="35" />
+          <c-ranking.item nome="Catan" :numero="35" leitura=" pessoas" :valor="35" :maior="35" tabuleiro />
           <c-ranking.item nome="Tormenta20" :numero="28" leitura=" pessoas" :valor="28" :maior="35" />
         </ol>
         <ol class="ranking">
