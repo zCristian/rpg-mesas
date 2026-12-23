@@ -35,7 +35,7 @@ arquivo ou do CLAUDE.md, valem estes dois.
 - O usuário gosta de telas limpas, lidas de relance: números e formas antes de
   frases, uma pílula em vez de pílula mais explicação, uma só cor forte por
   cartão. Ele já recusou direções temáticas inteiras (ingresso carimbado,
-  caderno do mestre, uma mesa de madeira com peças em cima).
+  caderno do mestre e a primeira "Peças na mesa", que não é o estilo atual).
 
 ## Dois modos
 
