@@ -212,4 +212,10 @@ class PrivacidadeTests(TestCase):
     def test_conta_o_checkin_e_o_que_a_loja_ve(self):
         resposta = self.client.get(reverse('contas:privacidade'))
         self.assertContains(resposta, 'Check-in:')
-        self.assertContains(resposta, 'sem dizer quem faltou')
+        self.assertContains(resposta, 'O painel nunca diz quem faltou.')
+
+    def test_conta_o_que_o_painel_da_loja_mostra_das_pessoas(self):
+        """M5: o painel mostra os clientes mais frequentes e o público de cada organizador."""
+        resposta = self.client.get(reverse('contas:privacidade'))
+        self.assertContains(resposta, 'quantas pessoas cada organizador trouxe')
+        self.assertContains(resposta, 'os clientes que mais vieram jogar, pelo nome público e o número de dias')
