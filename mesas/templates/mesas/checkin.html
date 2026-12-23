@@ -11,6 +11,7 @@
   <section class="checkin{% if erro %} checkin-recusado{% else %} checkin-feito{% endif %}" aria-labelledby="checkin-titulo">
     {% if erro %}
       <h1 id="checkin-titulo" class="checkin-titulo">{{ erro }}</h1>
+      {% if dica %}<p class="checkin-frase">{{ dica }}</p>{% endif %}
     {% else %}
       {# O d20 caído no 20: a presença confirmada, no jeito do RPG. #}
       <span class="checkin-marca"><c-icone nome="checkin" /></span>

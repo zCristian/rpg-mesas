@@ -47,9 +47,11 @@ def _rotulo_do_horario(h):
 
 class MesaForm(forms.Form):
     loja = forms.ModelChoiceField(Loja.objects.order_by('nome'), empty_label=None)
-    jogo = forms.ChoiceField(help_text='Não achou o jogo? Peça para a loja incluir.')
+    jogo = forms.ChoiceField(
+        help_text='Não achou o jogo? Peça para a loja incluir.', error_messages={'required': 'Escolha o jogo.'},
+    )
     titulo = forms.CharField(
-        label='Título', max_length=100,
+        label='Título', max_length=100, error_messages={'required': 'Dê um título para a mesa.'},
         widget=forms.TextInput(attrs={'placeholder': 'Ex.: Tormenta20: one-shot para iniciantes'}),
     )
     dia = forms.TypedChoiceField(coerce=date.fromisoformat)  # opções no __init__: de hoje a 30 dias
@@ -63,6 +65,7 @@ class MesaForm(forms.Form):
     )
     vagas = forms.IntegerField(
         min_value=1, initial=4, help_text='Sem contar você.',
+        error_messages=dict.fromkeys(('required', 'min_value'), 'A mesa precisa de pelo menos 1 vaga.'),
         widget=forms.NumberInput(attrs={'inputmode': 'numeric'}),
     )
     # As três opções à vista, uma peça cada: "Todos" no meio, e curto para caber no celular.
@@ -110,6 +113,9 @@ class MesaForm(forms.Form):
         """Põe o erro do services.criar_mesa no campo a que ele se refere."""
         if hasattr(erro, 'error_dict'):  # do full_clean da mesa: {'vagas': [...]}
             for campo, erros in erro.error_dict.items():
+                for um in erros:
+                    if um.code == 'vagas_demais':
+                        um.params['quem'] = 'você'  # aqui, quem preenche é quem organiza
                 self.add_error(campo if campo in self.fields else None, erros)
         else:
             self.add_error(CAMPO_DA_RECUSA.get(erro.code), erro)

@@ -23,7 +23,7 @@
   <c-cabecalho titulo="Componentes" detalhe="As peças das páginas, com exemplos de mentira. Só a equipe do site vê." />
 
   <nav class="catalogo-indice" aria-label="Índice dos componentes">
-    <p><a href="#gerais">Gerais</a>: <a href="#c-cabecalho">cabecalho</a>, <a href="#c-secao">secao</a>, <a href="#c-aviso-demo">aviso-demo</a>, <a href="#c-avatar">avatar</a>, <a href="#c-botao">botao</a>, <a href="#c-campo">campo</a>, <a href="#c-filtros">filtros</a>, <a href="#c-icone">icone</a>, <a href="#c-instalar">instalar</a>, <a href="#c-tipo-de-jogo">tipo-de-jogo</a>, <a href="#c-situacao">situacao</a>, <a href="#c-assentos">assentos</a>, <a href="#c-lugares">lugares</a>, <a href="#c-aceite">aceite</a></p>
+    <p><a href="#gerais">Gerais</a>: <a href="#c-cabecalho">cabecalho</a>, <a href="#c-secao">secao</a>, <a href="#c-aviso-demo">aviso-demo</a>, <a href="#c-avatar">avatar</a>, <a href="#c-botao">botao</a>, <a href="#c-campo">campo</a>, <a href="#c-falha">falha</a>, <a href="#c-filtros">filtros</a>, <a href="#c-icone">icone</a>, <a href="#c-instalar">instalar</a>, <a href="#c-tipo-de-jogo">tipo-de-jogo</a>, <a href="#c-situacao">situacao</a>, <a href="#c-assentos">assentos</a>, <a href="#c-lugares">lugares</a>, <a href="#c-aceite">aceite</a></p>
     <p><a href="#cartoes">Cartões</a>: <a href="#c-cartao.loja">cartao.loja</a>, <a href="#c-cartao.mesa">cartao.mesa</a>, <a href="#c-cartao.evento">cartao.evento</a>, <a href="#c-cartao.minha-mesa">cartao.minha-mesa</a>, <a href="#c-cartao.lado">cartao.lado</a></p>
     <p><a href="#painel">Painel</a>: <a href="#c-destaque">destaque</a>, <a href="#c-indicador">indicador</a>, <a href="#c-variacao">variacao</a>, <a href="#c-medidor">medidor</a>, <a href="#c-medida">medida</a>, <a href="#c-divisao">divisao</a>, <a href="#c-ranking.item">ranking.item</a>, <a href="#c-coluna">coluna</a>, <a href="#c-mapa-de-calor">mapa-de-calor</a>, <a href="#c-mais-mesas">mais-mesas</a>, <a href="#c-lista-compacta.item">lista-compacta.item</a></p>
     <p><a href="#so-css">Só CSS</a>: <a href="#css-alert">alert</a>, <a href="#css-selo">selo</a>, <a href="#css-legenda">legenda</a>, <a href="#css-lugar">lugar</a></p>
@@ -103,7 +103,7 @@
 
     <article class="catalogo-item" id="c-botao">
       <h3><code>&lt;c-botao&gt;</code></h3>
-      <p class="catalogo-descricao">Um botão que muda algo: formulário POST com o HTMX por cima. Com <code>alvo</code>, a resposta troca aquele pedaço; sem ele, a resposta decide (o cancelar recarrega a página). Aqui eles enviam para o catálogo, que só avisa.</p>
+      <p class="catalogo-descricao">Um botão que muda algo: formulário POST com o HTMX por cima. Com <code>alvo</code>, a resposta troca aquele pedaço; sem ele, a resposta decide (o cancelar recarrega a página). Se a resposta demorar, o botão diz "Enviando…" (<code>static/js/envio.js</code>). Aqui eles enviam para o catálogo, que só avisa.</p>
       <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
         <c-botao url="{% url 'mesas:entrar' mesa.pk %}" alvo="#mesa-corpo" classe="btn btn-primary btn-lg w-100">Entrar na mesa</c-botao>
         <c-botao url="{% url 'mesas:cancelar' mesa.pk %}" classe="btn btn-sair btn-sair-perigo w-100"
@@ -112,7 +112,7 @@
       <div class="catalogo-exemplo acoes">
         <c-botao url="{{ url_do_catalogo }}" classe="btn btn-primary btn-lg w-100">Entrar na mesa</c-botao>
         <c-botao url="{{ url_do_catalogo }}" classe="btn btn-sair w-100"
-                 confirmar="Sair da mesa? Sua vaga vai para o próximo da lista de espera.">Sair da mesa</c-botao>
+                 confirmar="Sair da mesa? Outra pessoa pode ficar com a sua vaga.">Sair da mesa</c-botao>
         <c-botao url="{{ url_do_catalogo }}" classe="btn btn-sair btn-sair-perigo w-100"
                  confirmar="Cancelar a mesa? No catálogo, nada é cancelado.">Cancelar a mesa</c-botao>
       </div>
@@ -129,6 +129,17 @@
       {% endverbatim %}{% endfilter %}</code></pre>
       <div class="catalogo-exemplo formulario">
         {% for campo in formulario %}<c-campo :campo="campo" passos="{% if campo.name == 'duracao' %}sim{% endif %}" />{% endfor %}
+      </div>
+    </article>
+
+    <article class="catalogo-item" id="c-falha">
+      <h3><code>&lt;c-falha&gt;</code></h3>
+      <p class="catalogo-descricao">A faixa no pé da tela quando um toque não tem resposta. Já está no <code>base.html</code>, e o <code>static/js/envio.js</code> mostra o texto do caso. A recusa de uma regra (mesa cheia, conflito) não é falha: aparece junto do botão. Aqui, com <code>exemplo</code>, os três textos aparecem juntos.</p>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        <c-falha />
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <div class="catalogo-exemplo">
+        <c-falha exemplo />
       </div>
     </article>
 

@@ -11,6 +11,10 @@
     {% if request.resolver_match.url_name == "mesa" %}
       <h1 class="conta-titulo">Esta mesa não existe mais</h1>
       <p class="cabecalho-detalhe">Ela saiu da agenda da loja.</p>
+    {% elif request.resolver_match.url_name == "checkin" %}
+      {# O QR de uma mesa apagada (um papel impresso antes), ou de outra mesa. #}
+      <h1 class="conta-titulo">Este QR code não funcionou</h1>
+      <p class="cabecalho-detalhe"><span class="d-inline-block">Não encontramos a mesa.</span> <span class="d-inline-block">Quem organiza pode te ajudar.</span></p>
     {% else %}
       <h1 class="conta-titulo">Página não encontrada</h1>
       <p class="cabecalho-detalhe">Confira se o endereço está completo.</p>

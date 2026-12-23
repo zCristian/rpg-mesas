@@ -106,6 +106,8 @@
   <div class="acoes">
     {# Só na resposta do HTMX. O "+" fica longe daqui: com o autofocus, o HTMX leva o foco (e a tela) até a recusa. #}
     {% if erro %}<div class="alert alert-danger mb-0 recusa" role="alert" tabindex="-1" autofocus>{{ erro }}</div>{% endif %}
+    {# Também só do HTMX: o que o lugar da pessoa, logo abaixo, não conta sozinho. #}
+    {% if aconteceu %}<p class="lugar lugar-texto" role="status">{{ aconteceu }}</p>{% endif %}
 
     {% if participacao.papel == "organizador" %}
       <p class="lugar lugar-texto">{% if estado.situacao == "encerrada" %}Você organizou esta mesa.{% else %}Você organiza esta mesa.{% endif %}</p>
@@ -143,7 +145,7 @@
     {% with acao=participacao.acao %}
       {% if acao == "entrar" or acao == "espera" %}
         {% if user.is_authenticated %}
-          <c-botao url="{% url 'mesas:entrar' mesa.pk %}" alvo="#mesa-corpo" id="form-entrar" classe="btn btn-primary btn-lg w-100">{% if acao == "entrar" %}Entrar na mesa{% else %}Entrar na lista de espera{% endif %}</c-botao>
+          <c-botao url="{% url 'mesas:entrar' mesa.pk %}" alvo="#mesa-corpo" id="form-entrar" acao="{{ acao }}" classe="btn btn-primary btn-lg w-100">{% if acao == "entrar" %}Entrar na mesa{% else %}Entrar na lista de espera{% endif %}</c-botao>
         {% else %}
           <a class="btn btn-primary btn-lg" href="{{ url_de_entrar }}">{% if acao == "entrar" %}Entrar na mesa{% else %}Entrar na lista de espera{% endif %}</a>
           <p class="nota">{% if acao == "entrar" %}Para garantir o lugar{% else %}Para ficar na fila{% endif %}, entre no site; é rapidinho.</p>
@@ -156,7 +158,7 @@
 
       {% if acao == "sair" or acao == "sair_da_espera" %}
         <c-botao url="{% url 'mesas:sair' mesa.pk %}" alvo="#mesa-corpo" classe="btn btn-sair w-100"
-                 confirmar="{% if acao == 'sair' %}Sair da mesa? Sua vaga vai para o próximo da lista de espera.{% endif %}">{% if acao == "sair" %}Sair da mesa{% else %}Sair da lista de espera{% endif %}</c-botao>
+                 confirmar="{% if acao == 'sair' %}Sair da mesa? Outra pessoa pode ficar com a sua vaga.{% else %}Sair da lista de espera? Se voltar, você vai para o fim da fila.{% endif %}">{% if acao == "sair" %}Sair da mesa{% else %}Sair da lista de espera{% endif %}</c-botao>
       {% endif %}
     {% endwith %}
 

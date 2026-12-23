@@ -271,9 +271,10 @@ class Mesa(models.Model):
         # (Caber junto com as outras mesas do horário é com o services.py.)
         if self.loja_id and self.vagas and self.vagas + 1 > self.loja.lugares:
             raise ValidationError({
-                'vagas': (
-                    f'A loja tem {self.loja.lugares} lugares. Contando o organizador, '
-                    f'a mesa aceita no máximo {self.loja.lugares - 1} jogadores.'
+                'vagas': ValidationError(
+                    'A loja tem %(lugares)s lugares: cabem até %(maximo)s jogadores, sem contar %(quem)s.',
+                    code='vagas_demais',
+                    params={'lugares': self.loja.lugares, 'maximo': self.loja.lugares - 1, 'quem': 'quem organiza'},
                 ),
             })
 

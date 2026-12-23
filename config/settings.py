@@ -278,6 +278,7 @@ ACCOUNT_LOGOUT_REDIRECT_URL = 'mesas:home'
 ACCOUNT_LOGIN_METHODS = {'email'}
 ACCOUNT_SIGNUP_FIELDS = ['email*']  # sem senha; nome e sobrenome vêm do formulário abaixo
 ACCOUNT_SIGNUP_FORM_CLASS = 'contas.forms.CadastroForm'
+ACCOUNT_ADAPTER = 'contas.adaptador.Adaptador'
 ACCOUNT_UNIQUE_EMAIL = True
 ACCOUNT_SESSION_REMEMBER = True  # continua logado no celular
 ACCOUNT_EMAIL_SUBJECT_PREFIX = ''  # o assunto já diz Vai Rolar (textos em templates/account/email/)

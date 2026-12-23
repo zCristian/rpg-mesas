@@ -1,0 +1,37 @@
+/*
+ * A faixa vermelha no pé da tela: o toque não teve resposta (sem internet, erro
+ * do site, página desatualizada). Fica perto do dedo, por cima da página.
+ *
+ * Template: templates/cotton/falha.html: <c-falha />
+ */
+
+.falha {
+  position: fixed;
+  z-index: 10;
+  inset: auto 0 0;
+}
+
+.falha > p {
+  margin: 0;
+  padding: 0.875rem 1rem;
+  background: var(--rm-vermelho);
+  color: var(--rm-sobre-cor);
+  font-weight: 500;
+  text-align: center;
+}
+
+/* Quando não cabe tudo numa linha, a quebra é entre as frases. */
+.falha span {
+  display: inline-block;
+}
+
+.falha .btn {
+  --peca-altura: 0px;
+  margin-left: 0.5rem;
+}
+
+.falha-exemplo {
+  position: static;
+  display: grid;
+  gap: 0.75rem;
+}

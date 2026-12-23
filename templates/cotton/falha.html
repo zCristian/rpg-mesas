@@ -1,0 +1,13 @@
+{% comment %}
+  A faixa vermelha no pé da tela, para quando um toque não teve resposta: sem
+  internet, erro do site ou página desatualizada. Uma por página (base.html), vazia
+  até o static/js/envio.js mostrar o texto do caso.
+  A recusa de uma regra (mesa cheia, conflito...) não é falha: aparece junto do botão.
+  Recebe: exemplo (só o catálogo usa: os três textos à vista, sem fixar no pé).
+{% endcomment %}
+<c-vars exemplo />
+<div class="falha{% if exemplo %} falha-exemplo{% endif %}"{% if not exemplo %} data-falha role="alert"{% endif %}>
+  <p data-tipo="rede"{% if not exemplo %} hidden{% endif %}><span>Sem internet.</span> <span>Confira a conexão e tente de novo.</span></p>
+  <p data-tipo="site"{% if not exemplo %} hidden{% endif %}><span>Algo deu errado no site.</span> <span>Tente de novo em um minuto.</span></p>
+  <p data-tipo="pagina"{% if not exemplo %} hidden{% endif %}><span>Esta página está desatualizada.</span> <button type="button" class="btn btn-light btn-sm" onclick="location.reload()">Atualizar</button></p>
+</div>

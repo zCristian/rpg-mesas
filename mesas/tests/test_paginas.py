@@ -5,13 +5,17 @@ test_ocupacao.py...); aqui fica o que só existe na tela: o pedaço do HTMX, a
 prévia do link, o aviso de demonstração e os nomes públicos.
 """
 
+import re
 from datetime import timedelta
 from decimal import Decimal
-from unittest import mock
+from unittest import mock, skipUnless
 from urllib.parse import unquote
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.test import RequestFactory, TestCase
+from django.core import mail
+from django.core.cache import cache
+from django.test import Client, RequestFactory, TestCase
 from django.urls import reverse
 from django.utils import timezone
 from django.views.defaults import server_error
@@ -359,15 +363,31 @@ class EntrarESairPelaPaginaTests(PaginasTestCase):
         resposta = self.client.post(self.url('entrar'), headers=HTMX)
         self.assertContains(resposta, 'Você está na lista de espera, em 1º.')
         self.assertContains(resposta, 'Sair da lista de espera')
-        self.assertNotContains(resposta, 'hx-confirm')  # da espera sai sem perguntar
+        self.assertContains(resposta, 'hx-confirm="Sair da lista de espera? Se voltar, você vai para o fim da fila."')
+        self.assertNotContains(resposta, 'A última vaga acabou')  # a página já oferecia a lista de espera
+        resposta = self.client.post(self.url('sair'), headers=HTMX)
+        self.assertContains(resposta, 'Você saiu da lista de espera.')
+
+    def test_outra_pessoa_pega_a_ultima_vaga_antes(self):
+        # A página mostrava "Entrar na mesa"; quando a pessoa tocou, a vaga já era de outra.
+        self.assertContains(self.client.get(self.mesa.get_absolute_url()), '<input type="hidden" name="acao" value="entrar">')
+        Mesa.objects.filter(pk=self.mesa.pk).update(vagas=2)
+        resposta = self.client.post(self.url('entrar'), {'acao': 'entrar'}, headers=HTMX)
+        self.assertContains(resposta, 'A última vaga acabou de ser ocupada.')
+        self.assertContains(resposta, 'Você está na lista de espera, em 1º.')
 
     def test_sair_da_mesa_pede_confirmacao_e_libera_a_vaga(self):
         self.client.post(self.url('entrar'))
         resposta = self.client.get(self.mesa.get_absolute_url())
-        self.assertContains(resposta, 'hx-confirm="Sair da mesa? Sua vaga vai para o próximo da lista de espera."')
+        self.assertContains(resposta, 'hx-confirm="Sair da mesa? Outra pessoa pode ficar com a sua vaga."')
         resposta = self.client.post(self.url('sair'), headers=HTMX)
         self.assertEqual(self.inscricao().status, Inscricao.Status.CANCELADO)
+        self.assertContains(resposta, 'Você saiu da mesa.')
         self.assertContains(resposta, 'Entrar na mesa')
+
+    def test_sair_sem_javascript_tambem_confirma(self):
+        self.client.post(self.url('entrar'))
+        self.assertContains(self.client.post(self.url('sair'), follow=True), 'Você saiu da mesa.')
 
     def test_recusa_aparece_no_miolo(self):
         # Caio já está na Catan, no mesmo horário: uma pessoa ocupa um lugar só por vez.
@@ -518,6 +538,37 @@ class TextosDaMesaTests(PaginasTestCase):
                 self.assertNotContains(resposta, 'Depois você volta para a mesa')
 
 
+@skipUnless(settings.LOGIN_POR_EMAIL, 'login por e-mail desligado (LOGIN_POR_EMAIL)')
+class BoasVindasTests(PaginasTestCase):
+    """Depois do login, a mensagem não pode parecer que a pessoa já entrou na mesa."""
+
+    def entrar_no_site(self, destino):
+        resposta = self.client.post(reverse('account_request_login_code'), {'email': 'ana@example.org', 'next': destino})
+        codigo = re.search(r'\b\d{6}\b', mail.outbox[-1].body).group()
+        return self.client.post(resposta['Location'], {'code': codigo}, follow=True)
+
+    def setUp(self):
+        cache.clear()  # o limite de códigos por minuto (allauth) fica no cache, que passa de um teste para o outro
+        self.ana = get_user_model().objects.create(username='ana', email='ana@example.org', first_name='Ana')
+
+    def test_na_mesa_com_vaga_diz_o_que_falta(self):
+        resposta = self.entrar_no_site(self.mesa.get_absolute_url())
+        self.assertContains(resposta, 'Oi, Ana! Agora é só entrar na mesa.')
+        self.assertFalse(Inscricao.objects.filter(usuario=self.ana).exists())  # entrar no site não inscreve
+
+    def test_na_mesa_lotada_fala_da_lista_de_espera(self):
+        Mesa.objects.filter(pk=self.mesa.pk).update(vagas=2)
+        self.assertContains(self.entrar_no_site(self.mesa.get_absolute_url()),
+                            'Oi, Ana! Agora é só entrar na fila.')
+
+    def test_quem_ja_esta_na_mesa_ou_vai_para_outra_pagina_so_e_cumprimentado(self):
+        Inscricao.objects.create(mesa=self.mesa, usuario=self.ana, status=Inscricao.Status.CONFIRMADO)
+        for destino in (self.mesa.get_absolute_url(), reverse('mesas:home'), ''):
+            with self.subTest(destino=destino):
+                self.assertContains(self.entrar_no_site(destino), 'Oi, Ana! Você entrou no site.')
+                self.client.logout()
+
+
 class MesaComCheckinAberto(PaginasTestCase):
     """Uma mesa que começa daqui a 1h (o check-in já abriu), com a Ana confirmada."""
 
@@ -552,12 +603,13 @@ class CheckinPelaPaginaTests(MesaComCheckinAberto):
     def test_qr_de_outra_mesa_da_404(self):
         self.client.force_login(self.ana)
         url = reverse('mesas:checkin', kwargs={'pk': self.agora.pk, 'token': self.mesa.checkin_token})
-        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertContains(self.client.get(url), 'Este QR code não funcionou', status_code=404)
 
     def test_recusa_mostra_o_motivo_e_o_caminho_para_a_mesa(self):
         self.client.force_login(get_user_model().objects.create(username='zeca'))
         resposta = self.client.get(self.url)
         self.assertContains(resposta, 'Você não está nesta mesa.')
+        self.assertContains(resposta, 'Fale com quem organiza.')
         self.assertContains(resposta, f'href="{self.agora.get_absolute_url()}"')
 
     def test_a_pagina_da_mesa_mostra_a_presenca_e_tira_o_sair(self):
@@ -822,3 +874,20 @@ class PaginasDeErroTests(TestCase):
             resposta = server_error(RequestFactory().get('/'))
         self.assertContains(resposta, 'Algo deu errado', status_code=500)
         self.assertNotContains(resposta, '/static/', status_code=500)
+
+    def test_formulario_de_uma_pagina_velha_volta_para_a_pagina_dela(self):
+        # O login trocado em outra aba vence o código de segurança (CSRF) da página aberta antes.
+        cliente = Client(enforce_csrf_checks=True)
+        for endereco, volta in (('/m/12/entrar/', '/m/12/'), (reverse('mesas:criar_mesa'), reverse('mesas:criar_mesa'))):
+            with self.subTest(endereco):
+                resposta = cliente.post(endereco)
+                self.assertContains(resposta, 'Esta página está desatualizada', status_code=403)
+                self.assertContains(resposta, f'href="{volta}">Atualizar</a>', status_code=403)
+
+    def test_toda_pagina_tem_a_faixa_de_falha_escondida(self):
+        # Quem mostra é o static/js/envio.js: sem internet, erro do site ou página desatualizada.
+        resposta = self.client.get(reverse('mesas:home'))
+        self.assertContains(resposta, '<div class="falha" data-falha role="alert">', count=1)
+        for tipo in ('rede', 'site', 'pagina'):
+            self.assertContains(resposta, f'<p data-tipo="{tipo}" hidden>', count=1)
+        self.assertContains(resposta, 'js/envio.js')

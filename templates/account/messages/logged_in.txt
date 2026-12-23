@@ -1,1 +1,1 @@
-Oi, {{ user.first_name|default:user.nome_publico }}! Você entrou no site.
+{% load destino %}{% acao_na_mesa_de_destino request.destino_do_login user as acao %}Oi, {{ user.first_name|default:user.nome_publico }}! {% if acao == "entrar" %}Agora é só entrar na mesa.{% elif acao == "espera" %}Agora é só entrar na fila.{% else %}Você entrou no site.{% endif %}

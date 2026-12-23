@@ -134,7 +134,8 @@ def checkin(request, pk, token):
     except services.OperacaoRecusada as recusa:
         if recusa.code == 'token_invalido':
             raise Http404('QR code de outra mesa.')
-        contexto = {'erro': ' '.join(recusa.messages)}
+        contexto = {'erro': ' '.join(recusa.messages),
+                    'dica': 'Fale com quem organiza.' if recusa.code == 'nao_inscrito' else ''}
     else:
         contexto = {'checkin_em': inscricao.checkin_em, 'novo': novo}
     return render(request, 'mesas/checkin.html', {'mesa': mesa, **contexto})
@@ -213,7 +214,7 @@ def criar_mesa(request):
         except ValidationError as recusa:
             form.mostrar_recusa(recusa)
         else:
-            messages.success(request, 'Mesa criada! Agora é chamar o pessoal: o link mostra dia, vagas e custo no WhatsApp.')
+            messages.success(request, 'Mesa criada! Agora chame o pessoal.')
             return redirect(mesa)
     estimativa = _estimativa(MesaForm({nome: form[nome].value() for nome in form.fields}), request.user)
     if estimativa and form.has_error('horario'):
@@ -278,21 +279,38 @@ def _participar(request, pk, operacao):
     if not request.user.is_authenticated:
         # O botão só aparece para quem entrou no site; aqui chega quem teve a sessão vencida.
         return _ir_para(request, _url_de_entrar(mesa))
-    erro = ''
+    antes = mesa.inscricoes.filter(usuario=request.user).values_list('status', flat=True).first()
+    erro = aconteceu = ''
     try:
-        operacao(mesa, request.user)
+        inscricao = operacao(mesa, request.user)
     except services.OperacaoRecusada as recusa:
         erro = ' '.join(recusa.messages)
+    else:
+        aconteceu = _o_que_aconteceu(antes, inscricao.status, request.POST.get('acao'))
 
     if not pedido_parcial(request):  # sem JavaScript: formulário comum
         if erro:
             messages.error(request, erro)
+        elif aconteceu:
+            messages.info(request, aconteceu)
         return redirect(mesa)
-    # O texto do lugar da pessoa ("Você está na mesa!") já confirma o que aconteceu;
-    # só a recusa precisa de mensagem.
-    resposta = render(request, 'mesas/mesa.html#corpo', _contexto_da_mesa(request, pk) | {'erro': erro})
+    resposta = render(request, 'mesas/mesa.html#corpo', _contexto_da_mesa(request, pk) | {'erro': erro, 'aconteceu': aconteceu})
     patch_vary_headers(resposta, ['HX-Request'])
     return resposta
+
+
+def _o_que_aconteceu(antes, depois, acao):
+    """O que contar depois de entrar ou sair, quando o lugar da pessoa na página não basta.
+
+    Quem entra lê "Você está na mesa!", e isso já confirma. Quem sai não teria
+    nada na tela. E quem tocou em "Entrar na mesa" e caiu na lista de espera
+    precisa saber por quê: outra pessoa chegou antes.
+    """
+    if depois == Inscricao.Status.CANCELADO:
+        return 'Você saiu da lista de espera.' if antes == Inscricao.Status.ESPERA else 'Você saiu da mesa.'
+    if depois == Inscricao.Status.ESPERA and acao == services.Acao.ENTRAR:
+        return 'A última vaga acabou de ser ocupada.'
+    return ''
 
 
 def _contexto_da_mesa(request, pk):

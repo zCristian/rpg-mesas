@@ -41,6 +41,7 @@
   {% include "_estilos.html" %}
   <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js"
           integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous" defer></script>
+  <script src="{% static 'js/envio.js' %}" defer></script>
   <script src="{% static 'js/pwa.js' %}" defer></script>
   {% block head %}{% endblock %}
 </head>
@@ -82,5 +83,7 @@
   <footer class="container rodape">
     Vai Rolar · <a href="{% url 'contas:termos' %}">Termos</a> · <a href="{% url 'contas:privacidade' %}">Privacidade</a>
   </footer>
+
+  <c-falha />
 </body>
 </html>

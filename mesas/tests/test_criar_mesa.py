@@ -111,7 +111,14 @@ class CriarMesaTests(CriarMesaTestCase):
 
     def test_vagas_alem_dos_lugares_da_loja_da_erro_nas_vagas(self):
         form = self.criar(vagas=20).context['form']
-        self.assertFormError(form, 'vagas', 'A loja tem 20 lugares. Contando o organizador, a mesa aceita no máximo 19 jogadores.')
+        self.assertFormError(form, 'vagas', 'A loja tem 20 lugares: cabem até 19 jogadores, sem contar você.')
+
+    def test_o_erro_diz_o_que_fazer_em_cada_campo(self):
+        form = self.criar(jogo='', titulo='', vagas=0).context['form']
+        self.assertFormError(form, 'jogo', 'Escolha o jogo.')
+        self.assertFormError(form, 'titulo', 'Dê um título para a mesa.')
+        self.assertFormError(form, 'vagas', 'A mesa precisa de pelo menos 1 vaga.')
+        self.assertFormError(self.criar(vagas='').context['form'], 'vagas', 'A mesa precisa de pelo menos 1 vaga.')
 
     def test_conflito_de_horario_da_erro_no_horario_uma_vez_so(self):
         Mesa.objects.create(loja=self.loja, jogo=self.catan, organizador=self.caio, vagas=3, titulo='Catan do Caio',
