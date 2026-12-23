@@ -16,6 +16,8 @@ from django.core.management import CommandError, call_command
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
+from mesas.models import TRAVA_SAIDA
+
 VARIAVEIS = {
     'DJANGO_SUPERUSER_USERNAME': 'dono',
     'DJANGO_SUPERUSER_PASSWORD': 'mesa-de-rpg-quinta-19h',
@@ -189,6 +191,45 @@ class PerfilTests(TestCase):
         self.assertContains(self.client.get(reverse('mesas:home')), '<span class="avatar avatar-inicial" aria-hidden="true">A</span>', html=True)
         SocialAccount.objects.create(user=self.ana, provider='google', uid='1', extra_data={'picture': 'https://lh3.googleusercontent.com/a/ana'})
         self.assertContains(self.client.get(reverse('mesas:home')), 'src="https://lh3.googleusercontent.com/a/ana"')
+
+
+class TermosTests(TestCase):
+    """Termos de uso (decisões de 2026-12-23: 18 anos, cobrança do mestre na descrição)."""
+
+    def test_pagina_aberta_e_linkada_no_rodape(self):
+        resposta = self.client.get(reverse('contas:termos'))
+        self.assertContains(resposta, 'Termos de uso')
+        self.assertContains(resposta, '18 anos ou mais')
+        self.assertContains(resposta, 'Se você cobra algo além do valor da loja, escreva na descrição.')
+        self.assertContains(self.client.get(reverse('mesas:home')), 'href="/termos/">Termos</a>')
+
+    def test_a_trava_de_saida_e_a_do_site(self):
+        """O prazo escrito nos termos é o que o site cumpre: se a regra mudar, o texto muda junto."""
+        minutos = int(TRAVA_SAIDA.total_seconds() // 60)
+        self.assertContains(self.client.get(reverse('contas:termos')), f'até {minutos} minutos antes do início')
+
+    def test_quem_entra_confirma_a_idade_e_aceita_os_termos(self):
+        for tela in ('account_login', 'account_signup'):
+            with self.subTest(tela=tela):
+                resposta = self.client.get(reverse(tela))
+                self.assertContains(resposta, 'você confirma que tem 18 anos ou mais')
+                self.assertContains(resposta, 'href="/termos/">termos de uso</a>')
+
+    @override_settings(NOME_DO_RESPONSAVEL='Ana Souza', EMAIL_DE_CONTATO='contato@example.org')
+    def test_com_responsavel_e_email(self):
+        for pagina in ('contas:termos', 'contas:privacidade'):
+            with self.subTest(pagina=pagina):
+                resposta = self.client.get(reverse(pagina))
+                self.assertContains(resposta, 'Ana Souza')
+                self.assertContains(resposta, 'mailto:contato@example.org')
+
+    @override_settings(NOME_DO_RESPONSAVEL='', EMAIL_DE_CONTATO='')
+    def test_sem_responsavel_nem_email_nao_quebra(self):
+        for pagina in ('contas:termos', 'contas:privacidade'):
+            with self.subTest(pagina=pagina):
+                resposta = self.client.get(reverse(pagina))
+                self.assertContains(resposta, 'fale com quem administra o site')
+                self.assertNotContains(resposta, 'Quem mantém o site')
 
 
 class PrivacidadeTests(TestCase):

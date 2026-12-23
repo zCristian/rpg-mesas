@@ -20,4 +20,14 @@ def perfil(request):
 
 def privacidade(request):
     """Política de privacidade (o Google exige o link para publicar o login; a LGPD também pede)."""
-    return render(request, 'contas/privacidade.html', {'email_de_contato': settings.EMAIL_DE_CONTATO})
+    return render(request, 'contas/privacidade.html', _quem_responde())
+
+
+def termos(request):
+    """Termos de uso, aceitos ao entrar no site (o aviso é o componente c-aceite)."""
+    return render(request, 'contas/termos.html', _quem_responde())
+
+
+def _quem_responde():
+    """Quem mantém o site e o e-mail de contato: ficam na hospedagem, não no código."""
+    return {'responsavel': settings.NOME_DO_RESPONSAVEL, 'email_de_contato': settings.EMAIL_DE_CONTATO}

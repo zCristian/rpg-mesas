@@ -316,6 +316,8 @@ SOCIALACCOUNT_PROVIDERS = {
 SOCIALACCOUNT_EMAIL_AUTHENTICATION = True
 SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = True
 
-# E-mail para pedidos sobre dados pessoais (apagar a conta, dúvidas), mostrado
-# na política de privacidade. Fica na hospedagem, não no código.
+# Quem mantém o site (a LGPD pede que o responsável seja identificado) e o e-mail
+# para pedidos sobre dados pessoais e denúncias. Aparecem na política de
+# privacidade e nos termos de uso. Ficam na hospedagem, não no código.
+NOME_DO_RESPONSAVEL = os.environ.get('NOME_DO_RESPONSAVEL', '')
 EMAIL_DE_CONTATO = os.environ.get('EMAIL_DE_CONTATO', '')

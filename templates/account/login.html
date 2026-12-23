@@ -48,7 +48,7 @@
       </p>
     {% endif %}
 
-    <p class="nota mt-4">Ao entrar, você aceita a <a href="{% url 'contas:privacidade' %}">política de privacidade</a>: seu e-mail não aparece para ninguém.</p>
+    <c-aceite />
 
     {% if not login_com_google and not login_por_email %}
       <div class="alert alert-warning">O login ainda não está configurado neste site.</div>

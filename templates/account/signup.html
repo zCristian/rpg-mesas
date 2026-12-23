@@ -19,5 +19,6 @@
       Já tem conta?
       <a href="{% url 'account_login' %}{% if redirect_field_value %}?next={{ redirect_field_value|urlencode }}{% endif %}">Entrar</a>.
     </p>
+    <c-aceite />
   </section>
 {% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% comment %}
+  Termos de uso (texto aprovado em 2026-12-23). Dizem só o que o site faz hoje:
+  ao mudar uma regra citada aqui (a trava de 30 min, a falta de avisos, a idade
+  mínima, os pagamentos...), atualize esta página e a data.
+{% endcomment %}
+{% block title %}Termos de uso · RPG Mesas{% endblock %}
+{% block content %}
+  <article class="texto">
+    <h1>Termos de uso</h1>
+    <p class="nota">Atualizados em 23/12/2026.</p>
+
+    <p>O RPG Mesas ajuda a organizar mesas de RPG e de jogos de tabuleiro em lojas. Usar é grátis. Ao entrar no site, você concorda com o que está aqui.{% if responsavel %} Quem mantém o site é {{ responsavel }}.{% endif %}</p>
+
+    <h2>Sua conta</h2>
+    <p>Você precisa ter <strong>18 anos ou mais</strong>. Menor de idade joga com a inscrição feita pela conta do responsável. Use o seu nome de verdade: nas mesas, ele aparece como "Ana S.".</p>
+
+    <h2>Entrar numa mesa</h2>
+    <p>Entre só se pretende ir. Dá para sair até 30 minutos antes do início, e a vaga passa para a lista de espera. Se abrir uma vaga, quem está na espera entra automaticamente.</p>
+    <p><strong>O site ainda não envia avisos.</strong> Antes de sair de casa, confira em <a href="{% url 'mesas:minhas_mesas' %}">Minhas mesas</a> se a mesa continua marcada.</p>
+
+    <h2>Organizar uma mesa</h2>
+    <p>Descreva a mesa como ela vai ser. Se não puder mais, cancele e avise quem se inscreveu. <strong>Se você cobra algo além do valor da loja, escreva na descrição.</strong></p>
+
+    <h2>Preços</h2>
+    <p>O valor por pessoa é uma estimativa com a mesa cheia: se vier menos gente, a parte de cada um aumenta. O pagamento é feito direto na loja. O site não cobra nem recebe dinheiro.</p>
+
+    <h2>O que não pode</h2>
+    <ul>
+      <li>Ofender, ameaçar ou discriminar alguém.</li>
+      <li>Criar mesa falsa ou fazer propaganda.</li>
+      <li>Publicar conteúdo sexual ou copiado de livros e de outras pessoas.</li>
+      <li>Fazer check-in sem estar na loja, ou passar o QR code adiante.</li>
+    </ul>
+    <p>Podemos apagar mesas e bloquear contas que descumpram isso.
+      {% if email_de_contato %}
+        Para denunciar, escreva para <a href="mailto:{{ email_de_contato }}">{{ email_de_contato }}</a>.
+      {% else %}
+        Para denunciar, fale com quem administra o site.
+      {% endif %}
+    </p>
+
+    <h2>O que cabe a cada um</h2>
+    <p>O site cuida da agenda e das inscrições. A loja cuida do espaço, dos preços e das regras da casa. Quem organiza cuida do jogo. O site pode sair do ar ou mudar. Nada aqui tira os direitos que a lei garante a você.</p>
+
+    <h2>Lojas de demonstração</h2>
+    <p>Nas lojas com a faixa "Demonstração", a agenda é inventada e pode ser apagada a qualquer momento.</p>
+
+    <h2>Seus dados e mudanças</h2>
+    <p>O que guardamos sobre você está na <a href="{% url 'contas:privacidade' %}">política de privacidade</a>. Se estes termos mudarem, a data no topo desta página muda junto.</p>
+  </article>
+{% endblock %}

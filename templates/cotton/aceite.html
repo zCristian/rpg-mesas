@@ -1,0 +1,5 @@
+{% comment %}
+  O que a pessoa aceita ao entrar ou criar a conta: idade, termos e privacidade.
+  Vai nas duas telas, embaixo dos botões. Não recebe nada, e o CSS é o da .nota.
+{% endcomment %}
+<p class="nota mt-4">Ao entrar, você confirma que tem 18 anos ou mais e aceita os <a href="{% url 'contas:termos' %}">termos de uso</a> e a <a href="{% url 'contas:privacidade' %}">política de privacidade</a>. Seu e-mail não aparece para ninguém.</p>

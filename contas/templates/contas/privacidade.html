@@ -7,9 +7,9 @@
 {% block content %}
   <article class="texto">
     <h1>Política de privacidade</h1>
-    <p class="nota">Atualizada em 22/12/2026.</p>
+    <p class="nota">Atualizada em 23/12/2026.</p>
 
-    <p>O RPG Mesas é um site para organizar mesas de RPG e de jogos de tabuleiro em lojas. Esta página explica quais dados guardamos, para que servem e como pedir para apagá-los.</p>
+    <p>O RPG Mesas é um site para organizar mesas de RPG e de jogos de tabuleiro em lojas. Esta página explica quais dados guardamos, para que servem e como pedir para apagá-los.{% if responsavel %} Quem mantém o site e responde pelos dados é {{ responsavel }}.{% endif %} As regras de uso estão nos <a href="{% url 'contas:termos' %}">termos de uso</a>.</p>
 
     <h2>Quais dados guardamos</h2>
     <ul>
