@@ -24,7 +24,7 @@
               {{ item.mesa.titulo }}
             </a>
             <span class="nota">{{ item.vieram }} de {{ item.com_lugar }} chegaram</span>
-            <a class="btn btn-outline-primary btn-sm" href="{% url 'mesas:qr_da_mesa' item.mesa.pk %}">Mostrar QR</a>
+            <a class="btn btn-light btn-sm" href="{% url 'mesas:qr_da_mesa' item.mesa.pk %}">Mostrar QR</a>
           </li>
         {% endfor %}
       </ul>

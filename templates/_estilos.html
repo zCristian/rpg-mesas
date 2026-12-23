@@ -2,7 +2,8 @@
 {% comment %}
   O CSS do site, por cima do Bootstrap, em três camadas e nesta ordem
   (num empate entre duas regras, ganha a que vem depois):
-  1. base: os tokens (as cores) e a página (topo, rodapé, textos de apoio);
+  1. base: os tokens (as cores), a página (topo, rodapé, textos de apoio) e
+     as peças (a espessura do que se toca);
   2. componentes: um arquivo por componente, com o nome do template dele em
      templates/cotton/ (situacao.css ↔ cotton/situacao.html);
   3. páginas: o que só uma página usa.
@@ -11,9 +12,11 @@
 {% endcomment %}
 <link rel="stylesheet" href="{% static 'css/base/tokens.css' %}">
 <link rel="stylesheet" href="{% static 'css/base/pagina.css' %}">
+<link rel="stylesheet" href="{% static 'css/base/pecas.css' %}">
 
 <link rel="stylesheet" href="{% static 'css/componentes/acoes.css' %}">
 <link rel="stylesheet" href="{% static 'css/componentes/alerta.css' %}">
+<link rel="stylesheet" href="{% static 'css/componentes/assentos.css' %}">
 <link rel="stylesheet" href="{% static 'css/componentes/avatar.css' %}">
 <link rel="stylesheet" href="{% static 'css/componentes/aviso_demo.css' %}">
 <link rel="stylesheet" href="{% static 'css/componentes/botao.css' %}">

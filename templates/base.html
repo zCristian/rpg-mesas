@@ -40,7 +40,8 @@
   {% block head %}{% endblock %}
 </head>
 {# O token CSRF vai em toda requisição do HTMX (ex.: entrar/sair da mesa, no M3); sem ele, o Django recusa o POST com 403. #}
-<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+{# O ontouchstart vazio faz o iPhone aplicar o :active do CSS: é ele que afunda as peças (pecas.css). #}
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' ontouchstart="">
   <a class="visually-hidden-focusable" href="#conteudo">Pular para o conteúdo</a>
 
   <header class="barra{% if user.is_authenticated %} barra-com-conta{% endif %}">

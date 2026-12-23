@@ -218,7 +218,7 @@ class PaginaDaMesaTests(PaginasTestCase):
         resposta = self.get()
         self.assertContains(resposta, '2 vagas')
         self.assertContains(resposta, '<span class="preco">R$\u00a016</span>', html=True)
-        self.assertContains(resposta, 'por pessoa, dividido entre quem joga')
+        self.assertContains(resposta, '<span class="nota">por pessoa</span>', html=True)
         self.assertNotContains(resposta, 'pela mesa')  # sem a conta (decisão de 2026-12-22)
         self.assertContains(resposta, 'Organizada por Bruno A.')
         self.assertContains(resposta, 'Ana S.')
@@ -261,6 +261,48 @@ class PaginaDaMesaTests(PaginasTestCase):
         self.assertEqual(self.client.get(reverse('mesas:mesa', kwargs={'pk': 999999})).status_code, 404)
 
 
+class LugaresNaPaginaDaMesaTests(PaginasTestCase):
+    """Os hexágonos: quem entrou, os lugares livres e o "+" que faz o mesmo que o botão."""
+
+    def pagina(self):
+        return self.client.get(self.mesa.get_absolute_url())
+
+    def test_um_por_lugar_com_quem_entrou(self):
+        resposta = self.pagina()  # 4 vagas, 2 confirmados
+        self.assertContains(resposta, 'class="assento assento-ocupado"', count=2)
+        self.assertContains(resposta, 'class="assento assento-livre"', count=2)
+        self.assertContains(resposta, 'style="--colunas: 4"')
+
+    def test_sem_login_o_lugar_livre_leva_ao_login(self):
+        resposta = self.pagina()
+        url = resposta.context['url_de_entrar']
+        self.assertContains(resposta, f'<a class="assento-toque" href="{url}" tabindex="-1"></a>', count=2, html=True)
+
+    def test_com_login_o_lugar_livre_envia_o_formulario_do_botao(self):
+        self.client.force_login(get_user_model().objects.create(username='caio', first_name='Caio'))
+        resposta = self.pagina()
+        self.assertContains(resposta, '<form id="form-entrar" method="post"', count=1)
+        self.assertContains(resposta, '<button type="submit" form="form-entrar" class="assento-toque" tabindex="-1"></button>',
+                            count=2, html=True)
+
+    def test_quem_organiza_nao_entra_na_propria_mesa(self):
+        self.client.force_login(self.mestre)
+        self.assertNotContains(self.pagina(), 'assento-toque')
+
+    def test_mesa_que_ja_aconteceu_mostra_so_quem_tinha_lugar(self):
+        ontem = timezone.now() - timedelta(days=1)
+        Mesa.objects.filter(pk=self.mesa.pk).update(inicio=ontem, fim=ontem + timedelta(hours=4))
+        resposta = self.pagina()
+        self.assertContains(resposta, 'class="assento assento-ocupado"', count=2)
+        self.assertNotContains(resposta, 'assento-livre')
+
+    def test_acima_de_10_lugares_os_nomes_em_pilulas(self):
+        Mesa.objects.filter(pk=self.mesa.pk).update(vagas=12)
+        resposta = self.pagina()
+        self.assertContains(resposta, '<ul class="jogadores">')
+        self.assertNotContains(resposta, 'class="assentos"')
+
+
 class EntrarESairPelaPaginaTests(PaginasTestCase):
     """Os botões da página da mesa (as regras em si estão em test_participacao.py)."""
 
@@ -278,8 +320,10 @@ class EntrarESairPelaPaginaTests(PaginasTestCase):
         resposta = self.client.post(self.url('entrar'), headers=HTMX)
         self.assertEqual(self.inscricao().status, Inscricao.Status.CONFIRMADO)
         assert_pedaco(self, resposta, '<div id="mesa-corpo">')
-        self.assertContains(resposta, 'Você está na mesa! No dia, faça check-in na loja a partir das 17h30.')
-        self.assertContains(resposta, 'Caio S. (você)')
+        self.assertContains(resposta, '<strong>Você está na mesa!</strong> No dia, faça check-in na loja a partir das 17h30.')
+        self.assertContains(resposta, 'class="assento assento-ocupado assento-voce"', count=1)
+        self.assertNotContains(resposta, 'Caio S.')  # a peça da pessoa diz "Você"
+        self.assertNotContains(resposta, 'assento-toque')  # já está dentro: o lugar livre não convida
         self.assertContains(resposta, 'Última vaga')  # 4 vagas, agora 3 confirmados
         self.assertIn('HX-Request', resposta['Vary'])
 
@@ -399,10 +443,10 @@ class TextosDaMesaTests(PaginasTestCase):
         self.assertContains(resposta, 'Quem tinha lugar')
         self.assertNotContains(resposta, 'Quem vai jogar')
 
-    def test_a_contagem_so_aparece_sem_as_bolinhas(self):
+    def test_a_contagem_so_aparece_sem_os_lugares_a_vista(self):
         contagem = '<span class="{}">2 de {} jogadores confirmados</span>'
         self.assertContains(self.pagina(), contagem.format('visually-hidden', 4), html=True)
-        Mesa.objects.filter(pk=self.mesa.pk).update(vagas=12)  # acima de 10 lugares não há bolinhas
+        Mesa.objects.filter(pk=self.mesa.pk).update(vagas=12)  # acima de 10 lugares, só o texto
         self.assertContains(self.pagina(), contagem.format('nota', 12), html=True)
 
     def test_o_texto_sob_o_botao_so_promete_lugar_se_ha_vaga(self):
@@ -417,6 +461,7 @@ class TextosDaMesaTests(PaginasTestCase):
         resposta = self.pagina()
         self.assertNotContains(resposta, 'Quem vai jogar')
         self.assertNotContains(resposta, 'class="jogadores"')
+        self.assertNotContains(resposta, 'class="assentos"')
 
     def test_quem_organiza_chama_gente_antes_de_mostrar_o_qr(self):
         self.client.force_login(self.mestre)

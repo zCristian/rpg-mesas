@@ -25,7 +25,9 @@ class FormularioDeExemplo(forms.Form):
     """Um campo de cada tipo, para o <c-campo>. As vagas vêm com erro."""
 
     titulo = forms.CharField(label='Título', help_text='Aparece no cartão da agenda.')
-    nivel = forms.ChoiceField(label='Para quem', choices=Mesa.Nivel.choices)
+    jogo = forms.ChoiceField(label='Jogo', choices=[('', 'Escolha o jogo')], required=False)
+    nivel = forms.ChoiceField(label='Para quem', choices=Mesa.Nivel.choices, initial='todos', widget=forms.RadioSelect)
+    duracao = forms.IntegerField(label='Horas', min_value=1, initial=4)
     vagas = forms.IntegerField(label='Vagas', min_value=1)
     regras = forms.BooleanField(label='Li as regras da loja', required=False)
 
@@ -70,6 +72,8 @@ def exemplos(filtro=None, agora=None):
     one_shot = mesa('Tormenta20: one-shot', tormenta, bruno, por_hora, noite, Mesa.Nivel.INICIANTE)
     catan_entrada = mesa('Catan com regras explicadas', catan, camila, com_entrada, noite, confirmados=4)
     catan_consumo = mesa('Catan para quem já joga', catan, diego, so_consumo, noite, Mesa.Nivel.EXPERIENTE)
+    grande = mesa('Torneio de Catan', catan, camila, com_entrada, noite)
+    grande.vagas = 12
     cancelada = mesa('Catan de quinta', catan, camila, com_entrada, passada, status=Mesa.Status.CANCELADA)
 
     horas = [10, 14, 12, 18, 16, 20, 22, 19]
@@ -86,7 +90,7 @@ def exemplos(filtro=None, agora=None):
     def linha(dia, *contagem):
         return LinhaDoMapa(dia, [Celula(n, 0 if not n else min(4, 1 + n // 6)) for n in contagem])
 
-    formulario = FormularioDeExemplo(data={'titulo': 'Tormenta20: one-shot', 'nivel': 'iniciante', 'vagas': '0'})
+    formulario = FormularioDeExemplo(data={'titulo': 'Tormenta20: one-shot', 'nivel': 'iniciante', 'duracao': '4', 'vagas': '0'})
     formulario.is_valid()  # o erro das vagas aparece embaixo do campo
 
     url = reverse('mesas:componentes')
@@ -142,6 +146,12 @@ def exemplos(filtro=None, agora=None):
             linhas=[linha('Seg', 0, 0, 4), linha('Ter', 0, 0, 0), linha('Qua', 0, 3, 9), linha('Qui', 0, 0, 22),
                     linha('Sex', 0, 6, 14), linha('Sáb', 12, 17, 8), linha('Dom', 7, 5, 0)],
         ),
+        # A página da mesa: com vagas (para quem não entrou), depois de entrar, loja cheia, e acima de 10 lugares.
+        'assentos': [
+            {'mesa': one_shot, 'estado': EstadoDaMesa(Situacao.VAGAS, vagas=2, espera=0), 'jogadores': [camila, diego], 'link': url},
+            {'mesa': one_shot, 'estado': EstadoDaMesa(Situacao.VAGAS, vagas=1, espera=0), 'jogadores': [camila, diego], 'voce': diego},
+            {'mesa': grande, 'estado': EstadoDaMesa(Situacao.VAGAS, vagas=10, espera=0), 'jogadores': [camila, diego], 'voce': diego},
+        ],
         'mesa': one_shot,
         'outra_mesa': catan_entrada,
     }

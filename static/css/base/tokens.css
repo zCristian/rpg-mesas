@@ -18,13 +18,18 @@
   --rm-sobre-cor: #fff;         /* texto sobre fundo escuro ou colorido */
   --rm-impressao: #fff;         /* a folha impressa (o QR do check-in) */
   --rm-borda: #e4e5ec;
-  --rm-borda-campo: #8a8a9a;    /* contorno dos campos de formulário (3:1 com o papel e o branco) */
-  --rm-borda-forte: #c9cad6;    /* botões discretos (sair, Google) */
+  --rm-borda-campo: #8a8a9a;    /* a linha embaixo dos campos de formulário (3:1 com o papel) */
 
   --rm-principal: #6a3fd6;      /* a cor do site: botões, links, o dado (6,4:1 com o branco) */
   --rm-principal-escuro: #5530b8; /* botão com o mouse em cima; texto roxo sobre o fundo roxo */
   --rm-principal-fundo: #ede8fa;  /* fundo de destaques em roxo */
+  --rm-principal-lado: #41258f; /* a lateral das peças roxas (ver pecas.css) */
   --rm-foco: #6a3fd6;           /* contorno do foco pelo teclado (6:1 com o papel) */
+
+  --rm-lado: #c9cad6;           /* a lateral das peças brancas: botões, filtros */
+  --rm-lado-claro: #dadbe4;     /* a dos cartões, que são grandes: mais suave */
+  --rm-lado-lugar: #b4b6c6;     /* a do lugar livre, que é pequeno: mais marcada */
+  --rm-campo: #e8e9ef;          /* campos de formulário: rebaixados, o contrário da peça */
 
   --rm-bom: #12704c;            /* dá para entrar (vagas), subiu, chegou */
   --rm-bom-fundo: #e2f4eb;

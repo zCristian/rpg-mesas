@@ -1,13 +1,14 @@
 {% load lugares %}
 {% comment %}
-  Os lugares da mesa em bolinhas, como na ficha: cheia para quem já entrou,
-  vazia para quem ainda pode entrar, apagada se a loja está cheia no horário.
-  Fica escondida dos leitores de tela: o texto ao lado ("2 vagas") já diz.
+  Os lugares da mesa em hexágonos pequenos (na página da mesa, são os grandes,
+  <c-assentos>): cheio para quem já entrou, vazio para quem ainda pode entrar,
+  apagado se a loja está cheia no horário.
+  Fica escondido dos leitores de tela: o texto ao lado ("2 vagas") já diz.
   Recebe: mesa; estado (services.EstadoDaMesa).
 {% endcomment %}
 <c-vars mesa estado />
-{% with bolinhas=mesa|lugares:estado %}
-  {% if bolinhas %}
-    <span class="lugares" aria-hidden="true">{% for bolinha in bolinhas %}<span class="lugares-{{ bolinha }}"></span>{% endfor %}</span>
+{% with situacoes=mesa|lugares:estado %}
+  {% if situacoes %}
+    <span class="lugares" aria-hidden="true">{% for situacao in situacoes %}<svg class="lugares-{{ situacao }}" viewBox="0 0 14 16"><path d="M7 1.4 12.6 4.6v6.8L7 14.6 1.4 11.4V4.6Z"/></svg>{% endfor %}</span>
   {% endif %}
 {% endwith %}

@@ -2,9 +2,11 @@
 {% comment %}
   Um campo de formulário no Bootstrap, com rótulo, ajuda e erros.
   Recebe: campo; rotulo e ajuda (no lugar dos do formulário); sem_rotulo (o
-  rótulo fica só para os leitores de tela).
+  rótulo fica só para os leitores de tela); passos (número ou lista curta, com
+  − e + dos lados: a página carrega o static/js/passos.js).
+  Um campo de RadioSelect vira uma peça por opção.
 {% endcomment %}
-<c-vars campo rotulo ajuda sem_rotulo />
+<c-vars campo rotulo ajuda sem_rotulo passos />
 {% if campo.is_hidden %}
   {{ campo }}
 {% elif campo|e_caixa %}
@@ -13,10 +15,29 @@
     <label class="form-check-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
     {% for erro in campo.errors %}<div class="invalid-feedback d-block">{{ erro }}</div>{% endfor %}
   </div>
+{% elif campo|e_escolha %}
+  <fieldset class="campo escolhas">
+    <legend class="form-label{% if sem_rotulo %} visually-hidden{% endif %}">{{ rotulo|default:campo.label }}</legend>
+    <div class="escolhas-opcoes">
+      {% for opcao in campo %}
+        <div class="escolha">{{ opcao.tag }}<label for="{{ opcao.id_for_label }}">{{ opcao.choice_label }}</label></div>
+      {% endfor %}
+    </div>
+    {% if ajuda or campo.help_text %}<div class="form-text">{{ ajuda|default:campo.help_text }}</div>{% endif %}
+    {% for erro in campo.errors %}<div class="invalid-feedback d-block">{{ erro }}</div>{% endfor %}
+  </fieldset>
 {% else %}
   <div class="campo">
     <label class="form-label{% if sem_rotulo %} visually-hidden{% endif %}" for="{{ campo.id_for_label }}">{{ rotulo|default:campo.label }}</label>
-    {{ campo|controle }}
+    {% if passos %}
+      <div class="passos">
+        <button type="button" class="btn btn-light passos-botao" data-passo="-1" aria-label="{{ rotulo|default:campo.label }}: menos"><c-icone nome="menos" /></button>
+        {{ campo|controle }}
+        <button type="button" class="btn btn-light passos-botao" data-passo="1" aria-label="{{ rotulo|default:campo.label }}: mais"><c-icone nome="mais" /></button>
+      </div>
+    {% else %}
+      {{ campo|controle }}
+    {% endif %}
     {% if ajuda or campo.help_text %}<div class="form-text">{{ ajuda|default:campo.help_text }}</div>{% endif %}
     {% for erro in campo.errors %}<div class="invalid-feedback d-block">{{ erro }}</div>{% endfor %}
   </div>

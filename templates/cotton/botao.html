@@ -3,12 +3,13 @@
   HTMX por cima, que envia sem recarregar. hx-disabled-elt evita o clique duplo.
   Recebe: url; classe (a do botão); alvo (o pedaço que a resposta troca; sem ele,
   a resposta decide, como o HX-Redirect do cancelar); confirmar (a pergunta antes
-  de enviar). O texto do botão vai entre as tags:
+  de enviar); id (do formulário, para outro botão da página enviar o mesmo, como
+  os lugares livres da mesa). O texto do botão vai entre as tags:
     <c-botao url="..." alvo="#mesa-corpo" classe="btn btn-primary">Entrar na mesa</c-botao>
   Links que só levam a outra página continuam <a class="btn ...">.
 {% endcomment %}
-<c-vars url classe alvo confirmar />
-<form method="post" action="{{ url }}"
+<c-vars url classe alvo confirmar id />
+<form{% if id %} id="{{ id }}"{% endif %} method="post" action="{{ url }}"
       hx-post="{{ url }}"{% if alvo %} hx-target="{{ alvo }}" hx-swap="outerHTML"{% endif %} hx-disabled-elt="find button"
       {% if confirmar %}hx-confirm="{{ confirmar }}"{% endif %}>
   {% csrf_token %}

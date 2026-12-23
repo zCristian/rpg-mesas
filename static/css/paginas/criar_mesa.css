@@ -2,37 +2,44 @@
  * Página de criar mesa: os campos lado a lado e a estimativa do custo.
  */
 
-/* O dia ocupa a linha ("Amanhã (quinta, 24/12/2026)" não cabe dividido); horário e duração dividem a de baixo. */
 .campos-linha {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.5rem;
 }
 
-.campo-dia {
-  grid-column: 1 / -1;
+/* O dia ("Segunda, 28/12/2026") pede mais espaço que o horário. */
+.campos-quando {
+  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+  column-gap: 0.75rem;
 }
 
-/* Estimativa do custo e dos lugares, enquanto a pessoa preenche. */
+/* No celular mais estreito, a data inteira não caberia ao lado do horário. */
+@media (max-width: 21.5rem) {
+  .campos-quando {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* O custo por pessoa, em cima do botão, e os avisos de lugares e de horário,
+   enquanto a pessoa preenche. */
 .estimativa {
   display: grid;
   gap: 0.75rem;
-  padding: 0.85rem 1rem;
-  border-radius: 0.875rem;
-  background: var(--rm-principal-fundo);
 }
 
 .estimativa-custo {
   margin: 0;
-  color: var(--rm-principal-escuro);
+  text-align: center;
 }
 
 .estimativa-custo strong {
-  font-size: 1.15rem;
+  font-size: 1.25rem;
+  font-weight: 700;
 }
 
 .estimativa-custo .nota {
   display: block;
-  margin-top: 0.2rem;
-  color: inherit;
+  margin-top: 0.1rem;
+  text-wrap: balance;
 }

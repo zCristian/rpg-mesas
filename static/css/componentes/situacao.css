@@ -9,7 +9,7 @@
   display: inline-block;
   align-self: flex-start;
   padding: 0.15rem 0.6rem;
-  border-radius: 999px;
+  border-radius: 0.5rem;
   background: var(--rm-borda);
   font-size: 0.85rem;
   font-weight: 600;

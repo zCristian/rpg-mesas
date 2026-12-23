@@ -11,33 +11,46 @@
 }
 
 .campo .form-text {
+  margin-top: 0.35rem;
   color: var(--bs-secondary-color);
 }
 
-/* Os campos são brancos, com um contorno que se vê no celular com pouco brilho. */
+.form-label {
+  margin-bottom: 0.35rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* O contrário da peça: o campo é rebaixado, cinza, com uma linha embaixo que
+   se vê no celular com pouco brilho. */
 .form-control,
 .form-select {
-  border-color: var(--rm-borda-campo);
+  border: 0;
+  box-shadow: inset 0 -2px 0 var(--rm-borda-campo);
 }
 
 .form-control,
 .form-select,
 .form-control:focus,
 .form-select:focus {
-  background-color: var(--rm-superficie);
+  background-color: var(--rm-campo);
 }
 
-/* 44px de altura, bons para o dedo. */
+/* 46px de altura, bons para o dedo. */
 .form-control:not(.form-control-lg),
 .form-select {
-  padding-top: 0.5625rem;
-  padding-bottom: 0.5625rem;
+  padding-top: 0.6875rem;
+  padding-bottom: 0.6875rem;
 }
 
-/* No campo, o foco é o próprio contorno, mais grosso (vermelho se tem erro). */
+.form-control.is-invalid,
+.form-select.is-invalid {
+  box-shadow: inset 0 -2px 0 var(--rm-vermelho);
+}
+
+/* No campo, o foco é um contorno (vermelho se tem erro). */
 .form-control:focus,
 .form-select:focus {
-  border-color: var(--rm-foco);
   outline: 0;
   box-shadow: 0 0 0 2px var(--rm-foco);
 }
@@ -45,4 +58,64 @@
 .form-control.is-invalid:focus,
 .form-select.is-invalid:focus {
   box-shadow: 0 0 0 2px var(--rm-vermelho);
+}
+
+/* Embaixo de uma peça, a ajuda desconta a espessura dela. */
+.passos + .form-text,
+.escolhas-opcoes + .form-text {
+  margin-top: 0.6rem;
+}
+
+/* Escolhas: as opções aparecem todas, uma peça cada (as peças em filtros.css). */
+.escolhas > legend {
+  float: none;
+  width: auto;
+}
+
+/* Passos: − e + dos dois lados do valor. Os botões precisam do JavaScript
+   (static/js/passos.js); sem ele, o campo é um campo comum. */
+.passos-botao {
+  display: none;
+}
+
+@media (scripting: enabled) {
+  .passos {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .passos-botao {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    color: var(--rm-principal);
+  }
+
+  /* Só o valor, grande. Ainda dá para digitar o número ou abrir a lista. */
+  .passos > .form-control,
+  .passos > .form-select {
+    flex: 1;
+    min-width: 0;
+    height: 2.75rem;
+    padding: 0;
+    background: transparent;
+    font-size: 1.375rem;
+    font-weight: 700;
+    text-align: center;
+    text-align-last: center;
+    appearance: none;
+  }
+
+  .passos > :not(:focus, .is-invalid) {
+    --rm-borda-campo: transparent;
+  }
+
+  .passos > input::-webkit-inner-spin-button {
+    appearance: none;
+  }
 }

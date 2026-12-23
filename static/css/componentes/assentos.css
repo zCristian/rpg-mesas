@@ -1,0 +1,118 @@
+/*
+ * Os lugares na página da mesa: hexágonos com a mesma espessura do botão
+ * grande (5px, a diferença entre os dois desenhos do SVG).
+ *
+ * Template: templates/cotton/assentos.html: <c-assentos :mesa="mesa" :estado="estado" :jogadores="jogadores" />
+ */
+
+.assentos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 0.75rem;
+  max-width: calc(var(--colunas) * 6.5rem);
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.assento {
+  --assento-face: var(--rm-principal);
+  --assento-lado: var(--rm-principal-lado);
+  position: relative;
+  display: flex;
+  flex: 0 0 calc(100% / var(--colunas));
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  font-size: 0.85rem;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.assento-voce {
+  font-weight: 700;
+}
+
+.assento-livre {
+  --assento-face: var(--rm-superficie);
+  --assento-lado: var(--rm-lado-lugar);
+  color: var(--rm-bom);
+  font-weight: 600;
+}
+
+/* A loja está cheia nesse horário: o lugar existe, mas não dá para pegar. */
+.assento-fechado {
+  --assento-face: var(--rm-borda);
+  --assento-lado: transparent;
+  color: var(--bs-secondary-color);
+}
+
+.assento-peca {
+  position: relative;
+  display: block;
+  width: min(3.75rem, 92%); /* em 320px, cinco peças não se encostam */
+}
+
+.assento-peca > svg {
+  display: block;
+  width: 100%;
+}
+
+/* O traço da mesma cor arredonda os cantos do hexágono. */
+.assento-peca path {
+  stroke-linejoin: round;
+  stroke-width: 8;
+}
+
+path.assento-lado {
+  fill: var(--assento-lado);
+  stroke: var(--assento-lado);
+}
+
+path.assento-face {
+  fill: var(--assento-face);
+  stroke: var(--assento-face);
+}
+
+/* A inicial ou o "+", no meio da face (a peça sem a lateral). */
+span.assento-face {
+  position: absolute;
+  inset: 0 0 7%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--rm-sobre-cor);
+  font-size: 1.5625rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.assento-livre span.assento-face {
+  color: var(--rm-principal);
+}
+
+/* O toque no lugar livre cobre a peça e o nome; a peça afunda como o botão. */
+.assento-toque {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.assento-toque:hover ~ .assento-peca {
+  --assento-lado: var(--rm-borda-campo);
+}
+
+.assento-toque:active ~ .assento-peca .assento-face {
+  transform: translateY(5px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .assento-face {
+    transition: transform 0.08s;
+  }
+}

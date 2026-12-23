@@ -1,5 +1,5 @@
 /*
- * Os lugares da mesa em bolinhas, como as da ficha de personagem.
+ * Os lugares da mesa em hexágonos pequenos, no cartão da agenda.
  *
  * Template: templates/cotton/lugares.html: <c-lugares :mesa="mesa" :estado="estado" />
  */
@@ -8,21 +8,23 @@
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.25rem;
 }
 
-.lugares > span {
-  width: 0.75rem;
-  height: 0.75rem;
-  border: 2px solid var(--rm-principal);
-  border-radius: 50%;
+.lugares > svg {
+  width: 0.875rem;
+  height: 1rem;
+  fill: var(--rm-superficie);
+  stroke: var(--rm-principal);
+  stroke-linejoin: round;
+  stroke-width: 2;
 }
 
 .lugares > .lugares-ocupado {
-  background: var(--rm-principal);
+  fill: var(--rm-principal);
 }
 
 .lugares > .lugares-fechado {
-  border-color: var(--rm-borda-forte);
-  background: var(--rm-borda);
+  fill: var(--rm-borda);
+  stroke: var(--rm-lado);
 }

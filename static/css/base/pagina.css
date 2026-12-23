@@ -80,16 +80,14 @@
 .barra-marca,
 .barra-link,
 .barra-perfil,
-.voltar,
-.filtro {
+.voltar {
   position: relative;
 }
 
 .barra-marca::after,
 .barra-link::after,
 .barra-perfil::after,
-.voltar::after,
-.filtro::after {
+.voltar::after {
   content: "";
   position: absolute;
   inset: 50% 0 auto;
@@ -121,7 +119,7 @@
 
 .barra-link-destaque {
   padding: 0.25rem 0.6rem;
-  border-radius: 999px;
+  border-radius: 0.5rem;
   background: var(--rm-principal-fundo);
   color: var(--rm-principal-escuro);
 }
@@ -141,7 +139,6 @@
 .btn:focus-visible {
   outline: 3px solid var(--rm-foco);
   outline-offset: 2px;
-  box-shadow: none;
 }
 
 .conteudo {

@@ -1,29 +1,82 @@
 /*
- * Filtros: as opções em pílula (tipo de jogo na agenda, período no painel).
+ * Filtros: as opções lado a lado, uma peça cada (tipo de jogo na agenda,
+ * período no painel). As escolhas de um formulário (o nível, em criar mesa)
+ * têm a mesma cara: ver templates/cotton/campo.html.
  *
  * Template: templates/cotton/filtros.html: <c-filtros :opcoes="..." alvo="#agenda" rotulo="..." />
  */
 
-.filtros {
-  display: inline-flex;
-  padding: 3px;
-  border-radius: 999px;
-  background: var(--rm-superficie);
+.filtros,
+.escolhas-opcoes {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0.5rem;
 }
 
-.filtro {
-  padding: 0.3rem 0.85rem;
-  border-radius: 999px;
+/* No celular os filtros ocupam a linha toda; no computador, ficam ao lado do título. */
+.filtros {
+  flex: 1 1 100%;
+}
+
+@media (min-width: 40rem) {
+  .filtros {
+    flex: 0 0 auto;
+  }
+}
+
+.filtro,
+.escolha > label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  border-radius: var(--bs-border-radius);
+  background: var(--rm-superficie);
   color: var(--rm-tinta);
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-align: center;
   text-decoration: none;
 }
 
-.filtro:hover {
+@media (min-width: 40rem) {
+  .filtro {
+    padding: 0 1.25rem;
+  }
+}
+
+.filtro:hover,
+.escolha:hover > label {
   color: var(--rm-principal);
 }
 
-.filtro.ativo {
-  background: var(--rm-tinta);
+.filtro.ativo,
+.escolha > :checked + label {
+  --peca-lado: var(--rm-principal-lado);
+  background: var(--rm-principal);
   color: var(--rm-sobre-cor);
+}
+
+/* A bolinha de escolha do navegador fica por cima da peça, invisível: o toque,
+   o teclado e o leitor de tela continuam os de sempre. */
+.escolha {
+  position: relative;
+}
+
+.escolha > input {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.escolha > :focus-visible + label {
+  outline: 3px solid var(--rm-foco);
+  outline-offset: 2px;
 }

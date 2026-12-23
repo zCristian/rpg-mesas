@@ -1,11 +1,14 @@
 {% extends "base.html" %}
-{% load formatos %}
+{% load formatos static %}
 {% comment %}
   Criar mesa. O formulário envia por POST comum (sem HTMX); o HTMX só atualiza a
   estimativa (custo e lugares livres) a cada mudança, num GET à parte.
 {% endcomment %}
 {% block title %}Criar mesa · RPG Mesas{% endblock %}
-{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block head %}
+  <meta name="robots" content="noindex">
+  <script src="{% static 'js/passos.js' %}" defer></script>
+{% endblock %}
 {% block content %}
   <section class="conta conta-larga">
     <h1 class="conta-titulo">Criar mesa</h1>
@@ -21,16 +24,19 @@
       <c-campo :campo="form.jogo" />
       <c-campo :campo="form.titulo" />
 
-      <div class="campos-linha">
-        <div class="campo-dia"><c-campo :campo="form.dia" /></div>
+      <div class="campos-linha campos-quando">
+        <c-campo :campo="form.dia" />
         <c-campo :campo="form.horario" />
-        <c-campo :campo="form.duracao" />
       </div>
 
       <div class="campos-linha">
-        <c-campo :campo="form.vagas" />
-        <c-campo :campo="form.nivel" />
+        <c-campo :campo="form.vagas" passos />
+        <c-campo :campo="form.duracao" passos />
       </div>
+
+      <c-campo :campo="form.nivel" />
+
+      <c-campo :campo="form.descricao" />
 
       {# Com HTMX, a view estimativa_da_mesa devolve só este pedaço: "mesas/criar_mesa.html#estimativa". #}
       {% partialdef estimativa inline %}
@@ -44,7 +50,7 @@
           {% with mesa=estimativa.mesa %}
             <p class="estimativa-custo">
               {% if mesa.loja.modelo_cobranca == "hora_mesa" %}
-                Com {{ estimativa.vagas|vagas }} e {{ estimativa.duracao|duracao }}, cada pessoa paga <strong>{{ mesa.custo_por_pessoa|reais }}</strong>.
+                Cada pessoa paga <strong>{{ mesa.custo_por_pessoa|reais }}</strong>.
                 {% if estimativa.cobra_a_mais %}<span class="nota">A {{ mesa.loja.nome }} cobra por hora começada: {{ estimativa.duracao|duracao }} pagam {{ estimativa.horas_cobradas }}h.</span>{% endif %}
               {% elif mesa.loja.modelo_cobranca == "entrada" %}
                 Cada pessoa paga a entrada da loja, <strong>{{ mesa.loja.preco_entrada|reais }}</strong>, que vale o dia todo.
@@ -74,8 +80,6 @@
         {% endif %}
       </div>
       {% endpartialdef %}
-
-      <c-campo :campo="form.descricao" />
 
       <button type="submit" class="btn btn-primary btn-lg w-100">Criar mesa</button>
     </form>

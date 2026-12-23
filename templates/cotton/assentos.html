@@ -1,0 +1,35 @@
+{% load lugares %}
+{% comment %}
+  Os lugares da mesa, um hexágono grande por jogador: roxo com a inicial e o
+  nome de quem entrou, branco para o lugar livre, chapado e cinza se a loja está
+  cheia no horário. Quando a mesa já não aceita inscrição, só quem tinha lugar.
+  Com mais de 10 lugares, os nomes em pílulas.
+  Recebe: mesa; estado (services.EstadoDaMesa); jogadores (os confirmados, na
+  ordem em que entraram); voce (quem está vendo).
+  O lugar livre ganha um "+" que faz o mesmo que "Entrar na mesa": formulario
+  (o id do formulário de entrar) ou link (a tela de entrar, sem login). É um
+  atalho para o dedo: o teclado e o leitor de tela usam o botão.
+{% endcomment %}
+<c-vars mesa estado jogadores voce formulario link />
+{% assentos mesa estado jogadores as lista %}
+{% if lista %}
+  <ul class="assentos" style="--colunas: {{ lista|length|colunas }}">
+    {% for situacao, pessoa in lista %}
+      <li class="assento assento-{{ situacao }}{% if pessoa and pessoa == voce %} assento-voce{% endif %}"{% if not pessoa %} aria-hidden="true"{% endif %}>
+        {% if situacao == "livre" and formulario %}<button type="submit" form="{{ formulario }}" class="assento-toque" tabindex="-1"></button>
+        {% elif situacao == "livre" and link %}<a class="assento-toque" href="{{ link }}" tabindex="-1"></a>{% endif %}
+        <span class="assento-peca" aria-hidden="true">
+          <svg viewBox="0 0 60 71"><path class="assento-lado" d="M30 4.4 56 18.7V52.3L30 66.6 4 52.3V18.7Z"/><path class="assento-face" d="M30 4.4 56 18.7V47.3L30 61.6 4 47.3V18.7Z"/></svg>
+          <span class="assento-face">{% if pessoa %}{{ pessoa.inicial }}{% elif situacao == "livre" and formulario or situacao == "livre" and link %}<c-icone nome="mais" />{% endif %}</span>
+        </span>
+        {% if pessoa and pessoa == voce %}Você{% elif pessoa %}{{ pessoa.nome_publico }}{% elif situacao == "livre" %}Livre{% else %}Fechado{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% elif jogadores %}
+  <ul class="jogadores">
+    {% for pessoa in jogadores %}
+      <li{% if pessoa == voce %} class="jogador-voce"{% endif %}>{% if pessoa == voce %}Você{% else %}{{ pessoa.nome_publico }}{% endif %}</li>
+    {% endfor %}
+  </ul>
+{% endif %}

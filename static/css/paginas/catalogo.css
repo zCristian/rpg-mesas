@@ -42,6 +42,10 @@
   color: var(--rm-tinta);
 }
 
+.catalogo-exemplo + .catalogo-exemplo {
+  margin-top: 0.5rem;
+}
+
 .catalogo-descricao {
   margin-bottom: 0.5rem;
   color: var(--rm-tinta-suave);
@@ -63,7 +67,7 @@
 .catalogo-exemplo {
   margin: 0;
   padding: 1rem;
-  border: 1px dashed var(--rm-borda-forte);
+  border: 1px dashed var(--rm-lado);
   border-radius: 0.75rem;
 }
 

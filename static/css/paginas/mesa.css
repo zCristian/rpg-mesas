@@ -1,54 +1,83 @@
 /*
- * Página da mesa: a ficha (vagas, custo, quando, onde), em caixas como os
- * atributos de uma ficha de personagem.
+ * Página da mesa: os lugares (componentes/assentos.css) e, embaixo, a ficha com
+ * custo, quando e onde. A ficha é um cartão chapado: só para ler.
  */
+
+.mesa-lugares {
+  margin: 1.25rem 0;
+}
+
+.mesa-lugares h2 {
+  margin-bottom: 0.75rem;
+  font-size: 1.1rem;
+}
+
+.mesa-lugares .nota {
+  margin: 0;
+}
+
+/* A situação, embaixo dos lugares: no meio, como as peças; com os nomes em
+   pílulas (mais de 10 lugares), à esquerda, como eles. */
+.mesa-situacao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  margin-top: 0.875rem;
+}
+
+.assentos ~ .mesa-situacao,
+.assentos ~ .mesa-situacao .situacao-espera {
+  justify-content: center;
+}
 
 .ficha {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin: 1rem 0;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 0.75rem 1rem;
+  margin: 1.25rem 0;
+  padding: 0.875rem 1rem 1rem;
+  border-radius: 1.125rem;
+  background: var(--rm-superficie);
 }
 
-/* No computador, as quatro caixas cabem numa linha. */
+.ficha-onde {
+  grid-column: 1 / -1;
+}
+
+/* No computador, tudo cabe numa linha. */
 @media (min-width: 40rem) {
   .ficha {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: 1fr 1fr 1.6fr;
   }
-}
 
-.ficha-caixa {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  padding: 0.75rem 0.875rem;
-  border-radius: 0.875rem;
-  background: var(--rm-superficie);
+  .ficha-onde {
+    grid-column: auto;
+  }
 }
 
 .ficha dt {
   color: var(--bs-secondary-color);
-  font-size: 0.85rem;
-  font-weight: 500;
+  font-size: 0.8125rem;
+  font-weight: 400;
 }
 
 .ficha dd {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 0.3rem;
+  gap: 0.1rem;
   margin: 0;
 }
 
 .ficha .nota {
-  font-size: 0.8rem;
-  line-height: 1.3;
+  font-size: 0.8125rem;
+  line-height: 1.35;
 }
 
 .ficha-valor {
-  font-size: 1.05rem;
+  font-size: 1.0625rem;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.4;
 }
 
 /* O custo: o valor grande, como um atributo da ficha. */
@@ -57,5 +86,5 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
-  line-height: 1.1;
+  line-height: 1.3;
 }

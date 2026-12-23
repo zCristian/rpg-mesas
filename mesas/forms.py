@@ -35,13 +35,9 @@ CAMPO_DA_RECUSA = {
 
 
 def _rotulo_do_dia(dia, hoje):
-    """"Hoje (terça, 22/12/2026)", "Amanhã (quarta, 23/12/2026)", "Quinta, 24/12/2026"."""
-    completa = data_completa(dia)
-    if dia == hoje:
-        return f'Hoje ({completa[0].lower()}{completa[1:]})'
-    if dia == hoje + timedelta(days=1):
-        return f'Amanhã ({completa[0].lower()}{completa[1:]})'
-    return completa
+    """"Hoje, 22/12/2026", "Amanhã, 23/12/2026", "Quinta, 24/12/2026"."""
+    proximos = {hoje: 'Hoje', hoje + timedelta(days=1): 'Amanhã'}
+    return f'{proximos[dia]}, {dia:%d/%m/%Y}' if dia in proximos else data_completa(dia)
 
 
 def _rotulo_do_horario(h):
@@ -66,10 +62,14 @@ class MesaForm(forms.Form):
         choices=[(minutos, formatar_duracao(timedelta(minutes=minutos))) for minutos in DURACOES],
     )
     vagas = forms.IntegerField(
-        min_value=1, initial=4, help_text='Quantos jogadores, sem contar você.',
+        min_value=1, initial=4, help_text='Sem contar você.',
         widget=forms.NumberInput(attrs={'inputmode': 'numeric'}),
     )
-    nivel = forms.ChoiceField(label='Nível', choices=Mesa.Nivel.choices, initial=Mesa.Nivel.TODOS)
+    # As três opções à vista, uma peça cada: "Todos" no meio, e curto para caber no celular.
+    nivel = forms.ChoiceField(
+        label='Nível', initial=Mesa.Nivel.TODOS, widget=forms.RadioSelect,
+        choices=[(nivel, 'Todos' if nivel == Mesa.Nivel.TODOS else nivel.label) for nivel in Mesa.Nivel],
+    )
     descricao = forms.CharField(
         label='Descrição', required=False,
         widget=forms.Textarea(attrs={'rows': 4, 'placeholder': 'O que vão jogar, se precisa trazer algo, se tem ficha pronta...'}),

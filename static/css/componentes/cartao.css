@@ -1,13 +1,15 @@
 /*
- * Cartões: lojas, mesas (com o preço à direita) e eventos. Brancos e sem
- * borda sobre o fundo cinza: a forma vem do contraste, não de linhas.
+ * Cartões: lojas, mesas (com o preço à direita) e eventos. Brancos sobre o
+ * fundo cinza. O que abre outra página (cartao-link) é uma peça, com a
+ * espessura de base/pecas.css; o evento, que é só para ler, fica chapado.
  *
  * Template: templates/cotton/cartao/ (loja, mesa, evento, minha_mesa): <c-cartao.mesa :mesa="..." :estado="..." />
  */
 
 .lista-cartoes {
   display: grid;
-  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr); /* em 320px, o cartão encolhe em vez de passar da tela */
+  gap: 1.0625rem; /* 12px à vista, mais os 5px da lateral */
   margin: 0;
   padding: 0;
   list-style: none;
@@ -18,19 +20,19 @@
   flex-direction: column;
   gap: 0.3rem;
   padding: 1rem;
-  border: 1px solid transparent; /* aparece com o mouse em cima */
   border-radius: 1.125rem;
   background: var(--rm-superficie);
 }
 
 .cartao-link {
+  --peca-altura: 5px;
+  --peca-lado: var(--rm-lado-claro);
   color: inherit;
   text-decoration: none;
-  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .cartao-link:hover {
-  border-color: var(--rm-principal);
+  --peca-lado: var(--rm-principal);
   color: inherit;
 }
 

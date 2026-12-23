@@ -26,6 +26,6 @@
       <strong>{{ mesa.titulo }}</strong>
       <span class="nota">{{ mesa.inicio|dia_e_data }} · {{ mesa.inicio|hora }}–{{ mesa.fim|hora }} · {{ mesa.loja.nome }}</span>
     </p>
-    <a class="btn btn-outline-primary" href="{{ mesa.get_absolute_url }}">Ver a mesa</a>
+    <a class="btn btn-light" href="{{ mesa.get_absolute_url }}">Ver a mesa</a>
   </section>
 {% endblock %}

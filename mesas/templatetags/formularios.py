@@ -31,3 +31,9 @@ def controle(campo):
 def e_caixa(campo):
     """Caixinha de marcar: o rótulo vai depois dela."""
     return isinstance(campo.field.widget, forms.CheckboxInput)
+
+
+@register.filter
+def e_escolha(campo):
+    """Uma opção entre poucas (RadioSelect): cada uma vira uma peça."""
+    return isinstance(campo.field.widget, forms.RadioSelect)

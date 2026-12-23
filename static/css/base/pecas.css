@@ -1,0 +1,56 @@
+/*
+ * Peças: tudo o que se toca tem espessura, como uma peça de jogo em cima da
+ * mesa, e afunda quando é apertado (estilo "Peças", 2026-12-23).
+ *
+ * A espessura é uma sombra sem desfoque, na cor da lateral. Cada componente
+ * muda só --peca-altura e --peca-lado; a mecânica fica toda aqui. O que é só
+ * para ler (a ficha da mesa, o painel) continua chapado: o volume diz "aperte".
+ * Os lugares da mesa são SVG e têm a sua (componentes/assentos.css).
+ */
+
+.btn,
+.filtro,
+.escolha > label,
+.cartao-link {
+  --peca-altura: 4px;
+  --peca-lado: var(--rm-lado);
+  box-shadow: 0 var(--peca-altura) 0 var(--peca-lado);
+}
+
+/* O Bootstrap troca a sombra do botão no foco: aqui ela é a lateral, e fica. */
+.btn {
+  --bs-btn-focus-box-shadow: none;
+}
+
+.btn:focus-visible {
+  box-shadow: 0 var(--peca-altura) 0 var(--peca-lado);
+}
+
+.btn:active,
+.filtro:active,
+.escolha > :active + label,
+.cartao-link:active {
+  box-shadow: none;
+  transform: translateY(var(--peca-altura));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn,
+  .filtro,
+  .escolha > label,
+  .cartao-link {
+    transition: transform 0.08s, box-shadow 0.08s, background-color 0.15s;
+  }
+}
+
+/* No alto contraste do sistema, sombras e fundos somem: um contorno no lugar. */
+@media (forced-colors: active) {
+  .btn,
+  .filtro,
+  .escolha > label,
+  .cartao-link,
+  .form-control,
+  .form-select {
+    border: 1px solid;
+  }
+}

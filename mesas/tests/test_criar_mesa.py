@@ -55,7 +55,7 @@ class CriarMesaTests(CriarMesaTestCase):
     def test_formulario_ja_mostra_o_custo_com_os_valores_iniciais(self):
         resposta = self.client.get(reverse('mesas:criar_mesa') + '?loja=dalaran')
         self.assertContains(resposta, '<option value="{}" selected>Dalaran Games</option>'.format(self.loja.pk), html=True)
-        self.assertContains(resposta, 'Com 4 vagas e 4h, cada pessoa paga <strong>R$\u00a016</strong>')
+        self.assertContains(resposta, 'Cada pessoa paga <strong>R$\u00a016</strong>')
 
     def test_cria_publica_e_leva_para_a_mesa(self):
         resposta = self.criar()
@@ -83,8 +83,8 @@ class CriarMesaTests(CriarMesaTestCase):
         opcoes = self.client.get(reverse('mesas:criar_mesa')).context['form'].fields['dia'].choices
         self.assertEqual(len(opcoes), 31)
         self.assertEqual(opcoes[0][0], hoje.isoformat())
-        self.assertTrue(opcoes[0][1].startswith('Hoje ('))
-        self.assertTrue(opcoes[1][1].startswith('Amanhã ('))
+        self.assertEqual(opcoes[0][1], f'Hoje, {timezone.localdate():%d/%m/%Y}')
+        self.assertEqual(opcoes[1][1], f'Amanhã, {timezone.localdate() + timedelta(days=1):%d/%m/%Y}')
         self.assertTrue(opcoes[2][1].endswith(f'{hoje + timedelta(days=2):%d/%m/%Y}'))  # "Quinta, 24/12/2026"
         self.assertEqual(opcoes[-1][0], (hoje + timedelta(days=30)).isoformat())
 
@@ -128,7 +128,7 @@ class EstimativaTests(CriarMesaTestCase):
         Mesa.objects.create(loja=self.loja, jogo=self.catan, organizador=self.caio, vagas=3, titulo='Catan do Caio',
                             inicio=amanha_as(19), fim=amanha_as(22))
         aberto = self.client.get(reverse('mesas:criar_mesa') + '?loja=dalaran')
-        self.assertContains(aberto, 'cada pessoa paga')
+        self.assertContains(aberto, 'Cada pessoa paga')
         self.assertNotContains(aberto, 'Catan do Caio')
         # Ao mexer em qualquer campo, o aviso aparece.
         self.assertContains(self.estimativa(dia=self.amanha()), 'Catan do Caio')
@@ -138,7 +138,7 @@ class EstimativaTests(CriarMesaTestCase):
 
     def test_custo_conta_a_hora_comecada(self):
         resposta = self.estimativa(duracao=210, vagas=6)
-        self.assertContains(resposta, 'Com 6 vagas e 3h30, cada pessoa paga <strong>R$\u00a011,43</strong>')
+        self.assertContains(resposta, 'Cada pessoa paga <strong>R$\u00a011,43</strong>')
         self.assertContains(resposta, 'A Dalaran Games cobra por hora começada: 3h30 pagam 4h.')
 
     def test_vagas_alem_dos_lugares_livres_avisa_a_lista_de_espera(self):

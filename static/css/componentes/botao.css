@@ -1,20 +1,13 @@
 /*
- * Botões: as cores do Bootstrap trocadas pelas do site, e os botões discretos
- * de sair e cancelar.
+ * Botões: as cores do Bootstrap trocadas pelas do site, com a espessura de
+ * base/pecas.css. btn-primary é a peça roxa (a ação principal), btn-light a
+ * branca (as outras) e btn-sair o texto sublinhado de sair e cancelar.
  *
  * Template: templates/cotton/botao.html: <c-botao url="..." classe="btn btn-primary">Entrar</c-botao>
  */
 
-.btn-outline-primary {
-  --bs-btn-color: var(--rm-principal);
-  --bs-btn-border-color: var(--rm-principal);
-  --bs-btn-hover-bg: var(--rm-principal);
-  --bs-btn-hover-border-color: var(--rm-principal);
-  --bs-btn-active-bg: var(--rm-principal-escuro);
-  --bs-btn-active-border-color: var(--rm-principal-escuro);
-}
-
 .btn-primary {
+  --peca-lado: var(--rm-principal-lado);
   --bs-btn-bg: var(--rm-principal);
   --bs-btn-border-color: var(--rm-principal);
   --bs-btn-hover-bg: var(--rm-principal-escuro);
@@ -25,16 +18,35 @@
   --bs-btn-disabled-border-color: var(--rm-principal);
 }
 
-/* Letra de peso médio, para o botão não ficar mais fino que os títulos dos cartões.
-   O botão comum tem 44px de altura; o grande (Entrar na mesa), 48px. */
+.btn-light {
+  --bs-btn-color: var(--rm-tinta);
+  --bs-btn-bg: var(--rm-superficie);
+  --bs-btn-border-color: var(--bs-btn-bg);
+  --bs-btn-hover-color: var(--rm-principal);
+  --bs-btn-hover-bg: var(--bs-btn-bg);
+  --bs-btn-hover-border-color: var(--bs-btn-bg);
+  --bs-btn-active-color: var(--rm-principal);
+  --bs-btn-active-bg: var(--bs-btn-bg);
+  --bs-btn-active-border-color: var(--bs-btn-bg);
+}
+
+/* Dentro de um cartão branco, a peça branca sumiria: fica da cor da página. */
+.checkin .btn-light,
+.linha-painel .btn-light {
+  --bs-btn-bg: var(--rm-papel);
+}
+
+/* O botão comum tem 44px de altura; o grande (Entrar na mesa), 54px. */
 .btn {
-  --bs-btn-font-weight: 500;
+  --bs-btn-font-weight: 600;
   --bs-btn-padding-y: 0.5625rem;
 }
 
 .btn-lg {
-  --bs-btn-padding-y: 0.59375rem;
-  --bs-btn-font-size: 1.125rem;
+  --peca-altura: 5px;
+  --bs-btn-font-weight: 700;
+  --bs-btn-font-size: 1.1875rem;
+  --bs-btn-padding-y: 0.734375rem;
 }
 
 /* Botão pequeno: só a letra é menor. O canto é o dos outros botões, e a altura
@@ -45,20 +57,24 @@
   --bs-btn-border-radius: var(--bs-border-radius);
 }
 
-/* Sair e cancelar: discretos (sem fundo), mas com cara de botão que funciona. */
+/* Sem espessura: o link e os discretos (sair, cancelar), que são só texto. */
+.btn-link,
 .btn-sair {
-  --bs-btn-color: var(--rm-tinta);
-  --bs-btn-border-color: var(--rm-borda-forte);
+  --peca-altura: 0px;
+}
+
+.btn-sair {
+  --bs-btn-color: var(--rm-tinta-suave);
+  --bs-btn-font-weight: 500;
   --bs-btn-hover-color: var(--rm-tinta);
-  --bs-btn-hover-bg: var(--rm-superficie);
-  --bs-btn-hover-border-color: var(--rm-tinta);
-  --bs-btn-active-bg: var(--rm-superficie);
-  --bs-btn-active-border-color: var(--rm-tinta);
+  --bs-btn-active-color: var(--rm-tinta);
+  --bs-btn-active-border-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 .btn-sair-perigo {
   --bs-btn-color: var(--rm-vermelho);
-  --bs-btn-hover-color: var(--rm-vermelho);
-  --bs-btn-hover-border-color: var(--rm-vermelho);
-  --bs-btn-active-border-color: var(--rm-vermelho);
+  --bs-btn-hover-color: var(--rm-vermelho-texto);
+  --bs-btn-active-color: var(--rm-vermelho-texto);
 }

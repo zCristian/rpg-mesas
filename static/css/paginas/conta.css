@@ -17,15 +17,6 @@
   justify-content: center;
   gap: 0.6rem;
   margin-top: 1.25rem;
-  border: 1px solid var(--rm-borda-forte);
-  background: var(--rm-superficie);
-  color: var(--rm-tinta);
-}
-
-.btn-google:hover {
-  border-color: var(--rm-tinta);
-  background: var(--rm-superficie);
-  color: var(--rm-tinta);
 }
 
 /* "ou" entre o Google e o e-mail */
