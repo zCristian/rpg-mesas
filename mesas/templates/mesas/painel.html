@@ -4,6 +4,7 @@
   Painel da loja (views.painel, painel.painel_da_loja): só para a equipe.
   Mostra só números e, por mesa, "3 de 4 vieram", sem dizer quem faltou
   (decisão de 2026-12-22). A linha em R$ muda com a cobrança da loja.
+  O bloco do período fica em _painel_periodo.html, que o HTMX troca.
 {% endcomment %}
 {% block title %}Painel · {{ loja.nome }} · RPG Mesas{% endblock %}
 {% block head %}<meta name="robots" content="noindex">{% endblock %}
@@ -15,49 +16,6 @@
     <h1>Painel da loja</h1>
     <p class="cabecalho-detalhe">{{ loja.nome }} · mesas marcadas pelo app</p>
   </header>
-
-  {% with u=painel.ultimos a=painel.anteriores %}
-    <section class="secao" aria-labelledby="titulo-semana">
-      <h2 id="titulo-semana">Últimos 7 dias</h2>
-      <dl class="detalhes painel-numeros">
-        <div>
-          <dt>Mesas realizadas</dt>
-          <dd><span class="numero">{{ u.realizadas }}</span><span class="nota">7 dias antes: {{ a.realizadas }}</span></dd>
-        </div>
-        <div>
-          <dt>Horas de mesa</dt>
-          <dd><span class="numero">{{ u.horas|duracao }}</span><span class="nota">7 dias antes: {{ a.horas|duracao }}</span></dd>
-        </div>
-        {% if loja.modelo_cobranca == "hora_mesa" %}
-          <div class="detalhe-custo">
-            <dt>Em horas de mesa</dt>
-            <dd><span class="preco">{{ u.valor|reais }}</span><span class="nota">Estimado: a hora começada é cobrada inteira. 7 dias antes: {{ a.valor|reais }}</span></dd>
-          </div>
-        {% elif loja.modelo_cobranca == "entrada" %}
-          <div class="detalhe-custo">
-            <dt>Em entradas</dt>
-            <dd><span class="preco">{{ u.valor|reais }}</span><span class="nota">Estimado: {{ u.entradas }} entrada{{ u.entradas|pluralize }}, uma por pessoa por dia. 7 dias antes: {{ a.valor|reais }}</span></dd>
-          </div>
-        {% else %}
-          <div class="detalhe-custo">
-            <dt>Tempo na loja</dt>
-            <dd><span class="preco">{{ u.horas_de_pessoas|duracao }}</span><span class="nota">As horas de cada pessoa nas mesas, somadas. 7 dias antes: {{ a.horas_de_pessoas|duracao }}</span></dd>
-          </div>
-        {% endif %}
-        <div>
-          <dt>Presença</dt>
-          <dd>
-            <span class="numero">{% if u.presenca is None %}—{% else %}{{ u.presenca }}%{% endif %}</span>
-            <span class="nota">{{ u.vieram }} de {{ u.com_lugar }} com lugar fizeram check-in. 7 dias antes: {% if a.presenca is None %}—{% else %}{{ a.presenca }}%{% endif %}</span>
-          </dd>
-        </div>
-        <div>
-          <dt>Pessoas</dt>
-          <dd><span class="numero">{{ u.pessoas }}</span><span class="nota">{{ u.novas }} pela 1ª vez. 7 dias antes: {{ a.pessoas }}</span></dd>
-        </div>
-      </dl>
-    </section>
-  {% endwith %}
 
   <section class="secao" aria-labelledby="titulo-hoje">
     <h2 id="titulo-hoje">Hoje</h2>
@@ -79,35 +37,14 @@
     {% endif %}
   </section>
 
+  {% include "mesas/_painel_periodo.html" %}
+
   <section class="secao" aria-labelledby="titulo-proximos">
     <h2 id="titulo-proximos">Próximos 7 dias</h2>
     <p>
       {{ painel.proximas }} mesa{{ painel.proximas|pluralize }}, {{ painel.inscritos }} inscrito{{ painel.inscritos|pluralize }} e {{ painel.na_espera }} na lista de espera.
       <a href="{{ loja.get_absolute_url }}">Ver a agenda</a>
     </p>
-  </section>
-
-  <section class="secao" aria-labelledby="titulo-cheios">
-    <h2 id="titulo-cheios">Dias e horários mais cheios</h2>
-    {% if painel.horarios %}
-      <p class="nota">Pessoas nas mesas realizadas das últimas 4 semanas.</p>
-      <div class="grupo-barras">
-        <div>
-          <h3 class="titulo-barras">Por dia da semana</h3>
-          <ul class="barras">
-            {% for barra in painel.dias %}{% include "mesas/_barra.html" %}{% endfor %}
-          </ul>
-        </div>
-        <div>
-          <h3 class="titulo-barras">Por horário de início</h3>
-          <ul class="barras">
-            {% for barra in painel.horarios %}{% include "mesas/_barra.html" %}{% endfor %}
-          </ul>
-        </div>
-      </div>
-    {% else %}
-      <p class="vazio">Ainda não há mesas realizadas nas últimas 4 semanas.</p>
-    {% endif %}
   </section>
 
   <section class="secao" aria-labelledby="titulo-recentes">

@@ -23,7 +23,7 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
 from mesas.models import Inscricao, Loja, Mesa
-from mesas.painel import Barra, painel_da_loja
+from mesas.painel import PERIODO_PADRAO, PERIODOS, Barra, painel_da_loja, periodo_por_semanas
 
 from .base import LojaTestCase, as_
 
@@ -56,8 +56,9 @@ class PainelTestCase(LojaTestCase):
             Inscricao.objects.create(mesa=mesa, usuario=pessoa, status=Inscricao.Status.CONFIRMADO)
         return mesa
 
-    def painel(self, loja=None):
-        return painel_da_loja(loja or self.loja, agora=AGORA)
+    def painel(self, loja=None, semanas=1):
+        periodo = next(p for p in PERIODOS if p.semanas == semanas)
+        return painel_da_loja(loja or self.loja, periodo, agora=AGORA)
 
 
 class NumerosDaSemanaTests(PainelTestCase):
@@ -158,3 +159,54 @@ class ConsultasDoPainelTests(PainelTestCase):
             self.painel()
         self.assertEqual(len(antes), len(depois))
         self.assertLessEqual(len(depois), 6)
+
+
+class PeriodoTests(PainelTestCase):
+    """7 dias (padrão), 4 ou 12 semanas, sempre comparados com o período de mesmo tamanho antes."""
+
+    def test_periodo_pelo_endereco(self):
+        self.assertEqual(periodo_por_semanas('4').semanas, 4)
+        self.assertEqual(periodo_por_semanas('12').semanas, 12)
+        for valor in (None, '', '1', '30', 'abc'):
+            self.assertEqual(periodo_por_semanas(valor), PERIODO_PADRAO)
+        self.assertEqual(PERIODO_PADRAO.semanas, 1)
+
+    def test_4_semanas_juntam_as_mesas_das_ultimas_4_semanas(self):
+        ultimos = self.painel(semanas=4).ultimos
+        # Tormenta (4h), Ordem (3h30) e Antiga (4h); o Catan não aconteceu.
+        self.assertEqual((ultimos.realizadas, ultimos.horas), (3, timedelta(hours=11, minutes=30)))
+        # Ninguém tinha vindo antes: j0, j1, j2, j4 e o mestre estrearam no período.
+        self.assertEqual((ultimos.pessoas, ultimos.novas), (5, 5))
+
+    def test_sem_mesas_no_periodo_anterior_nao_ha_comparacao(self):
+        self.assertIsNone(self.painel(semanas=4).anteriores)  # nada entre 8 e 4 semanas atrás
+        self.antiga.delete()
+        self.assertIsNone(self.painel().anteriores)  # nada entre 14 e 7 dias atrás
+
+    def test_compara_com_as_4_semanas_antes(self):
+        self.mesa('Bem antiga', dia(-40, 19), dia(-40, 23), vieram=[self.jogadores[0]])
+        anteriores = self.painel(semanas=4).anteriores
+        self.assertEqual((anteriores.realizadas, anteriores.pessoas, anteriores.novas), (1, 2, 2))
+        # j0 e o mestre estrearam na Bem antiga: nas últimas 4 semanas, eles já não são novos.
+        self.assertEqual(self.painel(semanas=4).ultimos.novas, 3)
+
+    def test_quem_veio_antes_da_janela_nao_e_novo(self):
+        # A janela de 7 dias olha 4 semanas para trás (os mais cheios); a de 12 semanas, 24.
+        # j1 jogou, e o mestre organizou, uma mesa de 200 dias atrás.
+        self.mesa('Muito antiga', dia(-200, 19), dia(-200, 23), vieram=[self.jogadores[1]])
+        self.assertEqual(self.painel().ultimos.novas, 2)  # j0 e o mestre vieram na Antiga: só j2 e j4
+        self.assertEqual(self.painel(semanas=12).ultimos.novas, 3)  # a Antiga entra no período: j0, j2 e j4
+
+    def test_mais_cheios_no_periodo_com_no_minimo_4_semanas(self):
+        self.mesa('Velha', dia(-29, 19), dia(-29, 23), vieram=self.jogadores[0:3])
+        self.assertEqual(self.painel().semanas_dos_cheios, 4)
+        self.assertEqual(self.painel(semanas=4).horarios, [Barra('19h', 6, 100), Barra('20h', 3, 50)])
+        painel = self.painel(semanas=12)
+        self.assertEqual(painel.semanas_dos_cheios, 12)
+        self.assertEqual(painel.horarios, [Barra('19h', 10, 100), Barra('20h', 3, 30)])  # a Velha entra
+
+    def test_hoje_proximos_e_recentes_nao_mudam_com_o_periodo(self):
+        sete, doze = self.painel(), self.painel(semanas=12)
+        self.assertEqual([i.mesa for i in sete.recentes], [i.mesa for i in doze.recentes])
+        self.assertEqual([i.mesa for i in sete.hoje], [i.mesa for i in doze.hoje])
+        self.assertEqual((sete.proximas, sete.inscritos, sete.na_espera), (doze.proximas, doze.inscritos, doze.na_espera))

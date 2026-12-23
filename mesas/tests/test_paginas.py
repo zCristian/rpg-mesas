@@ -476,6 +476,26 @@ class PainelDaLojaPaginaTests(PaginasTestCase):
         self.assertContains(resposta, 'Tempo na loja')
         self.assertNotContains(resposta, 'R$')
 
+    def test_escolhe_o_periodo(self):
+        self.client.force_login(self.equipe)
+        resposta = self.client.get(self.url)
+        self.assertContains(resposta, f'href="{self.url}?semanas=4" hx-get="{self.url}?semanas=4"')
+        self.assertContains(resposta, f'href="{self.url}" hx-get="{self.url}"')  # 7 dias, sem ?semanas=
+        self.assertContains(resposta, 'aria-current="page">7 dias</a>')
+        resposta = self.client.get(self.url, {'semanas': '4'})
+        self.assertContains(resposta, 'Últimas 4 semanas')
+        self.assertContains(resposta, 'aria-current="page">4 semanas</a>')
+        self.assertContains(self.client.get(self.url, {'semanas': '30'}), 'Últimos 7 dias')
+
+    def test_htmx_recebe_so_o_bloco_do_periodo(self):
+        self.client.force_login(self.equipe)
+        resposta = self.client.get(self.url, {'semanas': '12'}, headers={'HX-Request': 'true'})
+        self.assertContains(resposta, '<div id="periodo" class="periodo">')
+        self.assertContains(resposta, 'Últimas 12 semanas')
+        self.assertNotContains(resposta, '<html')
+        self.assertNotContains(resposta, 'Próximos 7 dias')
+        self.assertIn('HX-Request', resposta['Vary'])
+
     def test_link_do_painel_na_agenda_so_para_a_equipe(self):
         link = f'href="{self.url}">Painel da loja</a>'
         self.assertNotContains(self.client.get(self.url_loja()), link)

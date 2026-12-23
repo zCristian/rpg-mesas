@@ -23,7 +23,7 @@ from django.views.decorators.http import require_POST
 from . import compartilhar, qr, services
 from .forms import MesaForm
 from .models import Inscricao, Jogo, Loja, Mesa
-from .painel import painel_da_loja
+from .painel import PERIODO_PADRAO, PERIODOS, painel_da_loja, periodo_por_semanas
 
 
 def home(request):
@@ -133,11 +133,25 @@ def checkin(request, pk, token):
 
 @login_required
 def painel(request, slug):
-    """Painel da loja: mesas, horas de mesa, presença e valor. Só para a equipe da loja."""
+    """Painel da loja, só para a equipe. Com HTMX (a troca de período), devolve só o bloco do período."""
     loja = get_object_or_404(Loja, slug=slug)
     if not loja.e_da_equipe(request.user):
         return _sem_acesso(request, 'Este painel é só para a equipe da loja.', loja.get_absolute_url())
-    return render(request, 'mesas/painel.html', {'loja': loja, 'painel': painel_da_loja(loja)})
+    periodo = periodo_por_semanas(request.GET.get('semanas'))
+    url = reverse('mesas:painel', kwargs={'slug': loja.slug})
+    contexto = {
+        'loja': loja,
+        'painel': painel_da_loja(loja, periodo),
+        'periodos': [
+            {'rotulo': opcao.rotulo, 'ativo': opcao == periodo,
+             'url': url if opcao == PERIODO_PADRAO else f'{url}?semanas={opcao.semanas}'}
+            for opcao in PERIODOS
+        ],
+    }
+    modelo = 'mesas/_painel_periodo.html' if pedido_parcial(request) else 'mesas/painel.html'
+    resposta = render(request, modelo, contexto)
+    patch_vary_headers(resposta, ['HX-Request'])
+    return resposta
 
 
 @never_cache

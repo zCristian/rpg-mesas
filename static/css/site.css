@@ -780,6 +780,24 @@ h1, h2, h3 {
 
 /* --- Painel da loja --- */
 
+/* O período (7 dias, 4 ou 12 semanas) troca pelo HTMX, como o filtro da agenda. */
+.periodo.htmx-request {
+  opacity: 0.55;
+}
+
+.periodo-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.secao .periodo-titulo {
+  margin: 0;
+}
+
 /* As linhas de números usam o visual dos detalhes da mesa, com o rótulo mais largo. */
 .painel-numeros > div {
   grid-template-columns: 7.5rem 1fr;

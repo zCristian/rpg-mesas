@@ -1,14 +1,21 @@
-"""O painel da loja: os números das mesas, calculados na hora (M4).
+"""O painel da loja: os números das mesas, calculados na hora (M4 e M5).
 
 Tudo sai das mesas e inscrições (nota "10 - Modelos de dados" do vault): não
-há contador guardado para ficar desatualizado. As contas (decisão de 2026-12-22):
+há contador guardado para ficar desatualizado. As contas (decisões de 2026-12-22):
 
 - mesa realizada: acabou e teve pelo menos 1 check-in;
+- presentes numa mesa realizada: quem fez check-in e quem organiza;
 - horas de mesa: a duração das realizadas (Ordem das 20h às 23h30 = 3h30);
 - presença: check-ins ÷ quem tinha lugar, nas mesas que acabaram, sem as
   canceladas e sem quem organiza (4 com lugar, 1 faltou = 75%);
-- pessoas: quem fez check-in e quem organizou as realizadas, uma vez cada;
-- pela 1ª vez: a primeira mesa da pessoa na loja, pelo app, foi no período.
+- pessoas: os presentes, uma vez cada;
+- pela 1ª vez: a primeira presença da pessoa na loja, pelo app, foi no período;
+- período: 7 dias, 4 semanas ou 12 semanas, sempre em semanas inteiras (30
+  dias têm 4 ou 5 quintas, e a comparação mostraria uma subida que não houve).
+
+Uma consulta busca as mesas da janela inteira (o período e o anterior), mais
+uma para as inscrições e duas para quem já tinha vindo antes da janela; as
+contas são feitas em Python. O número de consultas não cresce com as mesas.
 
 Fica fora de services.py porque só lê: não muda nada no banco.
 """
@@ -24,9 +31,36 @@ from django.utils import timezone
 
 from . import formatos
 from .models import Inscricao, Loja, Mesa
+from .services import ATIVAS
 
-PERIODO_DO_PAINEL = timedelta(days=7)
-JANELA_DOS_MAIS_CHEIOS = timedelta(days=28)
+SEMANA = timedelta(weeks=1)
+MINIMO_DOS_MAIS_CHEIOS = 4  # semanas: em 7 dias há pouco para dizer que dia enche
+
+
+@dataclass(frozen=True)
+class Periodo:
+    semanas: int
+    titulo: str       # 'Últimos 7 dias'
+    rotulo: str       # '7 dias', no botão que escolhe o período
+    antes: str        # '7 dias antes', na comparação
+    anteriores: str   # 'aos 7 dias anteriores', nos destaques
+
+    @property
+    def duracao(self):
+        return self.semanas * SEMANA
+
+
+PERIODOS = (
+    Periodo(1, 'Últimos 7 dias', '7 dias', '7 dias antes', 'aos 7 dias anteriores'),
+    Periodo(4, 'Últimas 4 semanas', '4 semanas', '4 semanas antes', 'às 4 semanas anteriores'),
+    Periodo(12, 'Últimas 12 semanas', '12 semanas', '12 semanas antes', 'às 12 semanas anteriores'),
+)
+PERIODO_PADRAO = PERIODOS[0]
+
+
+def periodo_por_semanas(valor):
+    """O período do endereço (?semanas=4). Vazio ou inventado: 7 dias."""
+    return next((periodo for periodo in PERIODOS if str(periodo.semanas) == valor), PERIODO_PADRAO)
 
 
 @dataclass(frozen=True)
@@ -34,6 +68,7 @@ class MesaDoPainel:
     mesa: Mesa
     com_lugar: int        # inscritos confirmados
     vieram: int           # fizeram check-in
+    espera: int           # na lista de espera (numa mesa que acabou: ficaram de fora)
     presentes: frozenset  # ids de quem esteve: quem fez check-in e, se alguém veio, quem organiza
 
     @property
@@ -73,74 +108,95 @@ class Barra:
 
 @dataclass(frozen=True)
 class PainelDaLoja:
-    ultimos: NumerosDoPeriodo      # os últimos 7 dias
-    anteriores: NumerosDoPeriodo   # os 7 dias antes deles, para comparar
+    periodo: Periodo
+    ultimos: NumerosDoPeriodo             # o período escolhido
+    anteriores: NumerosDoPeriodo | None   # o de mesmo tamanho antes dele; None sem mesas nele
     hoje: list                     # MesaDoPainel de hoje que ainda não acabaram (com o QR)
     proximas: int                  # mesas que começam nos próximos 7 dias
     inscritos: int                 # pessoas com lugar nelas
     na_espera: int
     recentes: list                 # MesaDoPainel dos últimos 7 dias, canceladas incluídas
-    dias: list                     # Barra por dia da semana (últimas 4 semanas)
-    horarios: list                 # Barra por horário de início (últimas 4 semanas)
+    semanas_dos_cheios: int        # o período dos mais cheios: o escolhido, com no mínimo 4 semanas
+    dias: list                     # Barra por dia da semana
+    horarios: list                 # Barra por horário de início
 
 
-def painel_da_loja(loja, agora=None):
-    """Os números do painel da loja: últimos 7 dias, hoje, próximos 7 dias e os mais cheios.
-
-    Busca as mesas de 4 semanas atrás até 7 dias à frente numa consulta só
-    (mais uma para as inscrições), e faz as contas em Python: o número de
-    consultas não cresce com o número de mesas.
-    """
+def painel_da_loja(loja, periodo=PERIODO_PADRAO, agora=None):
+    """Os números do painel da loja: o período escolhido, hoje, os próximos 7 dias e os mais cheios."""
     agora = agora or timezone.now()
-    semana = PERIODO_DO_PAINEL
-    confirmadas = Inscricao.objects.filter(status=Inscricao.Status.CONFIRMADO)
+    desde = agora - periodo.duracao
+    semanas_dos_cheios = max(periodo.semanas, MINIMO_DOS_MAIS_CHEIOS)
+    janela = agora - max(2 * periodo.duracao, semanas_dos_cheios * SEMANA)
+
+    ativas = Inscricao.objects.filter(status__in=ATIVAS).select_related('usuario')
     mesas = (
         Mesa.objects.filter(loja=loja)
-        .no_intervalo(agora - JANELA_DOS_MAIS_CHEIOS, agora + semana)
-        .com_contagens()
+        .no_intervalo(janela, agora + SEMANA)
         .select_related('jogo', 'organizador')
-        .prefetch_related(Prefetch('inscricoes', queryset=confirmadas, to_attr='com_lugar'))
+        .prefetch_related(Prefetch('inscricoes', queryset=ativas, to_attr='ativas'))
     )
     itens = [_mesa_do_painel(mesa) for mesa in mesas]
     abertas = [item for item in itens if item.mesa.status == Mesa.Status.ABERTA]
 
-    def acabaram(desde, ate):
-        return [item for item in abertas if desde < item.mesa.fim <= ate]
+    def acabaram(de, ate):
+        return [item for item in abertas if de < item.mesa.fim <= ate]
+
+    estreias = _estreias(acabaram(janela, agora), _quem_ja_veio(loja, janela))
+    anteriores = acabaram(desde - periodo.duracao, desde)
 
     amanha = timezone.make_aware(datetime.combine(timezone.localdate(agora) + timedelta(days=1), time.min))
-    proximas = [item for item in abertas if agora < item.mesa.inicio <= agora + semana]
+    proximas = [item for item in abertas if agora < item.mesa.inicio <= agora + SEMANA]
     recentes = [
         item for item in itens
-        if (item.mesa.status == Mesa.Status.ABERTA and agora - semana < item.mesa.fim <= agora)
-        or (item.mesa.status == Mesa.Status.CANCELADA and agora - semana < item.mesa.inicio <= agora)
+        if (item.mesa.status == Mesa.Status.ABERTA and agora - SEMANA < item.mesa.fim <= agora)
+        or (item.mesa.status == Mesa.Status.CANCELADA and agora - SEMANA < item.mesa.inicio <= agora)
     ]
-    mais_cheios = [item for item in acabaram(agora - JANELA_DOS_MAIS_CHEIOS, agora) if item.realizada]
+    mais_cheios = [item for item in acabaram(agora - semanas_dos_cheios * SEMANA, agora) if item.realizada]
     dias, horarios = _dias_e_horarios(mais_cheios)
 
     return PainelDaLoja(
-        ultimos=_numeros(loja, acabaram(agora - semana, agora), _quem_ja_veio(loja, agora - semana)),
-        anteriores=_numeros(loja, acabaram(agora - 2 * semana, agora - semana), _quem_ja_veio(loja, agora - 2 * semana)),
+        periodo=periodo,
+        ultimos=_numeros(loja, acabaram(desde, agora), estreias),
+        anteriores=_numeros(loja, anteriores, estreias) if anteriores else None,
         hoje=[item for item in abertas if item.mesa.fim > agora and item.mesa.inicio < amanha],
         proximas=len(proximas),
         inscritos=sum(item.com_lugar for item in proximas),
-        na_espera=sum(item.mesa.na_espera for item in proximas),
+        na_espera=sum(item.espera for item in proximas),
         recentes=sorted(recentes, key=lambda item: item.mesa.inicio, reverse=True),
+        semanas_dos_cheios=semanas_dos_cheios,
         dias=dias,
         horarios=horarios,
     )
 
 
 def _mesa_do_painel(mesa):
-    vieram = {inscricao.usuario_id for inscricao in mesa.com_lugar if inscricao.checkin_em}
+    com_lugar = [inscricao for inscricao in mesa.ativas if inscricao.status == Inscricao.Status.CONFIRMADO]
+    vieram = {inscricao.usuario_id for inscricao in com_lugar if inscricao.checkin_em}
     # Quem organiza conta como presente só se a mesa aconteceu (alguém veio).
     presentes = vieram | {mesa.organizador_id} if vieram else set()
-    return MesaDoPainel(mesa, len(mesa.com_lugar), len(vieram), frozenset(presentes))
+    return MesaDoPainel(
+        mesa, len(com_lugar), len(vieram), len(mesa.ativas) - len(com_lugar), frozenset(presentes)
+    )
 
 
-def _numeros(loja, acabaram, ja_vieram):
+def _estreias(acabaram, ja_vieram):
+    """A primeira mesa realizada de cada pessoa na loja, para quem não tinha vindo antes da janela.
+
+    `acabaram` são as mesas da janela que já acabaram; quem está em `ja_vieram`
+    esteve numa mesa antes dela, então não estreia aqui.
+    """
+    estreias = {}
+    for item in sorted(acabaram, key=lambda item: item.mesa.inicio):
+        for pessoa in item.presentes - ja_vieram:
+            estreias.setdefault(pessoa, item)
+    return estreias
+
+
+def _numeros(loja, acabaram, estreias):
     """Os números de um período, a partir das mesas abertas que acabaram nele."""
     realizadas = [item for item in acabaram if item.realizada]
     pessoas = set().union(*(item.presentes for item in realizadas))
+    aqui = {item.mesa.pk for item in realizadas}
     # Entrada vale o dia todo: quem joga duas mesas no mesmo dia paga uma só.
     entradas = {(pessoa, timezone.localdate(item.mesa.inicio)) for item in realizadas for pessoa in item.presentes}
 
@@ -162,7 +218,8 @@ def _numeros(loja, acabaram, ja_vieram):
         vieram=sum(item.vieram for item in acabaram),
         com_lugar=sum(item.com_lugar for item in acabaram),
         pessoas=len(pessoas),
-        novas=len(pessoas - ja_vieram),
+        # Estreou numa destas mesas: a primeira presença da pessoa caiu no período.
+        novas=sum(1 for pessoa in pessoas if pessoa in estreias and estreias[pessoa].mesa.pk in aqui),
     )
 
 
