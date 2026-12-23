@@ -1,0 +1,72 @@
+/*
+ * Mapa de calor: dia × horário, num verde de 4 tons, com o número na célula.
+ */
+
+/* Mapa de calor: dia × horário de início, de um verde claro ao verde cheio.
+   O número fica na célula; o tom só ajuda a achar o mais cheio. */
+.calor-1 {
+  --calor: var(--rm-calor-1);
+}
+
+.calor-2 {
+  --calor: var(--rm-calor-2);
+}
+
+.calor-3 {
+  --calor: var(--rm-calor-3);
+}
+
+.calor-4 {
+  --calor: var(--rm-calor-4);
+  color: var(--rm-sobre-cor);
+}
+
+.mapa-rolagem {
+  overflow-x: auto;
+}
+
+.mapa {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mapa thead td {
+  background: none;
+}
+
+.mapa th {
+  color: var(--bs-secondary-color);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.mapa tbody th {
+  width: 2.5rem;
+  text-align: left;
+}
+
+.mapa td {
+  min-width: 2.25rem;
+  height: 2rem;
+  border-radius: 4px;
+  background: var(--calor, var(--rm-papel));
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.escala {
+  align-items: center;
+  gap: 4px;
+  margin: 0.5rem 0 0;
+}
+
+.escala span {
+  width: 1.25rem;
+  height: 0.75rem;
+  border-radius: 3px;
+  background: var(--calor);
+}

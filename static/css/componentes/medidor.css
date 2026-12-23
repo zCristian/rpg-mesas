@@ -1,0 +1,20 @@
+/*
+ * Medidor: uma parte de 100% (presença, quem voltou, vagas preenchidas).
+ */
+
+/* Medidor: uma parte de 100% (presença, quem voltou, vagas preenchidas). */
+.medidor {
+  display: block;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--rm-verde-fundo);
+}
+
+.medidor > span {
+  display: block;
+  width: var(--largura);
+  height: 100%;
+  border-radius: 999px;
+  background: var(--rm-verde);
+}

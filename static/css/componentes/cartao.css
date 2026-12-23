@@ -1,0 +1,125 @@
+/*
+ * Cartões: lojas, mesas (como um ingresso, com o preço no canhoto) e eventos.
+ */
+
+.lista-cartoes {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--rm-borda);
+  border-radius: 0.75rem;
+  background: var(--rm-superficie);
+}
+
+.cartao-link {
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.cartao-link:hover {
+  border-color: var(--rm-verde);
+  color: inherit;
+}
+
+.cartao-link:focus-visible {
+  outline: 3px solid var(--rm-foco);
+  outline-offset: 2px;
+}
+
+.cartao-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.cartao-titulo {
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.cartao-detalhe {
+  color: var(--bs-secondary-color);
+  font-size: 0.9rem;
+}
+
+/* Evento da loja: cor escura, para não confundir com o âmbar da lista de espera. */
+.cartao-evento {
+  border-left: 4px solid var(--rm-tinta);
+}
+
+/* Em "Minhas mesas": a mesa cancelada continua na lista, apagada. */
+.cartao-cancelado .cartao-titulo {
+  text-decoration: line-through;
+  text-decoration-color: var(--rm-tinta-riscada);
+}
+
+.cartao-mesa {
+  flex-direction: row;
+  gap: 0;
+  padding: 0;
+  overflow: hidden; /* o fundo do canhoto respeita os cantos arredondados */
+}
+
+.cartao-corpo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0.875rem 1rem;
+}
+
+.cartao-topo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.canhoto {
+  display: flex;
+  flex: 0 0 6.25rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 0.5rem;
+  border-left: 2px dashed var(--rm-borda); /* o picote do ingresso */
+  background: var(--rm-papel-claro);
+  line-height: 1.1;
+  text-align: center;
+}
+
+.canhoto-moeda {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.canhoto-valor {
+  font-size: 1.6rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.canhoto-valor-texto {
+  font-size: 1.05rem;
+  letter-spacing: 0;
+}
+
+.canhoto-unidade {
+  margin-top: 0.15rem;
+  color: var(--bs-secondary-color);
+  font-size: 0.75rem;
+}

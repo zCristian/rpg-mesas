@@ -1,0 +1,27 @@
+/*
+ * Avatar: a foto da conta Google ou a inicial do nome.
+ */
+
+/* Foto da conta Google ou a inicial do nome */
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.avatar-inicial {
+  background: var(--rm-verde);
+  color: var(--rm-sobre-cor);
+  font-weight: 700;
+}
+
+.avatar-grande {
+  width: 3.5rem;
+  height: 3.5rem;
+  font-size: 1.4rem;
+}

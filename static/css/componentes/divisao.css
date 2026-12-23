@@ -1,0 +1,32 @@
+/*
+ * Divisão: uma barra só, dividida entre as partes (RPG e tabuleiro).
+ */
+
+/* RPG e tabuleiro: uma barra dividida, com a parte de cada um escrita dentro. */
+.divisao {
+  display: flex;
+  gap: 2px;
+  height: 1.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.divisao-parte {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  min-width: 0;
+  padding: 0 0.5rem;
+  border-radius: 4px;
+  color: var(--rm-sobre-cor);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.divisao-rpg {
+  background: var(--rm-verde);
+}
+
+.divisao-tabuleiro {
+  background: var(--rm-azul);
+}

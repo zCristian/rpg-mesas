@@ -1,0 +1,53 @@
+/*
+ * Página da mesa: os detalhes (quando, onde, vagas, custo).
+ */
+
+.detalhes {
+  margin: 1rem 0;
+  overflow: hidden; /* o fundo da linha do custo respeita os cantos arredondados */
+  border: 1px solid var(--rm-borda);
+  border-radius: 0.75rem;
+  background: var(--rm-superficie);
+}
+
+.detalhes > div {
+  display: grid;
+  grid-template-columns: 5rem 1fr;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+}
+
+.detalhes > div + div {
+  border-top: 1px solid var(--rm-borda);
+}
+
+.detalhes dt {
+  color: var(--bs-secondary-color);
+  font-weight: 500;
+}
+
+.detalhes dd {
+  margin: 0;
+}
+
+.detalhes .nota {
+  display: block;
+}
+
+/* Custo em destaque: o valor dividido entre o grupo é um motivo para entrar. */
+.detalhe-custo {
+  background: var(--rm-verde-fundo);
+}
+
+.detalhe-custo dt,
+.detalhe-custo .nota {
+  color: var(--rm-verde-escuro);
+}
+
+.preco {
+  display: block;
+  color: var(--rm-verde-escuro);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+}

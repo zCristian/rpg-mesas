@@ -1,0 +1,11 @@
+/*
+ * Seção de uma página, com o título.
+ */
+
+.secao {
+  margin-top: 1.75rem;
+}
+
+.secao h2 {
+  font-size: 1.1rem;
+}

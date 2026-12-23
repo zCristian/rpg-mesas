@@ -1,0 +1,39 @@
+/*
+ * Jogadores: as pessoas da mesa em pílulas (quem vai jogar, quem já chegou).
+ */
+
+.jogadores .jogador-voce {
+  border-color: var(--rm-verde);
+  background: var(--rm-verde-fundo);
+  color: var(--rm-verde-escuro);
+}
+
+.jogadores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jogadores li {
+  padding: 0.2rem 0.75rem;
+  border: 1px solid var(--rm-borda);
+  border-radius: 999px;
+  background: var(--rm-superficie);
+  font-size: 0.9rem;
+}
+
+.jogadores .jogador-chegou {
+  border-color: var(--rm-verde);
+  background: var(--rm-verde-fundo);
+  color: var(--rm-verde-escuro);
+  font-weight: 600;
+}
+
+.jogadores .jogador-chegou .nota {
+  margin-left: 0.2rem;
+  color: inherit;
+  font-weight: 400;
+}

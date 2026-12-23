@@ -1,0 +1,42 @@
+/*
+ * Botões: as cores do Bootstrap trocadas pelas do site, e os botões discretos
+ * de sair e cancelar.
+ */
+
+.btn-outline-primary {
+  --bs-btn-color: var(--rm-verde);
+  --bs-btn-border-color: var(--rm-verde);
+  --bs-btn-hover-bg: var(--rm-verde);
+  --bs-btn-hover-border-color: var(--rm-verde);
+  --bs-btn-active-bg: var(--rm-verde-escuro);
+  --bs-btn-active-border-color: var(--rm-verde-escuro);
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--rm-verde);
+  --bs-btn-border-color: var(--rm-verde);
+  --bs-btn-hover-bg: var(--rm-verde-escuro);
+  --bs-btn-hover-border-color: var(--rm-verde-escuro);
+  --bs-btn-active-bg: var(--rm-verde-escuro);
+  --bs-btn-active-border-color: var(--rm-verde-escuro);
+  --bs-btn-disabled-bg: var(--rm-verde);
+  --bs-btn-disabled-border-color: var(--rm-verde);
+}
+
+/* Sair e cancelar: discretos (sem fundo), mas com cara de botão que funciona. */
+.btn-sair {
+  --bs-btn-color: var(--rm-tinta);
+  --bs-btn-border-color: var(--rm-borda-forte);
+  --bs-btn-hover-color: var(--rm-tinta);
+  --bs-btn-hover-bg: var(--rm-superficie);
+  --bs-btn-hover-border-color: var(--rm-tinta);
+  --bs-btn-active-bg: var(--rm-superficie);
+  --bs-btn-active-border-color: var(--rm-tinta);
+}
+
+.btn-sair-perigo {
+  --bs-btn-color: var(--rm-vermelho);
+  --bs-btn-hover-color: var(--rm-vermelho);
+  --bs-btn-hover-border-color: var(--rm-vermelho);
+  --bs-btn-active-border-color: var(--rm-vermelho);
+}

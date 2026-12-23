@@ -1,0 +1,127 @@
+/*
+ * A página: largura, topo, rodapé e os textos de apoio que todas as telas usam.
+ */
+
+/* Conteúdo em coluna estreita: a agenda é lida no celular, e no computador
+   uma linha muito longa fica difícil de seguir. */
+.container {
+  max-width: 46rem;
+}
+
+.barra {
+  background: var(--rm-tinta);
+}
+
+.barra-conteudo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.25rem;
+}
+
+.barra-marca {
+  color: var(--rm-sobre-cor);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.barra-marca:hover,
+.barra-marca:focus-visible {
+  color: var(--rm-sobre-cor);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* No celular de 360px cabem: marca, Minhas mesas, Criar mesa e a foto. */
+.barra-links {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.barra-link {
+  color: var(--rm-sobre-cor);
+  font-size: 0.875rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.barra-link:hover,
+.barra-link:focus-visible {
+  color: var(--rm-sobre-cor);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.barra-link-destaque {
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--rm-barra-borda);
+  border-radius: 999px;
+}
+
+.barra-perfil {
+  display: block;
+  border-radius: 50%;
+}
+
+.barra-perfil:focus-visible {
+  outline: 3px solid var(--rm-barra-foco);
+  outline-offset: 2px;
+}
+
+.conteudo {
+  padding-top: 1.5rem;
+  padding-bottom: 2.5rem;
+  min-height: calc(100vh - 3.25rem - 4rem);
+}
+
+h1, h2, h3 {
+  letter-spacing: -0.015em;
+}
+
+.mensagens {
+  margin-bottom: 1.25rem;
+}
+
+.rodape {
+  padding-top: 1.25rem;
+  padding-bottom: 2rem;
+  border-top: 1px solid var(--rm-borda);
+  color: var(--bs-secondary-color);
+  font-size: 0.875rem;
+}
+
+.nota {
+  color: var(--bs-secondary-color);
+  font-size: 0.875rem;
+}
+
+.vazio {
+  padding: 1rem;
+  border: 1px dashed var(--rm-borda);
+  border-radius: 0.75rem;
+  color: var(--bs-secondary-color);
+}
+
+.horario {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Páginas de texto corrido (política de privacidade) */
+.texto {
+  max-width: 38rem;
+  line-height: 1.6;
+}
+
+.texto h2 {
+  margin-top: 1.75rem;
+  font-size: 1.15rem;
+}
+
+.texto li + li {
+  margin-top: 0.4rem;
+}

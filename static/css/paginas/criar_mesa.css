@@ -1,0 +1,52 @@
+/*
+ * Página de criar mesa: os campos lado a lado e a estimativa do custo.
+ */
+
+/* Dia, horário e duração: no celular, o dia ocupa a linha e os outros dois dividem a de baixo. */
+.campos-linha {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem 0.75rem;
+}
+
+.campo-dia {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 576px) {
+  .campos-linha {
+    grid-template-columns: 2fr 1fr 1fr;
+  }
+
+  .campo-dia {
+    grid-column: auto;
+  }
+
+  .campos-linha-2 {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Estimativa do custo e dos lugares, enquanto a pessoa preenche. */
+.estimativa {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--rm-verde-fundo);
+}
+
+.estimativa-custo {
+  margin: 0;
+  color: var(--rm-verde-escuro);
+}
+
+.estimativa-custo strong {
+  font-size: 1.15rem;
+}
+
+.estimativa-custo .nota {
+  display: block;
+  margin-top: 0.2rem;
+  color: inherit;
+}

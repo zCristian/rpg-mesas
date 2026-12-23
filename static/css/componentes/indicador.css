@@ -1,0 +1,89 @@
+/*
+ * Indicador: um número grande do painel, com o nome em cima e a seta ao lado.
+ */
+
+/* Números grandes: o principal (o dinheiro, ou o tempo na loja) ocupa a linha toda. */
+.indicadores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin: 0 0 0.5rem;
+}
+
+@media (min-width: 576px) {
+  .indicadores {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.indicador {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--rm-borda);
+  border-radius: 0.75rem;
+  background: var(--rm-superficie);
+}
+
+.indicador dt {
+  color: var(--bs-secondary-color);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.indicador dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin: 0;
+}
+
+.indicador-valor {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.indicador-nota {
+  flex-basis: 100%;
+  color: var(--bs-secondary-color);
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+.indicador .medidor {
+  flex-basis: 100%;
+  margin: 0.2rem 0;
+}
+
+.indicador-principal {
+  grid-column: 1 / -1;
+  border-color: transparent;
+  background: var(--rm-verde-fundo);
+}
+
+.indicador-principal dt,
+.indicador-principal .indicador-nota,
+.indicador-principal .indicador-valor {
+  color: var(--rm-verde-escuro);
+}
+
+.indicador-principal .indicador-valor {
+  font-size: 3rem;
+}
+
+.indicadores-trio {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.indicadores-trio .indicador-valor {
+  font-size: 1.5rem;
+}
+
+.indicador-principal .variacao-subiu {
+  background: var(--rm-superficie);
+}

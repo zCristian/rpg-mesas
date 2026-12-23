@@ -1,0 +1,26 @@
+/*
+ * Variação: a seta ao lado de um número grande (▲ subiu, ▼ caiu).
+ */
+
+/* A seta da variação ao lado de um número grande: ▲ subiu, ▼ caiu. */
+.variacao {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--rm-borda);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.variacao-subiu {
+  background: var(--rm-verde-fundo);
+  color: var(--rm-verde-escuro);
+}
+
+.variacao-caiu {
+  background: var(--rm-ambar-fundo);
+  color: var(--rm-ambar-texto);
+}

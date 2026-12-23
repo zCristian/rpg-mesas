@@ -1,0 +1,145 @@
+/*
+ * Ranking: nome e número em cima, a barra embaixo, os detalhes por último.
+ */
+
+/* Ranking: nome e número em cima, a barra embaixo (cabe no celular). As barras
+   crescem da esquerda, com a ponta arredondada; 2px separam as partes. */
+.ranking {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* O ranking curto (clientes mais frequentes) cabe numa linha: nome, barra, número. */
+.ranking-curto {
+  gap: 0.5rem;
+}
+
+.ranking-curto .ranking-item {
+  grid-template-areas: "nome barra numero";
+  grid-template-columns: 5.5rem 1fr 1.5rem;
+  align-items: center;
+}
+
+.ranking-curto .ranking-nome {
+  grid-area: nome;
+  overflow-wrap: anywhere;
+}
+
+.ranking-curto .ranking-barra {
+  grid-area: barra;
+}
+
+.ranking-curto .ranking-numero {
+  grid-area: numero;
+  text-align: right;
+}
+
+/* Título do ranking com o nome da coluna dos números do lado oposto ("dias"). */
+.ranking-cabecalho {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0.25rem 0 0.5rem;
+}
+
+.ranking-cabecalho .titulo-barras {
+  margin: 0;
+}
+
+.ranking-cabecalho > span {
+  color: var(--bs-secondary-color);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.ranking-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+}
+
+.ranking-nome {
+  min-width: 0;
+  font-weight: 600;
+}
+
+.ranking-numero {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ranking-barra {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 2px;
+  width: var(--largura);
+  min-width: 4px;
+  height: 0.625rem;
+  overflow: hidden;
+  border-radius: 0 4px 4px 0;
+}
+
+.ranking-barra > span {
+  flex: 1 1 0;
+}
+
+.parte-principal {
+  background: var(--rm-verde);
+}
+
+.parte-contexto {
+  background: var(--rm-contexto);
+}
+
+.ranking-detalhe {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  color: var(--bs-secondary-color);
+  font-size: 0.8rem;
+}
+
+.ranking-item > .sinais {
+  grid-column: 1 / -1;
+}
+
+/* Regularidade: uma bolinha por semana do período, verde se teve mesa. */
+.regularidade {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;  /* à direita, mesmo quando quebra de linha */
+}
+
+.semana {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--rm-borda);
+}
+
+.semana-com-mesa {
+  background: var(--rm-verde);
+}
+
+/* Os sinais de gargalo de um jogo (fila, mesas ao mesmo tempo, quem repetiu). */
+.sinais {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.15rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sinais .situacao {
+  white-space: normal;
+}

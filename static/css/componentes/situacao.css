@@ -1,0 +1,50 @@
+/*
+ * Situação: as pílulas de estado (vagas, lista de espera, acontecendo agora...).
+ */
+
+/* Situação da mesa. Verde: dá para entrar. Âmbar: lista de espera. */
+.situacao {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--rm-borda);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.situacao-vagas {
+  background: var(--rm-verde-fundo);
+  color: var(--rm-verde-escuro);
+}
+
+.situacao-ultima {
+  background: var(--rm-verde);
+  color: var(--rm-sobre-cor);
+}
+
+.situacao-fila {
+  background: var(--rm-ambar);
+  color: var(--rm-sobre-cor);
+}
+
+.situacao-agora {
+  background: var(--rm-tinta);
+  color: var(--rm-sobre-cor);
+}
+
+.situacao-cancelada {
+  background: var(--rm-vermelho-fundo);
+  color: var(--rm-vermelho-texto);
+}
+
+.situacao-espera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  color: var(--rm-ambar-texto);
+  font-size: 0.85rem;
+  font-weight: 500;
+}

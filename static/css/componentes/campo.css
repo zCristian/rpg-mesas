@@ -1,0 +1,13 @@
+/*
+ * Formulário e campo: um campo do Bootstrap, com o texto de ajuda.
+ */
+
+.formulario {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.campo .form-text {
+  color: var(--bs-secondary-color);
+}

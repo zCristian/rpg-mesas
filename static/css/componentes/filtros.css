@@ -1,0 +1,28 @@
+/*
+ * Filtros: as opções em pílula (tipo de jogo na agenda, período no painel).
+ */
+
+.filtros {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--rm-borda);
+  border-radius: 999px;
+  background: var(--rm-superficie);
+}
+
+.filtro {
+  padding: 0.3rem 0.85rem;
+  border-radius: 999px;
+  color: var(--rm-tinta);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.filtro:hover {
+  color: var(--rm-verde);
+}
+
+.filtro.ativo {
+  background: var(--rm-tinta);
+  color: var(--rm-sobre-cor);
+}

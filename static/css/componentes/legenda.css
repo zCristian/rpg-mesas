@@ -1,0 +1,46 @@
+/*
+ * Legenda dos gráficos: a chave de cor e o texto ao lado.
+ */
+
+.legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+  margin: 0 0 0.75rem;
+  color: var(--bs-secondary-color);
+  font-size: 0.8rem;
+}
+
+.legenda > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.legenda-titulo {
+  margin: 0 0 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.chave {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 3px;
+  background: var(--rm-verde);
+}
+
+.chave-contexto {
+  background: var(--rm-contexto);
+}
+
+.chave-tabuleiro {
+  background: var(--rm-azul);
+}
+
+.chave-semana {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+}

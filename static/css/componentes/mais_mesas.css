@@ -1,0 +1,24 @@
+/*
+ * Mais mesas: uma lista que fica fechada até a pessoa abrir, com a contagem.
+ */
+
+/* Listas que ficam fechadas até a pessoa pedir (as mesas com fila e com sobra). */
+.mais-mesas {
+  border-top: 1px solid var(--rm-borda);
+}
+
+.mais-mesas summary {
+  padding: 0.6rem 0;
+  color: var(--rm-verde);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.contagem {
+  margin-left: 0.25rem;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  background: var(--rm-verde-fundo);
+  color: var(--rm-verde-escuro);
+  font-size: 0.8rem;
+}

@@ -1,0 +1,30 @@
+/*
+ * Cabeçalho das páginas (título e detalhes) e o link de voltar.
+ */
+
+.cabecalho {
+  margin-bottom: 1.25rem;
+}
+
+.cabecalho h1 {
+  margin: 0.35rem 0;
+}
+
+.cabecalho-detalhe {
+  margin-bottom: 0.5rem;
+  color: var(--bs-secondary-color);
+}
+
+.linha-jogo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--bs-secondary-color);
+}
+
+.voltar {
+  display: inline-block;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+  text-decoration: none;
+}

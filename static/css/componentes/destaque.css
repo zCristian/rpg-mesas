@@ -1,0 +1,65 @@
+/*
+ * Destaque: uma frase do topo do painel, puxada por um número grande.
+ */
+
+/* Destaques: cada um puxado por um número grande. A borda e o número mudam
+   de cor com o tom (bom, atenção); o texto diz o mesmo, sem depender da cor. */
+.destaques {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.destaque {
+  display: grid;
+  grid-template-columns: minmax(4.5rem, max-content) 1fr;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--rm-borda);
+  border-left: 4px solid var(--rm-contexto);
+  border-radius: 0.75rem;
+  background: var(--rm-superficie);
+}
+
+.destaque-numero {
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.destaque-texto {
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+.destaque-texto strong {
+  font-weight: 600;
+}
+
+.destaque-bom {
+  border-left-color: var(--rm-verde);
+}
+
+.destaque-bom .destaque-numero {
+  color: var(--rm-verde-escuro);
+}
+
+.destaque-atencao {
+  border-left-color: var(--rm-ambar);
+}
+
+.destaque-atencao .destaque-numero {
+  color: var(--rm-ambar-numero);
+}
+
+/* No computador, os destaques em duas colunas. */
+@media (min-width: 768px) {
+  .destaques {
+    grid-template-columns: 1fr 1fr;
+  }
+}

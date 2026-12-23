@@ -1,0 +1,13 @@
+/*
+ * Aviso de demonstração, no topo das páginas de uma loja de demonstração.
+ */
+
+.aviso-demo {
+  margin-bottom: 1.25rem;
+  padding: 0.6rem 0.875rem;
+  border: 1px solid var(--rm-ambar-borda);
+  border-radius: var(--bs-border-radius);
+  background: var(--rm-ambar-fundo);
+  color: var(--rm-ambar-aviso);
+  font-size: 0.9rem;
+}
