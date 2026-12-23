@@ -14,7 +14,7 @@
 
   {# O link pode ter circulado no WhatsApp: a página abre, mas avisa. #}
   {% if estado.situacao == "cancelada" %}
-    <div class="alert alert-warning" role="status">
+    <div class="alert alert-danger" role="status">
       Esta mesa foi cancelada. <a href="{{ mesa.loja.get_absolute_url }}">Veja as outras mesas da {{ mesa.loja.nome }}</a>.
     </div>
   {% elif estado.situacao == "encerrada" %}

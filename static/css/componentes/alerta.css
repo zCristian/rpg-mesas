@@ -1,0 +1,49 @@
+/*
+ * Alerta: as mensagens e os avisos do Bootstrap (.alert) nas cores do site.
+ *
+ * Só CSS: <div class="alert alert-danger" role="alert">...</div>
+ * Verde: deu certo. Âmbar: lista de espera e cuidados. Vermelho: recusa e mesa
+ * cancelada. Branco: só informa. Roxo: as outras mensagens.
+ */
+
+.alert {
+  --bs-alert-padding-x: 0.875rem;
+  --bs-alert-padding-y: 0.75rem;
+  --bs-alert-border-color: transparent;
+  --bs-alert-border-radius: var(--bs-border-radius);
+}
+
+/* O link segue a cor do texto: roxo sobre fundo colorido lê mal. */
+.alert a:not(.btn) {
+  color: inherit;
+}
+
+.alert-success {
+  --bs-alert-color: var(--rm-bom);
+  --bs-alert-bg: var(--rm-bom-fundo);
+  --bs-alert-border-color: transparent;
+}
+
+.alert-warning {
+  --bs-alert-color: var(--rm-ambar-texto);
+  --bs-alert-bg: var(--rm-ambar-fundo);
+  --bs-alert-border-color: transparent;
+}
+
+.alert-danger {
+  --bs-alert-color: var(--rm-vermelho-texto);
+  --bs-alert-bg: var(--rm-vermelho-fundo);
+  --bs-alert-border-color: transparent;
+}
+
+.alert-info {
+  --bs-alert-color: var(--rm-principal-escuro);
+  --bs-alert-bg: var(--rm-principal-fundo);
+  --bs-alert-border-color: transparent;
+}
+
+.alert-secondary {
+  --bs-alert-color: var(--rm-tinta);
+  --bs-alert-bg: var(--rm-superficie);
+  --bs-alert-border-color: transparent;
+}

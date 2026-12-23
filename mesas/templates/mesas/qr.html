@@ -11,7 +11,7 @@
   <a class="voltar nao-imprimir" href="{{ mesa.get_absolute_url }}">← Voltar para a mesa</a>
 
   {% if mesa.status == "cancelada" %}
-    <div class="alert alert-warning" role="status">Esta mesa foi cancelada: o check-in não vale mais.</div>
+    <div class="alert alert-danger" role="status">Esta mesa foi cancelada: o check-in não vale mais.</div>
   {% else %}
     <section class="qr-cartao" aria-labelledby="qr-titulo">
       <p class="qr-loja">{{ mesa.loja.nome }}</p>
