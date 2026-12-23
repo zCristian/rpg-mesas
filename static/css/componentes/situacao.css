@@ -26,9 +26,11 @@
   color: var(--rm-sobre-cor);
 }
 
+/* Âmbar claro, como o verde das vagas: a lista de espera é um jeito de
+   entrar, não um alarme. O tom cheio fica para a última vaga. */
 .situacao-fila {
-  background: var(--rm-ambar);
-  color: var(--rm-sobre-cor);
+  background: var(--rm-ambar-fundo);
+  color: var(--rm-ambar-texto);
 }
 
 .situacao-agora {

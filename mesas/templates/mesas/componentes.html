@@ -161,11 +161,18 @@
       <p class="catalogo-descricao">A situação da mesa (<code>services.EstadoDaMesa</code>). Verde: dá para entrar. Âmbar: lista de espera.</p>
       <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
         <c-situacao :estado="estado" />
+        <c-situacao :estado="estado" compacta />  {# no cartão da agenda #}
       {% endverbatim %}{% endfilter %}</code></pre>
       <ul class="catalogo-exemplo catalogo-lista">
         {% for estado in estados %}
           <li><code>{{ estado.situacao }}</code> <c-situacao :estado="estado" /></li>
         {% endfor %}
+      </ul>
+      <p class="catalogo-descricao">Com <code>compacta</code> (o cartão da agenda), a lista de espera vira uma pílula só:</p>
+      <ul class="catalogo-exemplo catalogo-lista">
+        {% for estado in estados %}{% if estado.situacao == "lotada" or estado.situacao == "loja_cheia" %}
+          <li><code>{{ estado.situacao }}</code> <c-situacao :estado="estado" compacta /></li>
+        {% endif %}{% endfor %}
       </ul>
     </article>
 
@@ -199,7 +206,7 @@
 
     <article class="catalogo-item" id="c-cartao.mesa">
       <h3><code>&lt;c-cartao.mesa&gt;</code></h3>
-      <p class="catalogo-descricao">Uma mesa na agenda: o preço à direita, nas três cobranças (por hora, entrada, só consumo), e os lugares em bolinhas.</p>
+      <p class="catalogo-descricao">Uma mesa na agenda: à direita, o horário em destaque e o preço na cor do site, nas três cobranças (por hora, entrada, só consumo); à esquerda, os lugares em bolinhas e a situação compacta.</p>
       <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
         <c-cartao.mesa :mesa="item.mesa" :estado="item.estado" />
       {% endverbatim %}{% endfilter %}</code></pre>
@@ -210,7 +217,7 @@
 
     <article class="catalogo-item" id="c-cartao.evento">
       <h3><code>&lt;c-cartao.evento&gt;</code></h3>
-      <p class="catalogo-descricao">Um evento da loja na agenda.</p>
+      <p class="catalogo-descricao">Um evento da loja na agenda, com o horário à direita como o das mesas.</p>
       <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
         <c-cartao.evento :evento="item.evento" />
       {% endverbatim %}{% endfilter %}</code></pre>

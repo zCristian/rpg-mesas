@@ -87,7 +87,7 @@ def numero_em_reais(valor):
     """O número, sem o "R$": 16 → "16"; 26.666 → "26,67"; 1234.5 → "1.234,50".
 
     Valor redondo sem centavos, quebrado com centavos (decisão de 2026-12-22).
-    O canhoto do cartão usa sozinho, com o "R$" menor por cima.
+    O preço do cartão da agenda usa sozinho, com o "R$" menor ao lado.
     """
     valor = Decimal(valor).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
     if valor == valor.to_integral_value():

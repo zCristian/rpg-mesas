@@ -2,16 +2,20 @@
 {% comment %}
   A situação da mesa (services.Situacao), no cartão da agenda e na página da mesa.
   Verde: dá para entrar. Âmbar: lista de espera, que também é um jeito de entrar.
-  Recebe: estado (services.EstadoDaMesa).
+  Recebe: estado (services.EstadoDaMesa); compacta (o cartão da agenda: a lista
+  de espera numa pílula só, "Lista de espera, 2 na fila", sem a frase do lado;
+  pedido de 2026-12-23, "fica muito carregado").
   Para uma pílula com outro texto, use só o CSS: <span class="situacao situacao-fila">.
 {% endcomment %}
-<c-vars estado />
+<c-vars estado compacta />
 {% if estado.situacao == "vagas" %}
   {% if estado.vagas == 1 %}
     <span class="situacao situacao-ultima">Última vaga</span>
   {% else %}
     <span class="situacao situacao-vagas">{{ estado.vagas|vagas }}</span>
   {% endif %}
+{% elif compacta and estado.aceita_inscricao %}{# lotada ou loja cheia: só sobra a lista de espera #}
+  <span class="situacao situacao-fila">Lista de espera{% if estado.situacao == "lotada" and estado.espera %}, {{ estado.espera }} na fila{% endif %}</span>
 {% elif estado.situacao == "lotada" or estado.situacao == "loja_cheia" %}
   <span class="situacao-espera">
     <span class="situacao situacao-fila">Lista de espera</span>

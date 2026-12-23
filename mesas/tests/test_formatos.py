@@ -84,7 +84,7 @@ class ReaisTests(SimpleTestCase):
         self.assertEqual(formatos.reais(Decimal('1234.5')), f'{R}1.234,50')
         self.assertEqual(formatos.reais(Decimal('1000')), f'{R}1.000')
 
-    def test_numero_sem_o_simbolo_para_o_canhoto_do_cartao(self):
+    def test_numero_sem_o_simbolo_para_o_preco_do_cartao(self):
         self.assertEqual(formatos.numero_em_reais(Decimal('16.00')), '16')
         self.assertEqual(formatos.numero_em_reais(Decimal('13.333')), '13,33')
 

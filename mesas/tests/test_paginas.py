@@ -88,7 +88,9 @@ class PaginaDaLojaTests(PaginasTestCase):
         self.assertTemplateUsed(resposta, 'mesas/loja.html')
         self.assertContains(resposta, 'Tormenta20: one-shot para iniciantes')
         self.assertContains(resposta, '2 vagas')
-        self.assertContains(resposta, '<span class="canhoto-valor"><span class="canhoto-moeda">R$</span> 16</span>', html=True)
+        self.assertContains(resposta, '<span class="cartao-preco-valor"><span class="cartao-preco-moeda">R$</span> 16</span>', html=True)
+        self.assertContains(resposta, '<span class="cartao-inicio">19h</span>', html=True)
+        self.assertContains(resposta, '<span class="cartao-fim">até 23h</span>', html=True)
         self.assertContains(resposta, 'Amanhã')
 
     def test_mesa_lotada_mostra_a_lista_de_espera(self):
@@ -98,9 +100,13 @@ class PaginaDaLojaTests(PaginasTestCase):
                 mesa=self.mesa_catan, usuario=User.objects.create(username=f'catan{i}'),
                 status=Inscricao.Status.CONFIRMADO if i < 3 else Inscricao.Status.ESPERA,
             )
+        # No cartão, uma pílula só (pedido de 2026-12-23); a página da mesa explica mais.
         resposta = self.client.get(self.url_loja())
-        self.assertContains(resposta, '<span class="situacao situacao-fila">Lista de espera</span>', html=True)
-        self.assertContains(resposta, 'Mesa lotada, 1 na fila')
+        self.assertContains(resposta, '<span class="situacao situacao-fila">Lista de espera, 1 na fila</span>', html=True)
+        self.assertNotContains(resposta, 'Mesa lotada')
+        pagina = self.client.get(self.mesa_catan.get_absolute_url())
+        self.assertContains(pagina, '<span class="situacao situacao-fila">Lista de espera</span>', html=True)
+        self.assertContains(pagina, 'Mesa lotada, 1 na fila')
 
     def test_ultima_vaga(self):
         Inscricao.objects.create(mesa=self.mesa_catan, usuario=get_user_model().objects.create(username='a'),

@@ -93,39 +93,56 @@
   margin-top: 0.15rem;
 }
 
-/* O preço, no alto à direita: o valor grande e a unidade embaixo. */
-.canhoto {
+/* O lado direito da mesa: o horário em destaque no alto e o preço embaixo,
+   na linha das vagas (pedido de 2026-12-23). */
+.cartao-lado {
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
   align-items: flex-end;
-  max-width: 7.5rem;
-  padding: 1rem 1rem 1rem 0;
-  line-height: 1.1;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem 1rem 0;
   text-align: right;
 }
 
-.canhoto-valor {
-  font-size: 1.6rem;
+.cartao-hora,
+.cartao-preco {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.1;
+}
+
+.cartao-inicio {
+  font-size: 1.75rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
   white-space: nowrap;
 }
 
-.canhoto-moeda {
-  font-size: 0.6em;
-  font-weight: 600;
-  letter-spacing: 0;
-}
-
-.canhoto-valor-texto {
-  font-size: 1.05rem;
-  letter-spacing: 0;
-}
-
-.canhoto-unidade {
-  margin-top: 0.2rem;
+.cartao-fim,
+.cartao-preco-unidade {
   color: var(--bs-secondary-color);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.cartao-preco-valor {
+  color: var(--rm-principal);
+  font-size: 1.3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.cartao-preco-moeda {
+  font-size: 0.7em;
+  font-weight: 600;
+}
+
+.cartao-preco-texto {
+  font-size: 1rem;
 }
