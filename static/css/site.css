@@ -845,6 +845,28 @@ h1, h2, h3 {
   margin: 0;
 }
 
+/* Linha com um nome e o número principal à direita (organizadores, jogos, clientes). */
+.linha-painel-par {
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  column-gap: 1rem;
+}
+
+.linha-painel-par > .nota,
+.linha-painel-par > .sinais {
+  grid-column: 1 / -1;
+}
+
+.linha-painel-nome {
+  font-weight: 600;
+}
+
+.linha-painel-valor {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: right;
+}
+
 .grupo-barras {
   display: grid;
   gap: 1.25rem;

@@ -37,10 +37,10 @@ class LojaTestCase(TestCase):
         cls.jogo = Jogo.objects.create(nome='Tormenta20', slug='tormenta20', tipo=Jogo.Tipo.RPG)
         cls.catan = Jogo.objects.create(nome='Catan', slug='catan', tipo=Jogo.Tipo.TABULEIRO)
 
-    def criar_mesa(self, inicio, fim, confirmados=0, espera=0, loja=None, vagas=10, jogo=None, **extra):
+    def criar_mesa(self, inicio, fim, confirmados=0, espera=0, loja=None, vagas=10, jogo=None, organizador=None, **extra):
         """Mesa com `confirmados` jogadores confirmados (ocupa 1 + confirmados)."""
         mesa = Mesa.objects.create(
-            loja=loja or self.loja, jogo=jogo or self.jogo, organizador=self.mestre,
+            loja=loja or self.loja, jogo=jogo or self.jogo, organizador=organizador or self.mestre,
             titulo=extra.pop('titulo', 'Mesa'), inicio=inicio, fim=fim, vagas=vagas, **extra,
         )
         pessoas = iter(self.jogadores)

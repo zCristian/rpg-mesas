@@ -57,6 +57,28 @@
     </section>
   {% endwith %}
 
+  <section class="secao" aria-labelledby="titulo-organizadores">
+    <h2 id="titulo-organizadores">Organizadores</h2>
+    {% if painel.organizadores %}
+      <p class="nota">De quem mais trouxe gente para quem menos. Nova: a 1ª vez da pessoa na loja foi nesta mesa.</p>
+      <ul class="lista-painel">
+        {% for organizador in painel.organizadores %}
+          <li class="linha-painel linha-painel-par">
+            <span class="linha-painel-nome">{{ organizador.pessoa.nome_publico }}</span>
+            <span class="linha-painel-valor">
+              {{ organizador.trouxe }} pessoa{{ organizador.trouxe|pluralize }}{% if organizador.novas %}, {{ organizador.novas }} nova{{ organizador.novas|pluralize }}{% endif %}
+            </span>
+            <span class="nota">
+              {{ organizador.mesas }} mesa{{ organizador.mesas|pluralize }} · {{ organizador.horas|duracao }}{% if organizador.valor is not None %} · {{ organizador.valor|reais }}{% endif %}{% if organizador.semanas is not None %} · mesa em {{ organizador.semanas }} de {{ painel.periodo.semanas }} semanas{% endif %}
+            </span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="vazio">Nenhuma mesa realizada no período.</p>
+    {% endif %}
+  </section>
+
   <section class="secao" aria-labelledby="titulo-cheios">
     <h2 id="titulo-cheios">Dias e horários mais cheios</h2>
     {% if painel.horarios %}

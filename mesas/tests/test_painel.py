@@ -19,6 +19,7 @@ Hoje e depois:
 from datetime import timedelta
 from decimal import Decimal
 
+from django.contrib.auth import get_user_model
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
@@ -40,7 +41,7 @@ class PainelTestCase(LojaTestCase):
         j = self.jogadores
         self.tormenta = self.mesa('Tormenta', dia(-1, 19), dia(-1, 23), vieram=j[0:3], faltaram=j[3:4])
         self.ordem = self.mesa('Ordem', dia(-2, 20), dia(-2, 23, 30), vieram=[j[4], j[0]])
-        self.catan = self.mesa('Catan', dia(-3, 14), dia(-3, 17), faltaram=[j[5]])
+        self.mesa_catan = self.mesa('Catan', dia(-3, 14), dia(-3, 17), faltaram=[j[5]])
         self.cancelada = self.mesa('Cancelada', dia(-4, 15), dia(-4, 18), vieram=[j[6]], status=Mesa.Status.CANCELADA)
         self.antiga = self.mesa('Antiga', dia(-9, 19), dia(-9, 23), vieram=[j[0]], faltaram=[j[7]])
         self.hoje = self.mesa('Hoje', dia(0, 19), dia(0, 23), faltaram=j[8:10])
@@ -129,7 +130,7 @@ class HojeEProximosTests(PainelTestCase):
 class MesasRecentesTests(PainelTestCase):
     def test_da_mais_recente_para_a_mais_antiga_com_as_canceladas(self):
         recentes = self.painel().recentes
-        self.assertEqual([item.mesa for item in recentes], [self.tormenta, self.ordem, self.catan, self.cancelada])
+        self.assertEqual([item.mesa for item in recentes], [self.tormenta, self.ordem, self.mesa_catan, self.cancelada])
         self.assertEqual((recentes[0].vieram, recentes[0].com_lugar), (3, 4))  # "3 de 4 vieram"
         self.assertFalse(recentes[2].realizada)  # "Ninguém fez check-in"
 
@@ -210,3 +211,47 @@ class PeriodoTests(PainelTestCase):
         self.assertEqual([i.mesa for i in sete.recentes], [i.mesa for i in doze.recentes])
         self.assertEqual([i.mesa for i in sete.hoje], [i.mesa for i in doze.hoje])
         self.assertEqual((sete.proximas, sete.inscritos, sete.na_espera), (doze.proximas, doze.inscritos, doze.na_espera))
+
+
+class OrganizadoresTests(PainelTestCase):
+    """O mestre e a Rita organizam; a pessoa nova conta para quem organizou a 1ª mesa dela na loja."""
+
+    def setUp(self):
+        super().setUp()
+        j = self.jogadores
+        self.rita = get_user_model().objects.create(username='rita', first_name='Rita', last_name='Prado')
+        # Terça, 8/12, 14h–17h: j1 estreia aqui, um dia antes de jogar a Tormenta do mestre.
+        self.mesa('Catan da Rita', dia(-2, 14), dia(-2, 17), vieram=[j[5], j[1]], organizador=self.rita, jogo=self.catan)
+        # A Rita joga a Tormenta, mas já tinha vindo (organizando): não é nova para o mestre.
+        Inscricao.objects.create(mesa=self.tormenta, usuario=self.rita, status=Inscricao.Status.CONFIRMADO,
+                                 checkin_em=dia(-1, 18, 50))
+
+    def test_quem_trouxe_mais_gente_primeiro(self):
+        mestre, rita = self.painel().organizadores
+        self.assertEqual((mestre.pessoa, rita.pessoa), (self.mestre, self.rita))
+        # Tormenta (j0, j1, j2, Rita) e Ordem (j4, j0): 5 pessoas. Novas, só j2 e j4: j0 veio
+        # na Antiga, j1 estreou na mesa da Rita e a Rita estreou organizando. O Catan não aconteceu.
+        self.assertEqual((mestre.mesas, mestre.horas, mestre.valor, mestre.trouxe, mestre.novas),
+                         (2, timedelta(hours=7, minutes=30), Decimal('160.00'), 5, 2))
+        # A Rita trouxe j5 e j1, os dois pela 1ª vez; ela mesma não conta. 3h a R$ 20.
+        self.assertEqual((rita.mesas, rita.horas, rita.valor, rita.trouxe, rita.novas),
+                         (1, timedelta(hours=3), Decimal('60.00'), 2, 2))
+
+    def test_regularidade_em_semanas(self):
+        self.assertIsNone(self.painel().organizadores[0].semanas)  # em 7 dias não diz nada
+        mestre, rita = self.painel(semanas=4).organizadores
+        # O mestre teve mesa nesta semana (Tormenta e Ordem) e na anterior (Antiga): 2 de 4.
+        self.assertEqual((mestre.semanas, rita.semanas), (2, 1))
+        # Em 4 semanas, a estreia de j0 (a Antiga, do mestre) entra no período.
+        self.assertEqual(mestre.novas, 3)
+
+    def test_valor_so_na_cobranca_por_hora_de_mesa(self):
+        Loja.objects.filter(pk=self.loja.pk).update(modelo_cobranca=Loja.ModeloCobranca.ENTRADA,
+                                                      preco_entrada=Decimal('15.00'))
+        organizadores = self.painel(Loja.objects.get(pk=self.loja.pk)).organizadores
+        self.assertEqual([o.valor for o in organizadores], [None, None])
+
+    def test_sem_mesa_realizada_nao_aparece(self):
+        self.assertEqual(self.painel(semanas=1).organizadores[1].pessoa, self.rita)
+        Inscricao.objects.filter(mesa__titulo='Catan da Rita').update(checkin_em=None)
+        self.assertEqual([o.pessoa for o in self.painel().organizadores], [self.mestre])

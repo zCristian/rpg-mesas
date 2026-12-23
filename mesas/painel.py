@@ -21,7 +21,7 @@ Fica fora de services.py porque só lê: não muda nada no banco.
 """
 
 import math
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
 from decimal import Decimal
@@ -100,6 +100,19 @@ class NumerosDoPeriodo:
 
 
 @dataclass(frozen=True)
+class Organizador:
+    """Quem organizou mesas realizadas no período, e o público que elas trouxeram."""
+
+    pessoa: object          # o usuário
+    mesas: int              # realizadas
+    horas: timedelta
+    valor: Decimal | None   # só na cobrança por hora de mesa: na entrada e no consumo, o valor é da pessoa
+    trouxe: int             # quem fez check-in nas mesas dele, uma vez cada, sem ele mesmo
+    novas: int              # dessas, quem estreou na loja numa mesa dele
+    semanas: int | None     # em quantas semanas do período teve mesa realizada; None no período de 7 dias
+
+
+@dataclass(frozen=True)
 class Barra:
     rotulo: str
     pessoas: int
@@ -111,6 +124,7 @@ class PainelDaLoja:
     periodo: Periodo
     ultimos: NumerosDoPeriodo             # o período escolhido
     anteriores: NumerosDoPeriodo | None   # o de mesmo tamanho antes dele; None sem mesas nele
+    organizadores: list            # Organizador, de quem mais trouxe gente para quem menos
     hoje: list                     # MesaDoPainel de hoje que ainda não acabaram (com o QR)
     proximas: int                  # mesas que começam nos próximos 7 dias
     inscritos: int                 # pessoas com lugar nelas
@@ -142,6 +156,7 @@ def painel_da_loja(loja, periodo=PERIODO_PADRAO, agora=None):
         return [item for item in abertas if de < item.mesa.fim <= ate]
 
     estreias = _estreias(acabaram(janela, agora), _quem_ja_veio(loja, janela))
+    no_periodo = acabaram(desde, agora)
     anteriores = acabaram(desde - periodo.duracao, desde)
 
     amanha = timezone.make_aware(datetime.combine(timezone.localdate(agora) + timedelta(days=1), time.min))
@@ -156,8 +171,9 @@ def painel_da_loja(loja, periodo=PERIODO_PADRAO, agora=None):
 
     return PainelDaLoja(
         periodo=periodo,
-        ultimos=_numeros(loja, acabaram(desde, agora), estreias),
+        ultimos=_numeros(loja, no_periodo, estreias),
         anteriores=_numeros(loja, anteriores, estreias) if anteriores else None,
+        organizadores=_organizadores(loja, no_periodo, estreias, periodo, agora),
         hoje=[item for item in abertas if item.mesa.fim > agora and item.mesa.inicio < amanha],
         proximas=len(proximas),
         inscritos=sum(item.com_lugar for item in proximas),
@@ -221,6 +237,36 @@ def _numeros(loja, acabaram, estreias):
         # Estreou numa destas mesas: a primeira presença da pessoa caiu no período.
         novas=sum(1 for pessoa in pessoas if pessoa in estreias and estreias[pessoa].mesa.pk in aqui),
     )
+
+
+def _organizadores(loja, acabaram, estreias, periodo, agora):
+    """Cada organizador de mesa realizada no período: mesas, horas, R$, quem trouxe e regularidade.
+
+    Ex.: Bruno organizou 4 mesas e 9 pessoas jogaram nelas; 3 estavam na loja
+    pela 1ª vez. Quem estreia organizando não dá crédito a ninguém. A
+    regularidade conta blocos de 7 dias para trás a partir de agora: "em 4
+    de 4 semanas" é quem teve mesa em cada uma delas.
+    """
+    por_quem = defaultdict(list)
+    for item in acabaram:
+        if item.realizada:
+            por_quem[item.mesa.organizador].append(item)
+
+    organizadores = []
+    for pessoa, mesas in por_quem.items():
+        dele = {item.mesa.pk for item in mesas}
+        trouxe = set().union(*(item.presentes for item in mesas)) - {pessoa.pk}
+        organizadores.append(Organizador(
+            pessoa=pessoa,
+            mesas=len(mesas),
+            horas=sum((item.mesa.duracao for item in mesas), timedelta()),
+            valor=(loja.preco_hora * sum(item.mesa.horas_cobradas for item in mesas)
+                   if loja.modelo_cobranca == Loja.ModeloCobranca.HORA_MESA else None),
+            trouxe=len(trouxe),
+            novas=sum(1 for quem in trouxe if quem in estreias and estreias[quem].mesa.pk in dele),
+            semanas=len({(agora - item.mesa.fim) // SEMANA for item in mesas}) if periodo.semanas > 1 else None,
+        ))
+    return sorted(organizadores, key=lambda o: (-o.trouxe, -o.novas, -o.mesas, o.pessoa.nome_publico))
 
 
 def _quem_ja_veio(loja, ate):
