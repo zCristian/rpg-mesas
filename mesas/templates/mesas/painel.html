@@ -50,13 +50,7 @@
           <c-filtros :opcoes="periodos" alvo="#periodo" rotulo="Período do painel" />
         </div>
 
-        {% if painel.destaques %}
-          <h3 class="visually-hidden">Destaques</h3>
-          <ul class="destaques">
-            {% for destaque in painel.destaques %}<c-destaque :destaque="destaque" />{% endfor %}
-          </ul>
-        {% endif %}
-
+        {# O dinheiro (ou o tempo na loja) abre o período; depois os destaques e os outros números. #}
         <h3 class="visually-hidden">Números do período</h3>
         <dl class="indicadores">
           {% if loja.modelo_cobranca == "hora_mesa" %}
@@ -69,6 +63,16 @@
             <c-indicador principal rotulo="Tempo na loja" valor="{{ u.horas_de_pessoas|duracao }}" :variacao="v.horas_de_pessoas"
                          nota="As horas de cada pessoa nas mesas, somadas." />
           {% endif %}
+        </dl>
+
+        {% if painel.destaques %}
+          <h3 class="visually-hidden">Destaques</h3>
+          <ul class="destaques">
+            {% for destaque in painel.destaques %}<c-destaque :destaque="destaque" />{% endfor %}
+          </ul>
+        {% endif %}
+
+        <dl class="indicadores">
           <c-indicador rotulo="Mesas realizadas" :valor="u.realizadas" :variacao="v.realizadas" />
           <c-indicador rotulo="Horas de mesa" valor="{{ u.horas|duracao }}" :variacao="v.horas" />
           <c-indicador rotulo="Pessoas" :valor="u.pessoas" :variacao="v.pessoas" nota="{{ u.novas }} pela 1ª vez" />
