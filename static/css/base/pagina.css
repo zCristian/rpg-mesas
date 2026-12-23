@@ -41,7 +41,7 @@
   align-items: center;
   gap: 0.4rem;
   color: var(--rm-tinta);
-  font-size: 1.1rem;
+  font-size: 1rem;
   font-weight: 800;
   letter-spacing: -0.02em;
   text-decoration: none;
@@ -54,10 +54,10 @@
   color: var(--rm-principal);
 }
 
-/* Celular estreito (abaixo de 368px) com a conta aberta: os quatro links não
-   cabem ao lado do nome. Fica o dado, e o nome só para leitores de tela
+/* Celular estreito (até 380px, como o iPhone SE) com a conta aberta: os links
+   não cabem ao lado do nome. Fica o dado, e o nome só para leitores de tela
    (as mesmas regras do visually-hidden do Bootstrap). */
-@media (max-width: 22.99rem) {
+@media (max-width: 23.79rem) {
   .barra-com-conta .barra-marca-nome {
     position: absolute;
     width: 1px;
@@ -155,16 +155,33 @@ h1, h2, h3 {
   letter-spacing: -0.015em;
 }
 
+/* O título da página tem o mesmo tamanho em todas as telas. */
+h1 {
+  font-size: 1.75rem;
+}
+
+@media (min-width: 768px) {
+  h1 {
+    font-size: 2rem;
+  }
+}
+
 .mensagens {
   margin-bottom: 1.25rem;
 }
 
 .rodape {
-  padding-top: 1.25rem;
   padding-bottom: 2rem;
-  border-top: 1px solid var(--rm-borda);
   color: var(--bs-secondary-color);
   font-size: 0.875rem;
+}
+
+/* A linha fica dentro das margens do container, na largura do conteúdo. */
+.rodape::before {
+  content: "";
+  display: block;
+  margin-bottom: 1.25rem;
+  border-top: 1px solid var(--rm-borda);
 }
 
 .nota {
