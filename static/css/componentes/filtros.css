@@ -7,7 +7,6 @@
 .filtros {
   display: inline-flex;
   padding: 3px;
-  border: 1px solid var(--rm-borda);
   border-radius: 999px;
   background: var(--rm-superficie);
 }
@@ -21,7 +20,7 @@
 }
 
 .filtro:hover {
-  color: var(--rm-verde);
+  color: var(--rm-principal);
 }
 
 .filtro.ativo {

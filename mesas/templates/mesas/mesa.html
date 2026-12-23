@@ -26,7 +26,7 @@
   <c-cabecalho :titulo="mesa.titulo" detalhe="Organizada por {{ mesa.organizador.nome_publico }} · {{ mesa.get_nivel_display }}">
     <c-slot name="acima">
       <span class="linha-jogo">
-        <span class="selo selo-{{ mesa.jogo.tipo }}">{{ mesa.jogo.get_tipo_display }}</span>
+        <c-tipo-de-jogo :jogo="mesa.jogo" />
         {{ mesa.jogo.nome }}
       </span>
     </c-slot>
@@ -35,25 +35,34 @@
   {# O miolo: o que muda quando alguém entra ou sai. Com HTMX, a view devolve "mesas/mesa.html#corpo". #}
   {% partialdef corpo inline %}
   <div id="mesa-corpo">
-    <dl class="detalhes">
-      <div>
-        <dt>Quando</dt>
-        <dd>{{ mesa.inicio|dia_e_data }} · {{ mesa.inicio|hora }}–{{ mesa.fim|hora }} <span class="nota">({{ mesa.duracao|duracao }})</span></dd>
-      </div>
-      <div>
-        <dt>Onde</dt>
-        <dd>{{ mesa.loja.nome }} <span class="nota">{{ mesa.loja.endereco }}, {{ mesa.loja.cidade }}</span></dd>
-      </div>
-      <div>
+    {# A ficha da mesa: os números que decidem (vagas e custo) primeiro, em caixas como as da ficha de personagem. #}
+    <dl class="ficha">
+      <div class="ficha-caixa">
         <dt>Vagas</dt>
         <dd>
+          <c-lugares :mesa="mesa" :estado="estado" />
           <c-situacao :estado="estado" />
           <span class="nota">{{ mesa.confirmados }} de {{ mesa.vagas }} jogador{{ mesa.vagas|pluralize:"es" }} confirmado{{ mesa.confirmados|pluralize }}</span>
         </dd>
       </div>
-      <div class="detalhe-custo">
+      <div class="ficha-caixa">
         <dt>Custo</dt>
         <dd>{% partial custo %}</dd>
+      </div>
+      <div class="ficha-caixa">
+        <dt>Quando</dt>
+        <dd>
+          <span class="ficha-valor">{{ mesa.inicio|dia_e_data }}</span>
+          <span class="ficha-valor">{{ mesa.inicio|hora }}–{{ mesa.fim|hora }}</span>
+          <span class="nota">{{ mesa.duracao|duracao }} de jogo</span>
+        </dd>
+      </div>
+      <div class="ficha-caixa">
+        <dt>Onde</dt>
+        <dd>
+          <span class="ficha-valor">{{ mesa.loja.nome }}</span>
+          <span class="nota">{{ mesa.loja.endereco }}, {{ mesa.loja.cidade }}</span>
+        </dd>
       </div>
     </dl>
 
@@ -152,14 +161,14 @@
   {% partialdef custo %}
   {# Custo conforme a cobrança da loja, em destaque e sem a conta (decisões de 2026-12-22). #}
   {% if mesa.loja.modelo_cobranca == "hora_mesa" %}
-    <span class="preco">{{ mesa.custo_por_pessoa|reais }} por pessoa</span>
-    <span class="nota">dividido entre quem joga</span>
+    <span class="preco">{{ mesa.custo_por_pessoa|reais }}</span>
+    <span class="nota">por pessoa, dividido entre quem joga</span>
   {% elif mesa.loja.modelo_cobranca == "entrada" %}
-    <span class="preco">Entrada {{ mesa.loja.preco_entrada|reais }}</span>
-    <span class="nota">vale o dia todo</span>
+    <span class="preco">{{ mesa.loja.preco_entrada|reais }}</span>
+    <span class="nota">de entrada, vale o dia todo</span>
   {% else %}
-    <span class="preco">Sem taxa de mesa</span>
-    <span class="nota">só o consumo no local</span>
+    <span class="preco">Sem taxa</span>
+    <span class="nota">de mesa: só o consumo no local</span>
   {% endif %}
   {% endpartialdef %}
 {% endblock %}

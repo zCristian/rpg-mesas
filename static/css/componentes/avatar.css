@@ -17,7 +17,7 @@
 }
 
 .avatar-inicial {
-  background: var(--rm-verde);
+  background: var(--rm-principal);
   color: var(--rm-sobre-cor);
   font-weight: 700;
 }

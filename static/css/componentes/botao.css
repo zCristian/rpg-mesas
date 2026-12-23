@@ -6,23 +6,23 @@
  */
 
 .btn-outline-primary {
-  --bs-btn-color: var(--rm-verde);
-  --bs-btn-border-color: var(--rm-verde);
-  --bs-btn-hover-bg: var(--rm-verde);
-  --bs-btn-hover-border-color: var(--rm-verde);
-  --bs-btn-active-bg: var(--rm-verde-escuro);
-  --bs-btn-active-border-color: var(--rm-verde-escuro);
+  --bs-btn-color: var(--rm-principal);
+  --bs-btn-border-color: var(--rm-principal);
+  --bs-btn-hover-bg: var(--rm-principal);
+  --bs-btn-hover-border-color: var(--rm-principal);
+  --bs-btn-active-bg: var(--rm-principal-escuro);
+  --bs-btn-active-border-color: var(--rm-principal-escuro);
 }
 
 .btn-primary {
-  --bs-btn-bg: var(--rm-verde);
-  --bs-btn-border-color: var(--rm-verde);
-  --bs-btn-hover-bg: var(--rm-verde-escuro);
-  --bs-btn-hover-border-color: var(--rm-verde-escuro);
-  --bs-btn-active-bg: var(--rm-verde-escuro);
-  --bs-btn-active-border-color: var(--rm-verde-escuro);
-  --bs-btn-disabled-bg: var(--rm-verde);
-  --bs-btn-disabled-border-color: var(--rm-verde);
+  --bs-btn-bg: var(--rm-principal);
+  --bs-btn-border-color: var(--rm-principal);
+  --bs-btn-hover-bg: var(--rm-principal-escuro);
+  --bs-btn-hover-border-color: var(--rm-principal-escuro);
+  --bs-btn-active-bg: var(--rm-principal-escuro);
+  --bs-btn-active-border-color: var(--rm-principal-escuro);
+  --bs-btn-disabled-bg: var(--rm-principal);
+  --bs-btn-disabled-border-color: var(--rm-principal);
 }
 
 /* Sair e cancelar: discretos (sem fundo), mas com cara de botão que funciona. */

@@ -1,9 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- Ícone provisório (aba do navegador): a mesa da prévia do link. A identidade visual é do M5. -->
-  <rect width="64" height="64" rx="14" fill="#1f2a30"/>
-  <rect x="14" y="22" width="36" height="20" rx="5" fill="#2d6a4f"/>
-  <circle cx="24" cy="13" r="5" fill="#f5f2ec"/>
-  <circle cx="40" cy="13" r="5" fill="#f5f2ec"/>
-  <circle cx="24" cy="51" r="4" fill="none" stroke="#e2b866" stroke-width="2.5"/>
-  <circle cx="40" cy="51" r="4" fill="none" stroke="#e2b866" stroke-width="2.5"/>
+  <!-- Ícone provisório (aba do navegador): o d20 da identidade "Ficha e dado", até a logo desenhada à mão. -->
+  <rect width="64" height="64" rx="14" fill="#6a3fd6"/>
+  <g transform="translate(10 10) scale(0.44)" fill="none" stroke="#fff" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M50 4 90 27v46L50 96 10 73V27Z"/><path d="M50 28 73 68H27Z"/>
+    <path d="M50 4v24M10 27l40 1 40-1M90 27 73 68l17 5M50 96l23-28M50 96 27 68l-17 5M10 27l17 41"/>
+  </g>
 </svg>

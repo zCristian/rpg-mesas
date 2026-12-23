@@ -11,7 +11,7 @@
 
 .mais-mesas summary {
   padding: 0.6rem 0;
-  color: var(--rm-verde);
+  color: var(--rm-principal);
   font-weight: 600;
   cursor: pointer;
 }
@@ -20,7 +20,7 @@
   margin-left: 0.25rem;
   padding: 0 0.45rem;
   border-radius: 999px;
-  background: var(--rm-verde-fundo);
-  color: var(--rm-verde-escuro);
+  background: var(--rm-principal-fundo);
+  color: var(--rm-principal-escuro);
   font-size: 0.8rem;
 }

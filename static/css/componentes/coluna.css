@@ -45,7 +45,7 @@
 }
 
 .coluna-atual .coluna-valor {
-  background: var(--rm-verde);
+  background: var(--rm-principal);
 }
 
 .coluna:hover .coluna-valor,

@@ -12,7 +12,8 @@
     {% if erro %}
       <h1 id="checkin-titulo" class="checkin-titulo">{{ erro }}</h1>
     {% else %}
-      <p class="checkin-marca" aria-hidden="true">✓</p>
+      {# O d20 caído no 20: a presença confirmada, no jeito do RPG. #}
+      <span class="checkin-marca"><c-icone nome="checkin" /></span>
       {% if novo %}
         <h1 id="checkin-titulo" class="checkin-titulo">Presença confirmada!</h1>
         <p class="checkin-frase">Bom jogo.</p>

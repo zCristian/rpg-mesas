@@ -30,7 +30,7 @@
   width: 0.75rem;
   height: 0.75rem;
   border-radius: 3px;
-  background: var(--rm-verde);
+  background: var(--rm-principal);
 }
 
 .chave-contexto {
@@ -38,7 +38,7 @@
 }
 
 .chave-tabuleiro {
-  background: var(--rm-azul);
+  background: var(--rm-tabuleiro);
 }
 
 .chave-semana {

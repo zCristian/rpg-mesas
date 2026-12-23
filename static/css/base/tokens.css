@@ -1,64 +1,69 @@
 /*
- * Tokens: as cores do site, com o nome do papel de cada uma.
+ * Tokens: as cores e a fonte do site, com o nome do papel de cada uma.
  *
- * As cores são provisórias: a identidade visual (nome, logo, cores) é do M6,
- * e muda só este arquivo. Os outros usam só estas variáveis.
+ * Identidade "Ficha e dado" (M6, 2026-12-23): superfícies brancas chapadas
+ * sobre um cinza claro, tinta azul-escura e um roxo de destaque, a cor do dado.
+ * Os outros arquivos usam só estas variáveis: nenhuma cor fora daqui.
  * Os nomes dizem o papel da cor (superfície, texto sobre cor...), e não a cor:
  * assim dá para mudar uma sem mexer nas outras que hoje têm o mesmo valor.
+ * Contrastes conferidos (WCAG): os textos passam de 4,5:1 no fundo onde aparecem.
  */
 
 :root {
-  --rm-tinta: #1f2a30;          /* texto e barra do topo */
-  --rm-tinta-suave: rgba(31, 42, 48, 0.72);   /* textos de apoio */
-  --rm-tinta-riscada: rgba(31, 42, 48, 0.45); /* o risco no título da mesa cancelada */
-  --rm-papel: #f5f2ec;          /* fundo, um branco quente */
-  --rm-papel-claro: #faf7f1;    /* o canhoto do ingresso */
-  --rm-superficie: #fff;        /* fundo dos cartões, sobre o papel */
+  --rm-tinta: #1c1b2e;          /* texto */
+  --rm-tinta-suave: #5a5970;    /* textos de apoio (6:1 com o papel) */
+  --rm-tinta-riscada: rgba(28, 27, 46, 0.45); /* o risco no título da mesa cancelada */
+  --rm-papel: #f3f4f7;          /* fundo da página, um cinza frio bem claro */
+  --rm-superficie: #fff;        /* cartões, caixas e o topo */
   --rm-sobre-cor: #fff;         /* texto sobre fundo escuro ou colorido */
   --rm-impressao: #fff;         /* a folha impressa (o QR do check-in) */
-  --rm-borda: #e2ddd3;
-  --rm-borda-forte: #c9c4ba;    /* botões discretos (sair, Google) */
+  --rm-borda: #e4e5ec;
+  --rm-borda-forte: #c9cad6;    /* botões discretos (sair, Google) */
 
-  --rm-verde: #2d6a4f;          /* cor principal (feltro de mesa de jogo) */
-  --rm-verde-escuro: #24553f;   /* botão com o mouse em cima; texto verde */
-  --rm-verde-fundo: #e3efe8;    /* fundo de destaques em verde */
-  --rm-foco: rgba(45, 106, 79, 0.35);  /* contorno do foco pelo teclado nos cartões */
+  --rm-principal: #6a3fd6;      /* a cor do site: botões, links, o dado (6,4:1 com o branco) */
+  --rm-principal-escuro: #5530b8; /* botão com o mouse em cima; texto roxo sobre o fundo roxo */
+  --rm-principal-fundo: #ede8fa;  /* fundo de destaques em roxo */
+  --rm-foco: rgba(106, 63, 214, 0.35); /* contorno do foco pelo teclado nos cartões */
 
-  --rm-ambar: #9a6412;          /* destaque de atenção (poucas vagas, espera) */
-  --rm-ambar-fundo: #f8ecd4;
-  --rm-ambar-borda: #ecd3a3;    /* o aviso de demonstração */
-  --rm-ambar-texto: #6b450b;    /* texto âmbar sobre fundo claro */
-  --rm-ambar-numero: #7a4f0e;   /* o número grande de um destaque de atenção */
-  --rm-ambar-aviso: #5c3d0a;    /* o texto do aviso de demonstração */
+  --rm-bom: #12704c;            /* dá para entrar (vagas), subiu, chegou */
+  --rm-bom-fundo: #e2f4eb;
 
-  --rm-vermelho: #a3271d;       /* cancelar a mesa */
-  --rm-vermelho-texto: #8a2219; /* texto sobre o fundo vermelho */
-  --rm-vermelho-fundo: #f3dcd9; /* mesa cancelada */
+  --rm-ambar: #8a5200;          /* destaque de atenção (lista de espera) */
+  --rm-ambar-fundo: #fbefd9;
+  --rm-ambar-borda: #efd6a6;    /* o aviso de demonstração */
+  --rm-ambar-texto: #6b4000;    /* texto âmbar sobre fundo claro */
+  --rm-ambar-numero: #7a4900;   /* o número grande de um destaque de atenção */
+  --rm-ambar-aviso: #573400;    /* o texto do aviso de demonstração */
 
-  --rm-azul: #2f4565;           /* tabuleiro: o texto do selo e a cor nos gráficos */
-  --rm-azul-fundo: #e4e9f1;
+  --rm-vermelho: #b4233a;       /* cancelar a mesa */
+  --rm-vermelho-texto: #95182c; /* texto sobre o fundo vermelho */
+  --rm-vermelho-fundo: #fbe3e6; /* mesa cancelada */
 
-  --rm-contexto: #868b88;       /* dados de contexto nos gráficos (3:1 com o papel) */
-  /* Mapa de calor: do verde claro ao cheio, 4 tons (os 3 claros levam texto escuro). */
-  --rm-calor-1: #d9e4df;
-  --rm-calor-2: #abc3b9;
-  --rm-calor-3: #7da392;
-  --rm-calor-4: var(--rm-verde);
+  /* Gráficos: RPG em roxo e tabuleiro em verde-azulado (separados também
+     para daltônicos: ΔE ≥ 9 nas três simulações). */
+  --rm-tabuleiro: #0e7c86;
+  --rm-contexto: #8a8a9a;       /* dados de contexto nos gráficos (3:1 com o branco) */
+  /* Mapa de calor: do roxo claro ao cheio, 4 tons (os 3 claros levam texto escuro). */
+  --rm-calor-1: #e7e0f8;
+  --rm-calor-2: #c6b6ef;
+  --rm-calor-3: #a084e5;
+  --rm-calor-4: var(--rm-principal);
 
-  --rm-barra-borda: rgba(255, 255, 255, 0.55); /* "Criar mesa" no topo */
-  --rm-barra-foco: rgba(255, 255, 255, 0.6);   /* foco pelo teclado na foto do topo */
+  --rm-fonte: 'Rubik', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
   /* O Bootstrap 5.3 lê as cores destas variáveis. As que terminam em -rgb
      são as mesmas cores em números (o Bootstrap precisa assim): mude junto. */
   --bs-body-bg: var(--rm-papel);
   --bs-body-color: var(--rm-tinta);
+  --bs-body-font-family: var(--rm-fonte);
   --bs-border-color: var(--rm-borda);
-  --bs-primary: var(--rm-verde);
-  --bs-primary-rgb: 45, 106, 79;
-  --bs-link-color: var(--rm-verde);
-  --bs-link-color-rgb: 45, 106, 79;
-  --bs-link-hover-color: var(--rm-verde-escuro);
-  --bs-link-hover-color-rgb: 36, 85, 63;
+  --bs-primary: var(--rm-principal);
+  --bs-primary-rgb: 106, 63, 214;
+  --bs-link-color: var(--rm-principal);
+  --bs-link-color-rgb: 106, 63, 214;
+  --bs-link-hover-color: var(--rm-principal-escuro);
+  --bs-link-hover-color-rgb: 85, 48, 184;
   --bs-secondary-color: var(--rm-tinta-suave);
-  --bs-border-radius: 0.5rem;
+  --bs-border-radius: 0.75rem;     /* campos e botões */
+  --bs-border-radius-lg: 0.875rem; /* botão grande (Entrar na mesa) */
 }

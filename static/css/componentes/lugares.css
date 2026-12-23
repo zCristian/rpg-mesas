@@ -1,0 +1,28 @@
+/*
+ * Os lugares da mesa em bolinhas, como as da ficha de personagem.
+ *
+ * Template: templates/cotton/lugares.html: <c-lugares :mesa="mesa" :estado="estado" />
+ */
+
+.lugares {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.lugares > span {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid var(--rm-principal);
+  border-radius: 50%;
+}
+
+.lugares > .lugares-ocupado {
+  background: var(--rm-principal);
+}
+
+.lugares > .lugares-fechado {
+  border-color: var(--rm-borda-forte);
+  background: var(--rm-borda);
+}

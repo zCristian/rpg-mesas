@@ -91,7 +91,7 @@
 }
 
 .parte-principal {
-  background: var(--rm-verde);
+  background: var(--rm-principal);
 }
 
 .parte-contexto {
@@ -113,7 +113,7 @@
   grid-column: 1 / -1;
 }
 
-/* Regularidade: uma bolinha por semana do período, verde se teve mesa. */
+/* Regularidade: uma bolinha por semana do período, roxa se teve mesa. */
 .regularidade {
   display: inline-flex;
   align-items: center;
@@ -129,7 +129,7 @@
 }
 
 .semana-com-mesa {
-  background: var(--rm-verde);
+  background: var(--rm-principal);
 }
 
 /* Os sinais de gargalo de um jogo (fila, mesas ao mesmo tempo, quem repetiu). */

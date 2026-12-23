@@ -18,8 +18,8 @@
 }
 
 .variacao-subiu {
-  background: var(--rm-verde-fundo);
-  color: var(--rm-verde-escuro);
+  background: var(--rm-bom-fundo);
+  color: var(--rm-bom);
 }
 
 .variacao-caiu {

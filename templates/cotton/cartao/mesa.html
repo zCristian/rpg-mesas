@@ -1,7 +1,7 @@
 {% load formatos %}
 {% comment %}
-  Cartão de mesa na agenda, como um ingresso: o canhoto à direita traz o preço
-  (decisão de 2026-12-22).
+  Cartão de mesa na agenda: o preço em destaque à direita (decisão de 2026-12-22)
+  e os lugares em bolinhas, como na ficha (identidade "Ficha e dado").
   Recebe: mesa; estado (services.EstadoDaMesa).
 {% endcomment %}
 <c-vars mesa estado />
@@ -10,20 +10,21 @@
     <span class="cartao-corpo">
       <span class="cartao-topo">
         <span class="horario">{{ mesa.inicio|hora }}–{{ mesa.fim|hora }}</span>
-        <span class="selo selo-{{ mesa.jogo.tipo }}">{{ mesa.jogo.get_tipo_display }}</span>
+        <c-tipo-de-jogo :jogo="mesa.jogo" />
       </span>
       <span class="cartao-titulo">{{ mesa.titulo }}</span>
       <span class="cartao-detalhe">{{ mesa.jogo.nome }} com {{ mesa.organizador.nome_publico }}, para {{ mesa.get_nivel_display|lower }}</span>
-      <c-situacao :estado="estado" />
+      <span class="cartao-situacao">
+        <c-lugares :mesa="mesa" :estado="estado" />
+        <c-situacao :estado="estado" />
+      </span>
     </span>
     <span class="canhoto">
       {% if mesa.loja.modelo_cobranca == "hora_mesa" %}
-        <span class="canhoto-moeda">R$</span>
-        <span class="canhoto-valor">{{ mesa.custo_por_pessoa|numero_em_reais }}</span>
+        <span class="canhoto-valor"><span class="canhoto-moeda">R$</span> {{ mesa.custo_por_pessoa|numero_em_reais }}</span>
         <span class="canhoto-unidade">por pessoa</span>
       {% elif mesa.loja.modelo_cobranca == "entrada" %}
-        <span class="canhoto-moeda">R$</span>
-        <span class="canhoto-valor">{{ mesa.loja.preco_entrada|numero_em_reais }}</span>
+        <span class="canhoto-valor"><span class="canhoto-moeda">R$</span> {{ mesa.loja.preco_entrada|numero_em_reais }}</span>
         <span class="canhoto-unidade">de entrada</span>
       {% else %}
         <span class="canhoto-valor canhoto-valor-texto">Sem taxa</span>

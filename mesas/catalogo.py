@@ -61,12 +61,14 @@ def exemplos(filtro=None, agora=None):
     tormenta = Jogo(nome='Tormenta20', tipo=Jogo.Tipo.RPG)
     catan = Jogo(nome='Catan', tipo=Jogo.Tipo.TABULEIRO)
 
-    def mesa(titulo, jogo, organizador, loja, inicio, nivel=Mesa.Nivel.TODOS, status=Mesa.Status.ABERTA):
-        return _sem_link(Mesa(titulo=titulo, jogo=jogo, organizador=organizador, loja=loja, inicio=inicio,
-                              fim=inicio + timedelta(hours=4), vagas=4, nivel=nivel, status=status))
+    def mesa(titulo, jogo, organizador, loja, inicio, nivel=Mesa.Nivel.TODOS, status=Mesa.Status.ABERTA, confirmados=2):
+        m = _sem_link(Mesa(titulo=titulo, jogo=jogo, organizador=organizador, loja=loja, inicio=inicio,
+                           fim=inicio + timedelta(hours=4), vagas=4, nivel=nivel, status=status))
+        m.n_confirmados = confirmados  # a contagem que a agenda anota (sem ela, a mesa iria ao banco)
+        return m
 
     one_shot = mesa('Tormenta20: one-shot', tormenta, bruno, por_hora, noite, Mesa.Nivel.INICIANTE)
-    catan_entrada = mesa('Catan com regras explicadas', catan, camila, com_entrada, noite)
+    catan_entrada = mesa('Catan com regras explicadas', catan, camila, com_entrada, noite, confirmados=4)
     catan_consumo = mesa('Catan para quem já joga', catan, diego, so_consumo, noite, Mesa.Nivel.EXPERIENTE)
     ja_foi = mesa('Tormenta20: a campanha', tormenta, bruno, por_hora, passada)
     cancelada = mesa('Catan de quinta', catan, camila, com_entrada, passada, status=Mesa.Status.CANCELADA)
@@ -108,6 +110,7 @@ def exemplos(filtro=None, agora=None):
             EstadoDaMesa(Situacao.CANCELADA, vagas=0, espera=0),
         ],
         'loja': por_hora,
+        'jogos': {'tormenta': tormenta, 'catan': catan},
         'agenda': [
             {'mesa': one_shot, 'estado': EstadoDaMesa(Situacao.VAGAS, vagas=2, espera=0)},
             {'mesa': catan_entrada, 'estado': EstadoDaMesa(Situacao.LOTADA, vagas=0, espera=3)},

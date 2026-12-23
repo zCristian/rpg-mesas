@@ -1,10 +1,10 @@
 /*
- * Mapa de calor: dia × horário, num verde de 4 tons, com o número na célula.
+ * Mapa de calor: dia × horário, num roxo de 4 tons, com o número na célula.
  *
  * Template: templates/cotton/mapa_de_calor.html: <c-mapa-de-calor :mapa="painel.mapa" />
  */
 
-/* Mapa de calor: dia × horário de início, de um verde claro ao verde cheio.
+/* Mapa de calor: dia × horário de início, de um roxo claro ao roxo cheio.
    O número fica na célula; o tom só ajuda a achar o mais cheio. */
 .calor-1 {
   --calor: var(--rm-calor-1);

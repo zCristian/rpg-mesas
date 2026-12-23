@@ -101,3 +101,10 @@
   min-width: 6.5rem;
   font-size: 0.78rem;
 }
+
+/* Os ícones maiores, para ver o desenho. */
+.catalogo-icones .icone {
+  width: 2.5rem;
+  height: 2.5rem;
+  color: var(--rm-principal);
+}

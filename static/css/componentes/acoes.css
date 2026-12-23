@@ -1,6 +1,6 @@
 /*
  * Ações: a coluna de botões de uma tela e o lugar da pessoa na mesa
- * (verde dentro, âmbar na lista de espera). Usado na mesa e no QR.
+ * (roxo dentro, âmbar na lista de espera). Usado na mesa e no QR.
  *
  * Só CSS (um elemento com classes): use as classes direto no HTML.
  */
@@ -16,24 +16,21 @@
   text-align: center;
 }
 
-/* O lugar da pessoa na mesa: verde dentro, âmbar na lista de espera. */
+/* O lugar da pessoa na mesa: roxo dentro, âmbar na lista de espera. */
 .lugar {
   margin: 0;
   padding: 0.75rem 1rem;
-  border: 1px solid var(--rm-borda);
-  border-radius: 0.75rem;
+  border-radius: 0.875rem;
   background: var(--rm-superficie);
   font-weight: 600;
 }
 
 .lugar-dentro {
-  border-color: var(--rm-verde);
-  background: var(--rm-verde-fundo);
-  color: var(--rm-verde-escuro);
+  background: var(--rm-principal-fundo);
+  color: var(--rm-principal-escuro);
 }
 
 .lugar-espera {
-  border-color: var(--rm-ambar);
   background: var(--rm-ambar-fundo);
   color: var(--rm-ambar-texto);
 }

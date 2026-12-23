@@ -3,7 +3,7 @@
  */
 
 /* Lido de relance: números grandes, barras e um mapa de calor. Nos gráficos,
-   verde é o que importa e cinza (--rm-contexto) é o contexto. */
+   roxo é o que importa e cinza (--rm-contexto) é o contexto. */
 
 /* O período (7 dias, 4 ou 12 semanas) troca pelo HTMX, como o filtro da agenda. */
 .periodo.htmx-request {
@@ -43,8 +43,7 @@
 
 .cartao-painel {
   padding: 1rem;
-  border: 1px solid var(--rm-borda);
-  border-radius: 0.75rem;
+  border-radius: 1.125rem;
   background: var(--rm-superficie);
 }
 
@@ -78,8 +77,7 @@ ul.lista-compacta.cartao-painel {
   justify-items: start;
   gap: 0.35rem;
   padding: 0.75rem 1rem;
-  border: 1px solid var(--rm-borda);
-  border-radius: 0.75rem;
+  border-radius: 0.875rem;
   background: var(--rm-superficie);
 }
 
@@ -145,7 +143,7 @@ ul.lista-compacta.cartao-painel {
 }
 
 .tabela-painel summary {
-  color: var(--rm-verde);
+  color: var(--rm-principal);
   cursor: pointer;
 }
 

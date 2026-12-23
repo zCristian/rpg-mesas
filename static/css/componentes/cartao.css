@@ -1,5 +1,6 @@
 /*
- * Cartões: lojas, mesas (como um ingresso, com o preço no canhoto) e eventos.
+ * Cartões: lojas, mesas (com o preço à direita) e eventos. Brancos e sem
+ * borda sobre o fundo cinza: a forma vem do contraste, não de linhas.
  *
  * Template: templates/cotton/cartao/ (loja, mesa, evento, minha_mesa): <c-cartao.mesa :mesa="..." :estado="..." />
  */
@@ -16,9 +17,9 @@
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
-  padding: 0.875rem 1rem;
-  border: 1px solid var(--rm-borda);
-  border-radius: 0.75rem;
+  padding: 1rem;
+  border: 1px solid transparent; /* aparece com o mouse em cima */
+  border-radius: 1.125rem;
   background: var(--rm-superficie);
 }
 
@@ -29,7 +30,7 @@
 }
 
 .cartao-link:hover {
-  border-color: var(--rm-verde);
+  border-color: var(--rm-principal);
   color: inherit;
 }
 
@@ -47,19 +48,14 @@
 }
 
 .cartao-titulo {
-  font-size: 1.05rem;
+  font-size: 1.1rem;
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.25;
 }
 
 .cartao-detalhe {
   color: var(--bs-secondary-color);
   font-size: 0.9rem;
-}
-
-/* Evento da loja: cor escura, para não confundir com o âmbar da lista de espera. */
-.cartao-evento {
-  border-left: 4px solid var(--rm-tinta);
 }
 
 /* Em "Minhas mesas": a mesa cancelada continua na lista, apagada. */
@@ -72,7 +68,6 @@
   flex-direction: row;
   gap: 0;
   padding: 0;
-  overflow: hidden; /* o fundo do canhoto respeita os cantos arredondados */
 }
 
 .cartao-corpo {
@@ -81,38 +76,47 @@
   flex-direction: column;
   gap: 0.3rem;
   min-width: 0;
-  padding: 0.875rem 1rem;
+  padding: 1rem;
 }
 
 .cartao-topo {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.6rem;
 }
 
+.cartao-situacao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  margin-top: 0.15rem;
+}
+
+/* O preço, no alto à direita: o valor grande e a unidade embaixo. */
 .canhoto {
   display: flex;
-  flex: 0 0 6.25rem;
+  flex: 0 0 auto;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 0.75rem 0.5rem;
-  border-left: 2px dashed var(--rm-borda); /* o picote do ingresso */
-  background: var(--rm-papel-claro);
+  align-items: flex-end;
+  max-width: 7.5rem;
+  padding: 1rem 1rem 1rem 0;
   line-height: 1.1;
-  text-align: center;
-}
-
-.canhoto-moeda {
-  font-size: 0.8rem;
-  font-weight: 600;
+  text-align: right;
 }
 
 .canhoto-valor {
   font-size: 1.6rem;
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.canhoto-moeda {
+  font-size: 0.6em;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 
 .canhoto-valor-texto {
@@ -121,7 +125,7 @@
 }
 
 .canhoto-unidade {
-  margin-top: 0.15rem;
+  margin-top: 0.2rem;
   color: var(--bs-secondary-color);
   font-size: 0.75rem;
 }

@@ -97,7 +97,7 @@
             <ol class="ranking">
               {% with maior=painel.organizadores.0.trouxe %}
                 {% for organizador in painel.organizadores %}
-                  {# Na barra, verde são as pessoas novas na loja, e cinza as que já tinham vindo. #}
+                  {# Na barra, roxo são as pessoas novas na loja, e cinza as que já tinham vindo. #}
                   <c-ranking.item :nome="organizador.pessoa.nome_publico" :numero="organizador.trouxe"
                                   leitura=" pessoa{{ organizador.trouxe|pluralize }}, {{ organizador.novas }} nova{{ organizador.novas|pluralize }}"
                                   :valor="organizador.trouxe" :maior="maior" :principal="organizador.novas" :contexto="organizador.ja_vinham">
@@ -233,7 +233,7 @@
   {% endpartialdef %}
 
   <c-secao titulo="Últimas 8 semanas" nome="evolucao">
-    <p class="nota">Cada coluna é uma semana; em verde, os últimos 7 dias.</p>
+    <p class="nota">Cada coluna é uma semana; em roxo, os últimos 7 dias.</p>
     {# Duas medidas, dois gráficos: horas e pessoas têm escalas diferentes. #}
     <div class="grupo-barras">
       <figure class="evolucao">

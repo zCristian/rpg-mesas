@@ -22,7 +22,7 @@
   <c-cabecalho titulo="Componentes" detalhe="As peças das páginas, com exemplos de mentira. Só a equipe do site vê." />
 
   <nav class="catalogo-indice" aria-label="Índice dos componentes">
-    <p><a href="#gerais">Gerais</a>: <a href="#c-cabecalho">cabecalho</a>, <a href="#c-secao">secao</a>, <a href="#c-aviso-demo">aviso-demo</a>, <a href="#c-avatar">avatar</a>, <a href="#c-botao">botao</a>, <a href="#c-campo">campo</a>, <a href="#c-filtros">filtros</a>, <a href="#c-situacao">situacao</a></p>
+    <p><a href="#gerais">Gerais</a>: <a href="#c-cabecalho">cabecalho</a>, <a href="#c-secao">secao</a>, <a href="#c-aviso-demo">aviso-demo</a>, <a href="#c-avatar">avatar</a>, <a href="#c-botao">botao</a>, <a href="#c-campo">campo</a>, <a href="#c-filtros">filtros</a>, <a href="#c-icone">icone</a>, <a href="#c-tipo-de-jogo">tipo-de-jogo</a>, <a href="#c-situacao">situacao</a>, <a href="#c-lugares">lugares</a></p>
     <p><a href="#cartoes">Cartões</a>: <a href="#c-cartao.loja">cartao.loja</a>, <a href="#c-cartao.mesa">cartao.mesa</a>, <a href="#c-cartao.evento">cartao.evento</a>, <a href="#c-cartao.minha-mesa">cartao.minha-mesa</a></p>
     <p><a href="#painel">Painel</a>: <a href="#c-destaque">destaque</a>, <a href="#c-indicador">indicador</a>, <a href="#c-variacao">variacao</a>, <a href="#c-medidor">medidor</a>, <a href="#c-medida">medida</a>, <a href="#c-divisao">divisao</a>, <a href="#c-ranking.item">ranking.item</a>, <a href="#c-coluna">coluna</a>, <a href="#c-mapa-de-calor">mapa-de-calor</a>, <a href="#c-mais-mesas">mais-mesas</a>, <a href="#c-lista-compacta.item">lista-compacta.item</a></p>
     <p><a href="#so-css">Só CSS</a>: <a href="#css-selo">selo</a>, <a href="#css-legenda">legenda</a>, <a href="#css-lugar">lugar</a></p>
@@ -46,7 +46,7 @@
       <div class="catalogo-exemplo">
         <c-cabecalho titulo="Tormenta20: one-shot" detalhe="Organizada por Bruno A.">
           <c-slot name="acima">
-            <span class="linha-jogo"><span class="selo selo-rpg">RPG</span> Tormenta20</span>
+            <span class="linha-jogo"><c-tipo-de-jogo :jogo="jogos.tormenta" /> Tormenta20</span>
           </c-slot>
         </c-cabecalho>
       </div>
@@ -130,6 +130,32 @@
       </div>
     </article>
 
+    <article class="catalogo-item" id="c-icone">
+      <h3><code>&lt;c-icone&gt;</code></h3>
+      <p class="catalogo-descricao">Um desenho de <code>templates/icones/</code>, do tamanho da letra e na cor do texto em volta. Para trocar por um desenho à mão, substitua o arquivo <code>.svg</code>. É só enfeite: o texto ao lado diz o que ele mostra.</p>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        <c-icone nome="rpg" />
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <ul class="catalogo-exemplo catalogo-lista catalogo-icones">
+        <li><c-icone nome="rpg" /> <code>rpg</code></li>
+        <li><c-icone nome="tabuleiro" /> <code>tabuleiro</code></li>
+        <li><c-icone nome="marca" /> <code>marca</code></li>
+        <li><c-icone nome="checkin" /> <code>checkin</code></li>
+      </ul>
+    </article>
+
+    <article class="catalogo-item" id="c-tipo-de-jogo">
+      <h3><code>&lt;c-tipo-de-jogo&gt;</code></h3>
+      <p class="catalogo-descricao">O tipo de jogo com o dado: d20 para RPG, d6 para tabuleiro.</p>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        <c-tipo-de-jogo :jogo="mesa.jogo" />
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <p class="catalogo-exemplo catalogo-variantes">
+        <c-tipo-de-jogo :jogo="jogos.tormenta" />
+        <c-tipo-de-jogo :jogo="jogos.catan" />
+      </p>
+    </article>
+
     <article class="catalogo-item" id="c-situacao">
       <h3><code>&lt;c-situacao&gt;</code></h3>
       <p class="catalogo-descricao">A situação da mesa (<code>services.EstadoDaMesa</code>). Verde: dá para entrar. Âmbar: lista de espera.</p>
@@ -139,6 +165,19 @@
       <ul class="catalogo-exemplo catalogo-lista">
         {% for estado in estados %}
           <li><code>{{ estado.situacao }}</code> <c-situacao :estado="estado" /></li>
+        {% endfor %}
+      </ul>
+    </article>
+
+    <article class="catalogo-item" id="c-lugares">
+      <h3><code>&lt;c-lugares&gt;</code></h3>
+      <p class="catalogo-descricao">Os lugares em bolinhas, como na ficha: cheia para quem entrou, vazia para quem ainda pode entrar, apagada se a loja está cheia no horário. Some quando a mesa não aceita mais inscrição ou tem mais de 10 lugares.</p>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        <c-lugares :mesa="mesa" :estado="estado" />
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <ul class="catalogo-exemplo catalogo-lista">
+        {% for item in agenda %}
+          <li><code>{{ item.estado.situacao }}</code> <c-lugares :mesa="item.mesa" :estado="item.estado" /></li>
         {% endfor %}
       </ul>
     </article>
@@ -160,7 +199,7 @@
 
     <article class="catalogo-item" id="c-cartao.mesa">
       <h3><code>&lt;c-cartao.mesa&gt;</code></h3>
-      <p class="catalogo-descricao">Uma mesa na agenda, como um ingresso: o canhoto traz o preço, nas três cobranças (por hora, entrada, só consumo).</p>
+      <p class="catalogo-descricao">Uma mesa na agenda: o preço à direita, nas três cobranças (por hora, entrada, só consumo), e os lugares em bolinhas.</p>
       <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
         <c-cartao.mesa :mesa="item.mesa" :estado="item.estado" />
       {% endverbatim %}{% endfilter %}</code></pre>
@@ -273,7 +312,7 @@
 
     <article class="catalogo-item" id="c-ranking.item">
       <h3><code>&lt;c-ranking.item&gt;</code></h3>
-      <p class="catalogo-descricao">Uma linha de ranking em <code>&lt;ol class="ranking"&gt;</code>: a barra é relativa ao maior. Com <code>principal</code> e <code>contexto</code>, ela se divide em verde e cinza. Entre as tags, os detalhes.</p>
+      <p class="catalogo-descricao">Uma linha de ranking em <code>&lt;ol class="ranking"&gt;</code>: a barra é relativa ao maior. Com <code>principal</code> e <code>contexto</code>, ela se divide em roxo e cinza. Entre as tags, os detalhes.</p>
       <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
         <c-ranking.item :nome="item.jogo.nome" :numero="item.pessoas" leitura=" pessoas"
                         :valor="item.pessoas" :maior="maior" />
@@ -298,7 +337,7 @@
 
     <article class="catalogo-item" id="c-coluna">
       <h3><code>&lt;c-coluna&gt;</code></h3>
-      <p class="catalogo-descricao">Uma coluna da evolução (<code>painel.SemanaDaEvolucao</code>) em <code>&lt;ol class="colunas"&gt;</code>. A atual fica verde e mostra o número; as outras, ao passar o mouse.</p>
+      <p class="catalogo-descricao">Uma coluna da evolução (<code>painel.SemanaDaEvolucao</code>) em <code>&lt;ol class="colunas"&gt;</code>. A atual fica roxa e mostra o número; as outras, ao passar o mouse.</p>
       <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
         <c-coluna :semana="semana" :altura="semana.altura_horas" valor="{{ semana.horas|duracao }}" :atual="forloop.last" />
       {% endverbatim %}{% endfilter %}</code></pre>
@@ -367,11 +406,9 @@
     <article class="catalogo-item" id="css-selo">
       <h3><code>.selo</code></h3>
       <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
-        <span class="selo selo-{{ mesa.jogo.tipo }}">{{ mesa.jogo.get_tipo_display }}</span>
+        <span class="selo selo-evento">Evento da loja</span>
       {% endverbatim %}{% endfilter %}</code></pre>
       <p class="catalogo-exemplo catalogo-variantes">
-        <span class="selo selo-rpg">RPG</span>
-        <span class="selo selo-tabuleiro">Tabuleiro</span>
         <span class="selo selo-evento">Evento da loja</span>
         <span class="selo selo-demo">Demonstração</span>
       </p>

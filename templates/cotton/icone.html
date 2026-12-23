@@ -1,0 +1,10 @@
+{% comment %}
+  Um ícone desenhado, no próprio HTML e na cor do texto em volta (currentColor).
+  Os desenhos são arquivos em templates/icones/<nome>.svg: rpg (d20), tabuleiro
+  (d6), marca (o dado do topo, até a logo) e checkin (o d20 caído no 20).
+  Para trocar por um desenho seu, substitua o arquivo: viewBox quadrado,
+  traço ou preenchimento em currentColor, e class="icone" aria-hidden="true".
+  Recebe: nome. O texto ao lado diz o que o ícone mostra (ele é só enfeite).
+{% endcomment %}
+<c-vars nome />
+{% include "icones/"|add:nome|add:".svg" %}

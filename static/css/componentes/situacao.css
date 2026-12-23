@@ -17,12 +17,12 @@
 }
 
 .situacao-vagas {
-  background: var(--rm-verde-fundo);
-  color: var(--rm-verde-escuro);
+  background: var(--rm-bom-fundo);
+  color: var(--rm-bom);
 }
 
 .situacao-ultima {
-  background: var(--rm-verde);
+  background: var(--rm-bom);
   color: var(--rm-sobre-cor);
 }
 

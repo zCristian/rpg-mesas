@@ -1,0 +1,13 @@
+{% load lugares %}
+{% comment %}
+  Os lugares da mesa em bolinhas, como na ficha: cheia para quem já entrou,
+  vazia para quem ainda pode entrar, apagada se a loja está cheia no horário.
+  Fica escondida dos leitores de tela: o texto ao lado ("2 vagas") já diz.
+  Recebe: mesa; estado (services.EstadoDaMesa).
+{% endcomment %}
+<c-vars mesa estado />
+{% with bolinhas=mesa|lugares:estado %}
+  {% if bolinhas %}
+    <span class="lugares" aria-hidden="true">{% for bolinha in bolinhas %}<span class="lugares-{{ bolinha }}"></span>{% endfor %}</span>
+  {% endif %}
+{% endwith %}

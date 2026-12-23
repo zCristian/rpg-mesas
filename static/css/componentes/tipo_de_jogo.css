@@ -1,0 +1,16 @@
+/*
+ * O tipo de jogo: o dado e o nome, na cor principal (sem fundo, para o
+ * cartão ficar limpo).
+ *
+ * Template: templates/cotton/tipo_de_jogo.html: <c-tipo-de-jogo :jogo="mesa.jogo" />
+ */
+
+.tipo-de-jogo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--rm-principal);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}

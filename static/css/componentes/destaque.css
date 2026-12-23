@@ -4,7 +4,7 @@
  * Template: templates/cotton/destaque.html: <c-destaque :destaque="..." />
  */
 
-/* Destaques: cada um puxado por um número grande. A borda e o número mudam
+/* Destaques: cada um puxado por um número grande. O fundo e o número mudam
    de cor com o tom (bom, atenção); o texto diz o mesmo, sem depender da cor. */
 .destaques {
   display: grid;
@@ -19,15 +19,13 @@
   grid-template-columns: minmax(4.5rem, max-content) 1fr;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.7rem 0.9rem;
-  border: 1px solid var(--rm-borda);
-  border-left: 4px solid var(--rm-contexto);
-  border-radius: 0.75rem;
+  padding: 0.8rem 1rem;
+  border-radius: 0.875rem;
   background: var(--rm-superficie);
 }
 
 .destaque-numero {
-  font-size: 1.6rem;
+  font-size: 1.85rem;
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.02em;
@@ -44,15 +42,15 @@
 }
 
 .destaque-bom {
-  border-left-color: var(--rm-verde);
+  background: var(--rm-principal-fundo);
 }
 
 .destaque-bom .destaque-numero {
-  color: var(--rm-verde-escuro);
+  color: var(--rm-principal-escuro);
 }
 
 .destaque-atencao {
-  border-left-color: var(--rm-ambar);
+  background: var(--rm-ambar-fundo);
 }
 
 .destaque-atencao .destaque-numero {

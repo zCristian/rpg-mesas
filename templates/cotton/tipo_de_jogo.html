@@ -1,0 +1,6 @@
+{% comment %}
+  O tipo de jogo, com o dado: d20 para RPG e d6 para tabuleiro.
+  Recebe: jogo (models.Jogo).
+{% endcomment %}
+<c-vars jogo />
+<span class="tipo-de-jogo"><c-icone nome="{{ jogo.tipo }}" />{{ jogo.get_tipo_display }}</span>

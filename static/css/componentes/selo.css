@@ -1,10 +1,10 @@
 /*
- * Selos: o tipo de jogo, o evento da loja e a demonstração.
+ * Selos: o evento da loja e a demonstração (o tipo de jogo é o componente
+ * tipo_de_jogo, com o dado).
  *
  * Só CSS (um elemento com classes): use as classes direto no HTML.
  */
 
-/* Selos: tipo de jogo, evento, demonstração */
 .selo {
   padding: 0.1rem 0.55rem;
   border-radius: 999px;
@@ -12,16 +12,6 @@
   font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
-}
-
-.selo-rpg {
-  background: var(--rm-verde-fundo);
-  color: var(--rm-verde-escuro);
-}
-
-.selo-tabuleiro {
-  background: var(--rm-azul-fundo);
-  color: var(--rm-azul);
 }
 
 .selo-evento {

@@ -5,9 +5,8 @@
  */
 
 .jogadores .jogador-voce {
-  border-color: var(--rm-verde);
-  background: var(--rm-verde-fundo);
-  color: var(--rm-verde-escuro);
+  background: var(--rm-principal-fundo);
+  color: var(--rm-principal-escuro);
 }
 
 .jogadores {
@@ -20,17 +19,15 @@
 }
 
 .jogadores li {
-  padding: 0.2rem 0.75rem;
-  border: 1px solid var(--rm-borda);
+  padding: 0.25rem 0.8rem;
   border-radius: 999px;
   background: var(--rm-superficie);
   font-size: 0.9rem;
 }
 
 .jogadores .jogador-chegou {
-  border-color: var(--rm-verde);
-  background: var(--rm-verde-fundo);
-  color: var(--rm-verde-escuro);
+  background: var(--rm-bom-fundo);
+  color: var(--rm-bom);
   font-weight: 600;
 }
 

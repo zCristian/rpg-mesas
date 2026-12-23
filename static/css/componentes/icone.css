@@ -1,0 +1,25 @@
+/*
+ * Ícones desenhados (os dados): do tamanho da letra e na cor do texto.
+ *
+ * Template: templates/cotton/icone.html: <c-icone nome="rpg" />
+ */
+
+.icone {
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.2em;
+}
+
+/* O d20 do check-in: as faces e o número em branco sobre o dado. */
+.icone-checkin-faces {
+  stroke: var(--rm-sobre-cor);
+  stroke-opacity: 0.45;
+}
+
+.icone-checkin-numero {
+  fill: var(--rm-sobre-cor);
+  font-family: var(--rm-fonte);
+  font-size: 19px;
+  font-weight: 800;
+}

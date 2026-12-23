@@ -26,9 +26,9 @@
 }
 
 .divisao-rpg {
-  background: var(--rm-verde);
+  background: var(--rm-principal);
 }
 
 .divisao-tabuleiro {
-  background: var(--rm-azul);
+  background: var(--rm-tabuleiro);
 }

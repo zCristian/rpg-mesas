@@ -24,8 +24,7 @@
   gap: 0.15rem;
   min-width: 0;
   padding: 0.75rem 0.9rem;
-  border: 1px solid var(--rm-borda);
-  border-radius: 0.75rem;
+  border-radius: 0.875rem;
   background: var(--rm-superficie);
 }
 
@@ -65,13 +64,13 @@
 .indicador-principal {
   grid-column: 1 / -1;
   border-color: transparent;
-  background: var(--rm-verde-fundo);
+  background: var(--rm-principal-fundo);
 }
 
 .indicador-principal dt,
 .indicador-principal .indicador-nota,
 .indicador-principal .indicador-valor {
-  color: var(--rm-verde-escuro);
+  color: var(--rm-principal-escuro);
 }
 
 .indicador-principal .indicador-valor {

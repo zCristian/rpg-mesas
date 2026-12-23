@@ -10,7 +10,7 @@
   height: 0.5rem;
   overflow: hidden;
   border-radius: 999px;
-  background: var(--rm-verde-fundo);
+  background: var(--rm-principal-fundo);
 }
 
 .medidor > span {
@@ -18,5 +18,5 @@
   width: var(--largura);
   height: 100%;
   border-radius: 999px;
-  background: var(--rm-verde);
+  background: var(--rm-principal);
 }

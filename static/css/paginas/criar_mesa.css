@@ -32,13 +32,13 @@
   display: grid;
   gap: 0.75rem;
   padding: 0.85rem 1rem;
-  border-radius: 0.75rem;
-  background: var(--rm-verde-fundo);
+  border-radius: 0.875rem;
+  background: var(--rm-principal-fundo);
 }
 
 .estimativa-custo {
   margin: 0;
-  color: var(--rm-verde-escuro);
+  color: var(--rm-principal-escuro);
 }
 
 .estimativa-custo strong {
