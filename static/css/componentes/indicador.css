@@ -85,6 +85,6 @@
   font-size: 1.5rem;
 }
 
-.indicador-principal .variacao-subiu {
+.indicador-principal .variacao {
   background: var(--rm-superficie);
 }

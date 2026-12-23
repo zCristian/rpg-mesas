@@ -22,7 +22,8 @@
   color: var(--rm-bom);
 }
 
+/* Vermelho suave (o âmbar é só da lista de espera). */
 .variacao-caiu {
-  background: var(--rm-ambar-fundo);
-  color: var(--rm-ambar-texto);
+  background: var(--rm-queda-fundo);
+  color: var(--rm-queda);
 }

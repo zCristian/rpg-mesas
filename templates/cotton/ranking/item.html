@@ -12,13 +12,14 @@
 <li class="ranking-item">
   <span class="ranking-nome">{{ nome }}</span>
   <span class="ranking-numero">{{ numero }}<span class="visually-hidden">{{ leitura }}</span></span>
-  <span class="ranking-barra" aria-hidden="true" style="--largura: {% widthratio valor maior 100 %}%">
+  {# Zero pessoas (um jogo só com fila): sem barra, para não parecer um pouco. #}
+  {% if valor %}<span class="ranking-barra" aria-hidden="true" style="--largura: {% widthratio valor maior 100 %}%">
     {% if principal is None and contexto is None %}
       <span class="{% if tabuleiro %}parte-tabuleiro{% else %}parte-principal{% endif %}"></span>
     {% else %}
       {% if principal %}<span class="parte-principal" style="flex-grow: {{ principal }}"></span>{% endif %}
       {% if contexto %}<span class="parte-contexto" style="flex-grow: {{ contexto }}"></span>{% endif %}
     {% endif %}
-  </span>
+  </span>{% endif %}
   {{ slot }}
 </li>

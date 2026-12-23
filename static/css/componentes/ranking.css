@@ -14,14 +14,18 @@
   list-style: none;
 }
 
-/* O ranking curto (clientes mais frequentes) cabe numa linha: nome, barra, número. */
+/* O ranking curto (clientes mais frequentes) cabe numa linha: nome, barra, número.
+   A coluna do nome tem a largura do maior deles (até metade), e não quebra. */
 .ranking-curto {
-  gap: 0.5rem;
+  grid-template-columns: fit-content(50%) 1fr auto;
+  gap: 0.5rem 0.75rem;
 }
 
 .ranking-curto .ranking-item {
   grid-template-areas: "nome barra numero";
-  grid-template-columns: 5.5rem 1fr 1.5rem;
+  grid-template-columns: 7rem 1fr 1.5rem; /* navegador sem subgrid */
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
   align-items: center;
 }
 
@@ -113,7 +117,8 @@
   font-size: 0.8rem;
 }
 
-/* Regularidade: uma bolinha por semana do período, roxa se teve mesa. */
+/* Regularidade: uma bolinha por semana, escura se teve mesa. Na barra, em cima,
+   roxo já quer dizer "novas na loja". */
 .regularidade {
   display: inline-flex;
   align-items: center;
@@ -129,5 +134,5 @@
 }
 
 .semana-com-mesa {
-  background: var(--rm-principal);
+  background: var(--rm-tinta-suave);
 }

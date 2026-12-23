@@ -43,6 +43,9 @@
   --rm-vermelho-texto: #95182c; /* texto sobre o fundo vermelho */
   --rm-vermelho-fundo: #fbe3e6; /* mesa cancelada */
 
+  --rm-queda: #a13a4a;          /* um número que caiu: vermelho suave, um aviso e não um erro (5,5:1) */
+  --rm-queda-fundo: #faeaec;
+
   /* Gráficos: RPG em roxo e tabuleiro em verde-azulado (separados também
      para daltônicos: ΔE ≥ 9 nas três simulações). */
   --rm-tabuleiro: #0e7c86;

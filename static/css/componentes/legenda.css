@@ -41,7 +41,8 @@
   background: var(--rm-tabuleiro);
 }
 
-.chave-semana {
+.chave.chave-semana {
+  background: var(--rm-tinta-suave);
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;
