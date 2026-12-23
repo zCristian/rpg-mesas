@@ -76,6 +76,27 @@
   color: var(--rm-tinta);
 }
 
+/* Área de toque: o dedo acerta 44px de altura sem o desenho crescer. */
+.barra-marca,
+.barra-link,
+.barra-perfil,
+.voltar,
+.filtro {
+  position: relative;
+}
+
+.barra-marca::after,
+.barra-link::after,
+.barra-perfil::after,
+.voltar::after,
+.filtro::after {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 2.75rem;
+  transform: translateY(-50%);
+}
+
 /* No celular de 360px cabem: marca, Minhas mesas, Criar mesa e a foto. */
 .barra-links {
   display: flex;
@@ -115,9 +136,12 @@
   border-radius: 50%;
 }
 
-.barra-perfil:focus-visible {
+/* O foco do teclado, igual em tudo: um contorno roxo cheio, afastado do elemento. */
+:focus-visible,
+.btn:focus-visible {
   outline: 3px solid var(--rm-foco);
   outline-offset: 2px;
+  box-shadow: none;
 }
 
 .conteudo {

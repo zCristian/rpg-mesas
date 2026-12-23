@@ -26,3 +26,23 @@
 .form-select:focus {
   background-color: var(--rm-superficie);
 }
+
+/* 44px de altura, bons para o dedo. */
+.form-control:not(.form-control-lg),
+.form-select {
+  padding-top: 0.5625rem;
+  padding-bottom: 0.5625rem;
+}
+
+/* No campo, o foco é o próprio contorno, mais grosso (vermelho se tem erro). */
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--rm-foco);
+  outline: 0;
+  box-shadow: 0 0 0 2px var(--rm-foco);
+}
+
+.form-control.is-invalid:focus,
+.form-select.is-invalid:focus {
+  box-shadow: 0 0 0 2px var(--rm-vermelho);
+}

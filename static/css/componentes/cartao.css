@@ -34,11 +34,6 @@
   color: inherit;
 }
 
-.cartao-link:focus-visible {
-  outline: 3px solid var(--rm-foco);
-  outline-offset: 2px;
-}
-
 .cartao-linha {
   display: flex;
   flex-wrap: wrap;

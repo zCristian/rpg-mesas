@@ -25,6 +25,15 @@
   --bs-btn-disabled-border-color: var(--rm-principal);
 }
 
+/* Botão comum com 44px de altura; o grande (Entrar na mesa) fica com os 48px do Bootstrap. */
+.btn {
+  --bs-btn-padding-y: 0.5625rem;
+}
+
+.btn-lg {
+  --bs-btn-padding-y: 0.5rem;
+}
+
 /* Botão pequeno: só a letra é menor. O canto é o dos outros botões, e a altura
    (44px) continua boa para o dedo. */
 .btn-sm {

@@ -24,7 +24,7 @@
   --rm-principal: #6a3fd6;      /* a cor do site: botões, links, o dado (6,4:1 com o branco) */
   --rm-principal-escuro: #5530b8; /* botão com o mouse em cima; texto roxo sobre o fundo roxo */
   --rm-principal-fundo: #ede8fa;  /* fundo de destaques em roxo */
-  --rm-foco: rgba(106, 63, 214, 0.35); /* contorno do foco pelo teclado nos cartões */
+  --rm-foco: #6a3fd6;           /* contorno do foco pelo teclado (6:1 com o papel) */
 
   --rm-bom: #12704c;            /* dá para entrar (vagas), subiu, chegou */
   --rm-bom-fundo: #e2f4eb;
@@ -65,6 +65,8 @@
   --bs-link-hover-color: var(--rm-principal-escuro);
   --bs-link-hover-color-rgb: 85, 48, 184;
   --bs-secondary-color: var(--rm-tinta-suave);
+  --bs-form-invalid-color: var(--rm-vermelho-texto);
+  --bs-form-invalid-border-color: var(--rm-vermelho);
   --bs-border-radius: 0.75rem;     /* campos e botões */
   --bs-border-radius-lg: 0.875rem; /* botão grande (Entrar na mesa) */
 }
