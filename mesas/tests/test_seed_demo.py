@@ -13,6 +13,7 @@ from django.test import TestCase
 from django.utils import timezone
 
 from mesas.models import EventoLoja, Inscricao, Loja, Mesa
+from mesas.painel import periodo_por_semanas, painel_da_loja
 from mesas.services import pico_de_ocupacao
 
 
@@ -80,6 +81,63 @@ class SeedDemoTests(TestCase):
         lugares = sorted(EventoLoja.objects.filter(loja=self.loja).values_list('lugares', flat=True))
         self.assertEqual(lugares[0], 0)
         self.assertGreater(lugares[-1], 0)
+
+
+class HistoriaDoPainelTests(TestCase):
+    """Os insights do painel (M5) contam a história de cada organizador nas últimas 4 semanas.
+
+    As datas dependem do dia em que a demo roda: os testes conferem só o que vale
+    em qualquer dia da semana.
+    """
+
+    @classmethod
+    def setUpTestData(cls):
+        rodar()
+        cls.loja = Loja.objects.get(slug='dalaran')
+        cls.painel = painel_da_loja(cls.loja, periodo_por_semanas('4'))
+
+    def organizador(self, username):
+        return next(o for o in self.painel.organizadores if o.pessoa.username == username)
+
+    def jogo(self, slug):
+        return next(item for item in self.painel.jogos if item.jogo.slug == slug)
+
+    def test_oito_semanas_de_historico_que_crescem(self):
+        mais_antiga = Mesa.objects.filter(loja=self.loja).order_by('inicio').first()
+        self.assertGreater(timezone.now() - mais_antiga.inicio, timedelta(weeks=7))
+        self.assertTrue(all(semana.horas for semana in self.painel.evolucao))
+        self.assertGreater(self.painel.ultimos.horas, self.painel.anteriores.horas)
+
+    def test_bruno_traz_gente_nova_e_diego_joga_com_o_mesmo_grupo(self):
+        mais_novas = max(self.painel.organizadores, key=lambda o: o.novas)
+        self.assertEqual(mais_novas.pessoa.username, 'bruno.almeida')
+        self.assertGreaterEqual(mais_novas.novas, 6)
+        self.assertEqual(self.organizador('diego.martins').novas, 0)
+        self.assertIn('Bruno A. trouxe', ' '.join(self.painel.destaques))
+
+    def test_catan_tem_fila_dois_exemplares_em_uso_e_publico_fiel(self):
+        catan = self.jogo('catan')
+        self.assertEqual(max(self.painel.jogos, key=lambda item: item.de_fora), catan)
+        self.assertGreaterEqual(catan.de_fora, 3)
+        self.assertTrue(self.painel.destaques[0].startswith('Catan teve fila'))
+        self.assertEqual(catan.ao_mesmo_tempo, 2)
+        self.assertGreaterEqual(catan.repetiram, 3)
+
+    def test_camila_lota_com_lista_de_espera(self):
+        ordem = self.jogo('ordem-paranormal')
+        self.assertEqual(ordem.com_fila, ordem.mesas)
+
+    def test_proxima_quinta_tem_duas_mesas_de_catan_ao_mesmo_tempo(self):
+        # Olhando na véspera: se a demo roda numa quinta, a "próxima quinta" é daqui a 7 dias.
+        primeira = Mesa.objects.filter(loja=self.loja, jogo__slug='catan', inicio__gt=timezone.now()).earliest('inicio')
+        aviso, = painel_da_loja(self.loja, agora=primeira.inicio - timedelta(days=1)).ao_mesmo_tempo
+        self.assertEqual((aviso.jogo.slug, aviso.mesas, timezone.localtime(aviso.quando).weekday()), ('catan', 2, 3))
+
+    def test_tem_quem_volta_e_clientes_frequentes(self):
+        frequencia = self.painel.frequencia
+        self.assertGreater(frequencia.voltaram, frequencia.pessoas / 2)
+        self.assertEqual(len(frequencia.frequentes), 5)
+        self.assertLessEqual(frequencia.frequentes[0].dias, 12)  # realista: até 3 dias por semana
 
 
 class SeedDemoDeNovoTests(TestCase):
