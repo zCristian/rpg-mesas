@@ -60,7 +60,7 @@ class MesaForm(forms.Form):
         choices=[(h.isoformat('minutes'), _rotulo_do_horario(h)) for h in HORARIOS],
     )
     duracao = forms.TypedChoiceField(
-        label='Duração', coerce=int, initial=240,
+        label='Duração', coerce=int, initial=180,  # das 19h sugeridas às 22h, quando a loja fecha
         choices=[(minutos, formatar_duracao(timedelta(minutes=minutos))) for minutos in DURACOES],
     )
     vagas = forms.IntegerField(

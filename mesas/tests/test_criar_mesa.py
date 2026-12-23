@@ -55,7 +55,13 @@ class CriarMesaTests(CriarMesaTestCase):
     def test_formulario_ja_mostra_o_custo_com_os_valores_iniciais(self):
         resposta = self.client.get(reverse('mesas:criar_mesa') + '?loja=dalaran')
         self.assertContains(resposta, '<option value="{}" selected>Dalaran Games</option>'.format(self.loja.pk), html=True)
-        self.assertContains(resposta, 'Cada pessoa paga <strong>R$\u00a016</strong>')
+        self.assertContains(resposta, 'Cada pessoa paga <strong>R$\u00a012</strong>')
+
+    def test_a_mesa_sugerida_termina_as_22h(self):
+        # Das 19h às 22h: com 4h, a sugestão passava do fechamento da loja (decisão de 2026-12-23).
+        resposta = self.client.get(reverse('mesas:criar_mesa') + '?loja=dalaran')
+        self.assertContains(resposta, '<option value="19:00" selected>19h</option>', html=True)
+        self.assertContains(resposta, '<option value="180" selected>3h</option>', html=True)
 
     def test_cria_publica_e_leva_para_a_mesa(self):
         resposta = self.criar()
