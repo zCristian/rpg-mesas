@@ -28,7 +28,8 @@ arquivo ou do CLAUDE.md, valem estes dois.
   só a lista de espera; verde-azulado é tabuleiro nos gráficos.
 - Estilo "Peças" (aprovado em 2026-12-23): o que se toca tem espessura, como
   uma peça de jogo, e afunda ao ser apertado (`base/pecas.css`); o que é só para
-  ler fica plano. Campos são cinza e rebaixados. Os lugares da mesa são
+  ler fica plano. A opção escolhida num filtro fica afundada.
+  Campos são cinza e rebaixados. Os lugares da mesa são
   hexágonos com o mesmo volume do botão.
 - O RPG aparece em detalhes que informam (o dado diz o tipo de jogo, os
   hexágonos são os lugares), nunca como enfeite.

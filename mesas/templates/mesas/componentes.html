@@ -131,7 +131,7 @@
 
     <article class="catalogo-item" id="c-filtros">
       <h3><code>&lt;c-filtros&gt;</code></h3>
-      <p class="catalogo-descricao">Uma peça por opção, para filtrar a página. Com o HTMX, trocam só o pedaço <code>alvo</code>; aqui o HTMX fica desligado, e os links recarregam a página, como sem JavaScript.</p>
+      <p class="catalogo-descricao">Uma peça por opção, para filtrar a página; a escolhida fica afundada. Com o HTMX, trocam só o pedaço <code>alvo</code>; aqui o HTMX fica desligado, e os links recarregam a página, como sem JavaScript.</p>
       <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
         {# cada opção: {'rotulo': 'RPG', 'url': '?tipo=rpg', 'ativo': True} #}
         <c-filtros :opcoes="filtros" alvo="#agenda" rotulo="Filtrar por tipo de jogo" />

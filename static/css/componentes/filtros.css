@@ -52,11 +52,14 @@
   color: var(--rm-principal);
 }
 
+/* A opção escolhida é uma peça já apertada: fica afundada, sem a lateral, e
+   não se confunde com o botão roxo da tela (2026-12-23). */
 .filtro.ativo,
 .escolha > :checked + label {
-  --peca-lado: var(--rm-principal-lado);
   background: var(--rm-principal);
+  box-shadow: none;
   color: var(--rm-sobre-cor);
+  transform: translateY(var(--peca-altura));
 }
 
 /* A bolinha de escolha do navegador fica por cima da peça, invisível: o toque,
