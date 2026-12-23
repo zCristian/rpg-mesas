@@ -11,9 +11,10 @@ from unittest import mock
 from urllib.parse import unquote
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import RequestFactory, TestCase
 from django.urls import reverse
 from django.utils import timezone
+from django.views.defaults import server_error
 
 from mesas.models import Inscricao, Jogo, Loja, LojaMembro, Mesa
 
@@ -258,7 +259,9 @@ class PaginaDaMesaTests(PaginasTestCase):
         self.assertContains(self.get(), 'Esta mesa já aconteceu')
 
     def test_mesa_inexistente_da_404(self):
-        self.assertEqual(self.client.get(reverse('mesas:mesa', kwargs={'pk': 999999})).status_code, 404)
+        resposta = self.client.get(reverse('mesas:mesa', kwargs={'pk': 999999}))
+        self.assertContains(resposta, 'Esta mesa não existe mais', status_code=404)
+        self.assertContains(resposta, f'href="{reverse("mesas:home")}">Ver as mesas</a>', status_code=404)
 
 
 class LugaresNaPaginaDaMesaTests(PaginasTestCase):
@@ -355,10 +358,10 @@ class EntrarESairPelaPaginaTests(PaginasTestCase):
         resposta = self.client.post(self.url('entrar'), headers=HTMX)
         self.assertContains(resposta, 'Você já está na mesa &quot;Catan com regras explicadas&quot; nesse horário')
         self.assertContains(resposta, 'alert-danger')
+        self.assertContains(resposta, 'role="alert" tabindex="-1" autofocus')  # o HTMX leva a tela até a recusa
         self.assertFalse(Inscricao.objects.filter(mesa=self.mesa, usuario=self.caio).exists())
 
     def test_recusa_sem_javascript_vira_mensagem(self):
-        self.assertContains(resposta, 'role="alert" tabindex="-1" autofocus')  # o HTMX leva a tela até a recusa
         resposta = self.client.post(self.url('sair'), follow=True)
         self.assertContains(resposta, 'Você não está nesta mesa.')
 
@@ -785,3 +788,18 @@ class PainelDaLojaPaginaTests(PaginasTestCase):
         self.assertNotContains(self.client.get(self.url_loja()), link)
         self.client.force_login(self.equipe)
         self.assertContains(self.client.get(self.url_loja()), link)
+
+
+class PaginasDeErroTests(TestCase):
+    """O que aparece no lugar do texto em inglês do Django (em produção, com DEBUG=False)."""
+
+    def test_endereco_que_nao_existe(self):
+        resposta = self.client.get('/nao-existe/')
+        self.assertContains(resposta, 'Página não encontrada', status_code=404)
+        self.assertContains(resposta, 'RPG Mesas', status_code=404)
+
+    def test_erro_interno_nao_depende_do_banco_nem_do_css(self):
+        with self.assertNumQueries(0):
+            resposta = server_error(RequestFactory().get('/'))
+        self.assertContains(resposta, 'Algo deu errado', status_code=500)
+        self.assertNotContains(resposta, '/static/', status_code=500)
