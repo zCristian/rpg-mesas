@@ -139,7 +139,7 @@ PROXIMOS_7_DIAS = [  # a agenda que a demo mostra
     Sessao('qui', 0, '19:30', '22:30', 'catan', 'Catan para quem já joga',
            'rafael.moura', vagas=3, confirmados=2, nivel=Mesa.Nivel.EXPERIENTE, publico='fieis',
            descricao='Partida completa, sem explicação de regras.'),
-    Sessao('sex', 0, '20:00', '23:30', 'ordem-paranormal', 'Ordem Paranormal: o sítio abandonado',
+    Sessao('sex', 0, '19:00', '23:00', 'ordem-paranormal', 'Ordem Paranormal: o sítio abandonado',
            'camila.rocha', vagas=5, confirmados=5, espera=2, publico='voltam',
            descricao='Investigação com clima de terror. Personagens prontos disponíveis.'),
     Sessao('sab', 0, '15:00', '19:00', 'terraforming-mars', 'Terraforming Mars: partida completa',
@@ -180,7 +180,7 @@ def historico():
             Sessao('qui', n, '19:00', '23:00', 'tormenta20', f'Tormenta20: {AVENTURAS[n - 1]}', 'bruno.almeida',
                    vagas=4, confirmados=4 if n % 2 else 3, faltas=1 if n in (1, 4, 7) else 0,
                    nivel=Mesa.Nivel.INICIANTE, publico='novos'),
-            Sessao('sex', n, '20:00', '23:30', 'ordem-paranormal', f'Ordem Paranormal: {CASOS[n - 1]}',
+            Sessao('sex', n, '19:00', '23:00', 'ordem-paranormal', f'Ordem Paranormal: {CASOS[n - 1]}',
                    'camila.rocha', vagas=5, confirmados=5, espera=1 + n % 2, faltas=1 if n in (2, 5) else 0,
                    publico='voltam'),
         ]

@@ -14,6 +14,7 @@ from django.core.management import CommandError, call_command
 from django.test import TestCase
 from django.utils import timezone
 
+from mesas.forms import DURACOES, HORARIOS
 from mesas.management.commands.seed_demo import LOJA
 from mesas.models import EventoLoja, Inscricao, Loja, Mesa
 from mesas.painel import periodo_por_semanas, painel_da_loja
@@ -58,6 +59,12 @@ class SeedDemoTests(TestCase):
     def test_capacidade_da_loja_nunca_e_ultrapassada(self):
         inicio = Mesa.objects.filter(loja=self.loja).order_by('inicio').first().inicio
         self.assertLessEqual(pico_de_ocupacao(self.loja, inicio).lugares, self.loja.lugares)
+
+    def test_toda_mesa_poderia_ter_sido_criada_no_site(self):
+        for mesa in Mesa.objects.filter(loja=self.loja):
+            with self.subTest(mesa.titulo):
+                self.assertIn(timezone.localtime(mesa.inicio).time(), HORARIOS)
+                self.assertIn(mesa.duracao / timedelta(minutes=1), DURACOES)  # horas cheias: a loja cobra por hora
 
     def test_uma_pessoa_ocupa_um_lugar_so_por_horario(self):
         compromissos = {}  # usuário -> [(inicio, fim)], como organizador ou inscrito ativo
