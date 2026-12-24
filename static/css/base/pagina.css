@@ -37,13 +37,14 @@
   min-height: 3.5rem;
 }
 
-/* A marca: o dado do logo e o nome. Sem espaço para os dois (celular estreito
-   ou letra aumentada), o nome desce para uma segunda linha, que não aparece:
-   fica o dado, e o leitor de tela continua lendo o nome. A altura é a do toque. */
+/* A marca: o dado do logo e o nome. Sem espaço para os dois (letra aumentada),
+   o nome desce para uma segunda linha, que não aparece: fica o dado, e o
+   leitor de tela continua lendo o nome. A altura e a largura são as do toque. */
 .barra-marca {
   display: flex;
   flex-wrap: wrap;
   justify-self: start;
+  min-width: 2.75rem;
   max-width: 100%;
   column-gap: 0.4rem;
   height: 2.75rem;
@@ -62,6 +63,27 @@
   height: 1.625rem;
   margin: 0.5625rem 0;
   color: var(--rm-principal);
+}
+
+/* No celular, para quem entrou, só o dado, do tamanho da foto do perfil. */
+@media (max-width: 47.99rem) {
+  .barra-marca-curta {
+    min-width: min(2.75rem, 44px);
+  }
+
+  .barra-marca-curta .icone {
+    width: min(2rem, 44px);
+    height: min(2rem, 44px);
+    margin: calc((2.75rem - min(2rem, 44px)) / 2) 0;
+  }
+
+  .barra-marca-curta .barra-marca-nome {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 
 .barra-marca:hover,
@@ -86,17 +108,23 @@
   transform: translateY(-50%);
 }
 
-/* No celular de 360px cabem: o dado, Minhas mesas, Criar mesa e a foto. */
+/* A foto é um círculo de 32px: a área de toque passa dela para os lados. */
+.barra-perfil::after {
+  inset-inline: -6px;
+}
+
+/* No celular cabem: o dado, Minhas mesas, Criar mesa e a foto. O min() com vw
+   segura a letra aumentada: os textos crescem até onde a barra ainda cabe. */
 .barra-links {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 0.5rem;
+  gap: min(0.875rem, 3.2vw, 14px);
 }
 
 .barra-link {
   color: var(--rm-tinta);
-  font-size: 0.875rem;
+  font-size: min(0.875rem, 7vw);
   font-weight: 500;
   line-height: 1.2;
   text-align: center;
@@ -110,21 +138,57 @@
   text-underline-offset: 0.2em;
 }
 
-.barra-link-destaque {
-  padding: 0.4rem 0.6rem;
-  border-radius: 0.5rem;
+/* Criar mesa: uma peça roxa clara (a espessura vem de pecas.css). Clara para
+   não disputar com o botão roxo da tela, que é o da ação principal. */
+.barra-criar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  margin-bottom: var(--peca-altura);
+  padding: 4px min(0.75rem, 3.1vw);
+  border-radius: 0.75rem;
   background: var(--rm-principal-fundo);
+  color: var(--rm-principal-escuro);
+  font-size: min(0.875rem, 7vw);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+}
+
+/* Dois seletores para valer sobre pecas.css, que carrega depois. */
+.barra .barra-criar {
+  --peca-lado: var(--rm-principal-lado-claro);
+}
+
+/* Com a lateral, 44px de altura para o dedo. */
+.barra-criar::after {
+  content: "";
+  position: absolute;
+  inset: -1px 0 calc(-1px - var(--peca-altura));
+}
+
+.barra-criar:hover,
+.barra-criar:focus-visible {
   color: var(--rm-principal-escuro);
 }
 
-.barra-link-destaque:hover,
-.barra-link-destaque:focus-visible {
-  color: var(--rm-principal-escuro);
+/* Já em Criar mesa: a peça fica afundada, como a opção escolhida de um filtro. */
+.barra-criar[aria-current] {
+  box-shadow: none;
+  transform: translateY(var(--peca-altura));
 }
 
 .barra-perfil {
   display: block;
   border-radius: 50%;
+}
+
+.barra-perfil .avatar {
+  width: min(2rem, 44px);
+  height: min(2rem, 44px);
+  font-size: min(1rem, 22px);
 }
 
 /* O foco do teclado, igual em tudo: um contorno roxo cheio, afastado do elemento. */

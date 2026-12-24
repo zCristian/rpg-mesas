@@ -24,6 +24,7 @@
   --rm-principal-escuro: #5530b8; /* botão com o mouse em cima; texto roxo sobre o fundo roxo */
   --rm-principal-fundo: #ede8fa;  /* fundo de destaques em roxo */
   --rm-principal-lado: #41258f; /* a lateral das peças roxas (ver pecas.css) */
+  --rm-principal-lado-claro: #c6b6ef; /* a lateral das peças de fundo roxo claro */
   --rm-foco: #6a3fd6;           /* contorno do foco pelo teclado (6:1 com o papel) */
 
   --rm-lado: #c9cad6;           /* a lateral das peças brancas: botões, filtros */
