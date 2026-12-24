@@ -484,7 +484,7 @@ class CancelarPelaPaginaTests(PaginasTestCase):
                 self.assertContains(resposta, 'Avise', count=1 if pessoa == runa else 0)
         for pessoa in (self.mestre, ana):
             self.client.force_login(pessoa)
-            self.assertContains(self.client.get(reverse('mesas:minhas_mesas')), 'Cancelada pela loja')
+            self.assertContains(self.client.get(reverse('mesas:minhas_mesas')), 'situacao-cancelada">Pela loja</span>')
 
     def test_quem_so_joga_nao_ve_nem_cancela(self):
         self.client.force_login(get_user_model().objects.get(username='j0'))
@@ -512,8 +512,9 @@ class MinhasMesasPaginaTests(PaginasTestCase):
         self.assertContains(resposta, 'Você está na mesa')  # a Tormenta
         self.assertContains(resposta, '<span class="cartao-inicio">19h</span>', html=True)
         self.assertContains(resposta, '<span class="cartao-preco-moeda">R$</span> 26,67')  # R$ 80 ÷ 3, com ela
-        self.assertContains(resposta, 'Mesa cancelada')  # a Catan
-        self.assertContains(resposta, 'cartao-cancelado')
+        self.assertContains(resposta, 'Canceladas</h2>')  # a Catan, numa linha, fora das próximas
+        self.assertContains(resposta, '<span class="situacao situacao-cancelada">Por Bruno A.</span>', html=True)
+        self.assertContains(resposta, 'cartao-mesa', count=1)
 
     def test_lista_de_espera_com_a_posicao_e_quem_organiza(self):
         caio = get_user_model().objects.create(username='caio', first_name='Caio')

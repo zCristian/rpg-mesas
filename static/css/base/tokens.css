@@ -12,7 +12,6 @@
 :root {
   --rm-tinta: #1c1b2e;          /* texto */
   --rm-tinta-suave: #5a5970;    /* textos de apoio (6:1 com o papel) */
-  --rm-tinta-riscada: rgba(28, 27, 46, 0.45); /* o risco no título da mesa cancelada */
   --rm-papel: #f3f4f7;          /* fundo da página, um cinza frio bem claro */
   --rm-superficie: #fff;        /* cartões, caixas e o topo */
   --rm-sobre-cor: #fff;         /* texto sobre fundo escuro ou colorido */

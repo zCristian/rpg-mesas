@@ -32,7 +32,7 @@ class MesasDaPessoaTests(LojaTestCase):
                                         entrou_em=AGORA - timedelta(days=5) + timedelta(minutes=minutos))
 
     def proximas_e_passadas(self, pessoa=None):
-        proximas, passadas = services.mesas_da_pessoa(pessoa or self.ana, agora=AGORA)
+        proximas, _, passadas = services.mesas_da_pessoa(pessoa or self.ana, agora=AGORA)
         return [(i.mesa.titulo, i.papel, i.posicao) for i in proximas], [(i.mesa.titulo, i.papel) for i in passadas]
 
     def test_proximas_em_ordem_com_o_lugar_da_pessoa(self):
@@ -50,16 +50,31 @@ class MesasDaPessoaTests(LojaTestCase):
         self.mesa('Tormenta hoje')
         self.assertEqual(self.proximas_e_passadas(self.mestre)[0], [('Tormenta hoje', 'organizador', None)])
 
-    def test_mesa_cancelada_continua_nas_proximas(self):
-        mesa = self.mesa('Cancelada', status=Mesa.Status.CANCELADA)
+    def canceladas(self, pessoa, agora=AGORA):
+        proximas, canceladas, _ = services.mesas_da_pessoa(pessoa, agora=agora)
+        self.assertEqual(proximas, [])
+        return [(i.mesa.titulo, i.papel) for i in canceladas]
+
+    def test_cancelada_vai_para_a_lista_dela_ate_passar_o_horario(self):
+        mesa = self.mesa('Tormenta', vagas=1)
+        fila = self.jogadores[1]
         self.inscrever(mesa, Inscricao.Status.CONFIRMADO)
-        proximas, _ = services.mesas_da_pessoa(self.ana, agora=AGORA)
-        self.assertEqual(proximas, [MinhaMesa(mesa, 'confirmado')])
+        self.inscrever(mesa, Inscricao.Status.ESPERA, pessoa=fila)
+        services.cancelar_mesa(mesa, self.mestre, agora=AGORA)
+        self.assertEqual(self.canceladas(self.ana), [('Tormenta', 'confirmado')])
+        self.assertEqual(self.canceladas(fila), [('Tormenta', 'espera')])
+        self.assertEqual(self.canceladas(self.mestre), [])  # foi quem cancelou: já sabe
+        self.assertEqual(self.canceladas(self.ana, as_(22, 59)), [('Tormenta', 'confirmado')])
+        self.assertEqual(self.canceladas(self.ana, as_(23)), [])
+
+    def test_cancelada_pela_loja_aparece_para_quem_organiza(self):
+        self.mesa('Tormenta', status=Mesa.Status.CANCELADA, cancelada_pela_loja=True)
+        self.assertEqual(self.canceladas(self.mestre), [('Tormenta', 'organizador')])
 
     def test_o_preco_nao_traz_uma_consulta_por_mesa(self):
         def consultas():
             with CaptureQueriesContext(connection) as feitas:
-                proximas, _ = services.mesas_da_pessoa(self.ana, agora=AGORA)
+                proximas, _, _ = services.mesas_da_pessoa(self.ana, agora=AGORA)
                 [item.custo for item in proximas]
             return len(proximas), len(feitas)
         self.inscrever(self.mesa('Joga'), Inscricao.Status.CONFIRMADO)
@@ -90,13 +105,13 @@ class MesasDaPessoaTests(LojaTestCase):
     def test_mesa_acontecendo_ainda_e_proxima(self):
         mesa = self.mesa('Agora')
         self.inscrever(mesa, Inscricao.Status.CONFIRMADO)
-        proximas, passadas = services.mesas_da_pessoa(self.ana, agora=as_(22, 59))
+        proximas, _, passadas = services.mesas_da_pessoa(self.ana, agora=as_(22, 59))
         self.assertEqual(([i.mesa for i in proximas], passadas), ([mesa], []))
-        proximas, passadas = services.mesas_da_pessoa(self.ana, agora=as_(23))
+        proximas, _, passadas = services.mesas_da_pessoa(self.ana, agora=as_(23))
         self.assertEqual((proximas, [i.mesa for i in passadas]), ([], [mesa]))
 
     def test_passadas_mais_recentes_primeiro_e_com_limite(self):
         for dias in range(1, 4):
             self.inscrever(self.mesa(f'{dias} dias atrás', ONTEM * dias), Inscricao.Status.CONFIRMADO)
-        _, passadas = services.mesas_da_pessoa(self.ana, agora=AGORA, passadas_max=2)
+        _, _, passadas = services.mesas_da_pessoa(self.ana, agora=AGORA, passadas_max=2)
         self.assertEqual([i.mesa.titulo for i in passadas], ['1 dias atrás', '2 dias atrás'])

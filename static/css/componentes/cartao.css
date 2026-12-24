@@ -69,12 +69,6 @@
   font-weight: 600;
 }
 
-/* Em "Minhas mesas": a mesa cancelada continua na lista, apagada. */
-.cartao-cancelado .cartao-titulo {
-  text-decoration: line-through;
-  text-decoration-color: var(--rm-tinta-riscada);
-}
-
 .cartao-mesa {
   flex-direction: row;
   gap: 0;

@@ -121,11 +121,11 @@ class CheckinNaPaginaTests(CheckinTestCase):
 
     def test_minhas_mesas_guarda_o_checkin(self):
         self.checkin(self.ana, as_(18, 52))
-        proximas, _ = services.mesas_da_pessoa(self.ana, agora=as_(20))
+        proximas, _, _ = services.mesas_da_pessoa(self.ana, agora=as_(20))
         self.assertEqual(proximas, [MinhaMesa(self.mesa, 'confirmado', checkin_em=as_(18, 52))])
-        _, passadas = services.mesas_da_pessoa(self.ana, agora=as_(23, 30))
+        _, _, passadas = services.mesas_da_pessoa(self.ana, agora=as_(23, 30))
         self.assertEqual(passadas[0].checkin_em, as_(18, 52))
-        _, passadas_do_beto = services.mesas_da_pessoa(self.beto, agora=as_(23, 30))
+        _, _, passadas_do_beto = services.mesas_da_pessoa(self.beto, agora=as_(23, 30))
         self.assertIsNone(passadas_do_beto[0].checkin_em)  # a página diz "Sem check-in"
 
 

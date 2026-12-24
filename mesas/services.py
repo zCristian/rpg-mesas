@@ -782,11 +782,13 @@ class MinhaMesa:
 
 
 def mesas_da_pessoa(usuario, agora=None, passadas_max=20):
-    """As mesas da pessoa: (próximas, passadas).
+    """As mesas da pessoa: (próximas, canceladas, passadas).
 
     - Próximas: as que ainda não acabaram, em que ela organiza, joga ou
-      espera, da mais cedo para a mais tarde. Canceladas entram, com o aviso:
-      sem notificação (decisão de 2026-12-22), é aqui que a pessoa fica sabendo.
+      espera, da mais cedo para a mais tarde.
+    - Canceladas: as próximas que não vão acontecer. O site não manda avisos, e
+      é aqui que a pessoa fica sabendo; somem quando passa o horário da mesa.
+      Quem cancelou a própria mesa já sabe: para ela, some na hora.
     - Passadas: as que acabaram e ela organizou ou tinha lugar (quem só esperou
       não jogou), da mais recente para a mais antiga, até `passadas_max`. A
       página diz "Você jogou" só com check-in; sem ele, "Sem check-in".
@@ -805,6 +807,9 @@ def mesas_da_pessoa(usuario, agora=None, passadas_max=20):
             espera_fechada=espera and inscricao.mesa.travada(agora), checkin_em=inscricao.checkin_em,
         ))
     proximas.sort(key=lambda item: item.mesa.inicio)
+    canceladas = [item for item in proximas if item.mesa.status == Mesa.Status.CANCELADA
+                  and (item.papel != 'organizador' or item.mesa.cancelada_pela_loja)]
+    proximas = [item for item in proximas if item.mesa.status == Mesa.Status.ABERTA]
 
     abertas_que_acabaram = {'fim__lte': agora, 'status': Mesa.Status.ABERTA}
     passadas = [MinhaMesa(mesa, 'organizador') for mesa in organizadas.filter(**abertas_que_acabaram)]
@@ -816,7 +821,7 @@ def mesas_da_pessoa(usuario, agora=None, passadas_max=20):
         )
     ]
     passadas.sort(key=lambda item: item.mesa.inicio, reverse=True)
-    return proximas, passadas[:passadas_max]
+    return proximas, canceladas, passadas[:passadas_max]
 
 
 def _dia_e_horario(mesa):

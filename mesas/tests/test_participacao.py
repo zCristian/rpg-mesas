@@ -142,6 +142,29 @@ class ConflitoDeHorarioTests(ParticipacaoTestCase):
         de_noite = services.entrar_na_mesa(self.criar_mesa(as_(19), as_(23)), ana.usuario, agora=ANTES)
         self.assertEqual(de_noite.status, Inscricao.Status.CONFIRMADO)
 
+    def test_mesa_cancelada_libera_o_horario_de_todos(self):
+        # Quem tinha lugar, quem estava na fila e quem organizava: todos podem ir para outra mesa.
+        tormenta = self.criar_mesa(as_(19), as_(23), vagas=1)
+        ana, beto = self.entrar(tormenta, 'ana', 'beto')
+        self.assertEqual(self.status(beto), Inscricao.Status.ESPERA)
+        larissa = self.pessoa('larissa')
+        catan = self.criar_mesa(as_(20), as_(22), jogo=self.catan, vagas=4, organizador=larissa)
+        for pessoa in (ana.usuario, beto.usuario, self.mestre):
+            with self.assertRaises(OperacaoRecusada):
+                services.entrar_na_mesa(catan, pessoa, agora=ANTES)
+        services.cancelar_mesa(tormenta, self.mestre, agora=ANTES)
+        for pessoa in (ana.usuario, beto.usuario, self.mestre):
+            self.assertEqual(services.entrar_na_mesa(catan, pessoa, agora=ANTES).status, Inscricao.Status.CONFIRMADO)
+
+    def test_quem_cancelou_cria_outra_no_mesmo_horario(self):
+        tormenta = self.criar_mesa(as_(19), as_(23))
+        nova = dict(organizador=self.mestre, loja=self.loja, jogo=self.catan, titulo='Outra',
+                    inicio=as_(19), fim=as_(22), vagas=3, agora=ANTES)
+        with self.assertRaises(OperacaoRecusada):
+            services.criar_mesa(**nova)
+        services.cancelar_mesa(tormenta, self.mestre, agora=ANTES)
+        self.assertEqual(services.criar_mesa(**nova).status, Mesa.Status.ABERTA)
+
     def test_quem_saiu_esta_livre(self):
         tormenta = self.criar_mesa(as_(19), as_(23))
         (ana,) = self.entrar(tormenta, 'ana')

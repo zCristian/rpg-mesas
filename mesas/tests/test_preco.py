@@ -171,9 +171,9 @@ class MesmoPrecoEmTodoLugarTests(PrecoTestCase):
     def test_cancelada_em_minhas_mesas(self):
         self.mudar(status=Mesa.Status.CANCELADA)
         Inscricao.objects.create(mesa=self.mesa, usuario=self.duda, status=Inscricao.Status.ESPERA)
-        for pessoa in (self.ana, self.mestre, self.duda):
+        for pessoa in (self.ana, self.duda):
             cliente = self.navegador(pessoa)
-            item, = [i for i in cliente.get(reverse('mesas:minhas_mesas')).context['proximas'] if i.mesa == self.mesa]
+            item, = [i for i in cliente.get(reverse('mesas:minhas_mesas')).context['canceladas'] if i.mesa == self.mesa]
             self.assertEqual(item.custo, cliente.get(self.mesa.get_absolute_url()).context['custo'], pessoa)
 
     def test_o_cartao_mostra_o_preco_de_quem_olha(self):

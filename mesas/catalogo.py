@@ -74,9 +74,6 @@ def exemplos(filtro=None, agora=None):
     catan_consumo = mesa('Catan para quem já joga', catan, diego, so_consumo, noite, Mesa.Nivel.EXPERIENTE)
     grande = mesa('Torneio de Catan', catan, camila, com_entrada, noite)
     grande.vagas = 12
-    cancelada = mesa('Catan de quinta', catan, camila, com_entrada, passada, status=Mesa.Status.CANCELADA)
-    pela_loja = mesa('Catan de sexta', catan, camila, com_entrada, passada, status=Mesa.Status.CANCELADA)
-    pela_loja.cancelada_pela_loja = True
 
     def inscricao(numero, pessoa, chegou=None):
         return Inscricao(pk=numero, usuario=pessoa, checkin_em=chegou)
@@ -135,8 +132,6 @@ def exemplos(filtro=None, agora=None):
             MinhaMesa(catan_entrada, 'confirmado'),
             MinhaMesa(catan_consumo, 'espera', posicao=2),
             MinhaMesa(one_shot, 'confirmado', checkin_em=noite),
-            MinhaMesa(cancelada, 'confirmado'),
-            MinhaMesa(pela_loja, 'organizador'),
         ],
         'destaques': [
             Destaque('11', 'pessoas ficaram de fora das mesas de Catan.', 'Vale outro exemplar ou mais mesas.', 'atencao'),

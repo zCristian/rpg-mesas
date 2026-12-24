@@ -206,9 +206,11 @@ def presenca_da_mesa(request, pk):
 
 @login_required
 def minhas_mesas(request):
-    """As mesas da pessoa: próximas (organiza, joga ou espera) e passadas."""
-    proximas, passadas = services.mesas_da_pessoa(request.user)
-    return render(request, 'mesas/minhas_mesas.html', {'proximas': proximas, 'passadas': passadas})
+    """As mesas da pessoa: próximas (organiza, joga ou espera), canceladas e passadas."""
+    proximas, canceladas, passadas = services.mesas_da_pessoa(request.user)
+    return render(request, 'mesas/minhas_mesas.html', {
+        'proximas': proximas, 'canceladas': canceladas, 'passadas': passadas,
+    })
 
 
 @login_required

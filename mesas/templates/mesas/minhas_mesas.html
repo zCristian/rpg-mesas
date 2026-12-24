@@ -19,6 +19,19 @@
     {% endif %}
   </c-secao>
 
+  {% if canceladas %}
+    {# Somem sozinhas quando passa o horário da mesa (services.mesas_da_pessoa). #}
+    <c-secao titulo="Canceladas" nome="canceladas">
+      <ul class="lista-compacta cartao-painel">
+        {% for item in canceladas %}
+          <c-lista-compacta.item :mesa="item.mesa" quando="{{ item.mesa.inicio|dia_curto }} · {{ item.mesa.inicio|hora }} · {{ item.mesa.loja.nome }}">
+            <span class="situacao situacao-cancelada">{% if item.mesa.cancelada_pela_loja %}Pela loja{% else %}Por {{ item.mesa.organizador.nome_publico }}{% endif %}</span>
+          </c-lista-compacta.item>
+        {% endfor %}
+      </ul>
+    </c-secao>
+  {% endif %}
+
   {% if passadas %}
     <c-secao titulo="Passadas" nome="passadas">
       <ul class="lista-compacta cartao-painel">
