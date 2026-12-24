@@ -87,8 +87,8 @@
   </main>
 
   <footer class="container rodape">
-    Vai Rolar · <a href="{% url 'contas:termos' %}">Termos</a> · <a href="{% url 'contas:privacidade' %}">Privacidade</a>
-    <span class="rodape-versao">Versão {{ versao_do_site }}</span>
+    <span>Vai Rolar · <a href="{% url 'contas:termos' %}">Termos</a> · <a href="{% url 'contas:privacidade' %}">Privacidade</a></span>
+    <span>Versão {{ versao_do_site.numero }}{% if versao_do_site.commit %}<span class="rodape-commit"> ({{ versao_do_site.commit }})</span>{% endif %}</span>
   </footer>
 
   <c-confirmacao />
