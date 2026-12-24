@@ -4,7 +4,7 @@
   O que a pessoa vê ao ler o QR code da mesa (views.checkin): a presença
   confirmada, ou por que não deu (fora da janela, na lista de espera...).
 {% endcomment %}
-{% block title %}Check-in · {{ mesa.titulo }} · Vai Rolar{% endblock %}
+{% block title %}Check-in · {{ mesa.titulo_com_jogo }} · Vai Rolar{% endblock %}
 {% block head %}<meta name="robots" content="noindex">{% endblock %}
 
 {% block content %}
@@ -24,7 +24,7 @@
     {% endif %}
 
     <p class="checkin-mesa">
-      <strong>{{ mesa.titulo }}</strong>
+      <strong>{{ mesa.titulo_com_jogo }}</strong>
       <span class="nota">{{ mesa.inicio|dia_e_data }} · {{ mesa.inicio|hora }}–{{ mesa.fim|hora }} · {{ mesa.loja.nome }}</span>
     </p>
     <a class="btn btn-light" href="{{ mesa.get_absolute_url }}">Ver a mesa</a>

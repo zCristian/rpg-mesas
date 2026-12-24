@@ -25,6 +25,12 @@ from .services import ANTECEDENCIA_MAXIMA
 HORARIOS = [time(h, m) for h in range(8, 24) for m in (0, 30)]
 DURACOES = range(60, 8 * 60 + 1, 60)  # em minutos: 1h, 2h, ..., 8h
 
+# O título é o nome da mesa, não a descrição: o jogo e o nível têm campo próprio.
+# Com 30, cabe em 2 linhas ao lado da peça de quem organiza, no celular
+# (2026-12-24). Só para mesas novas: no banco o campo aceita 100, e as mesas que
+# já existem com um título maior continuam valendo.
+TITULO_MAXIMO = 30
+
 # Recusas do services.criar_mesa que pertencem a um campo do formulário.
 CAMPO_DA_RECUSA = {
     'no_passado': 'dia',
@@ -51,8 +57,12 @@ class MesaForm(forms.Form):
         help_text='Não achou o jogo? Peça para a loja incluir.', error_messages={'required': 'Escolha o jogo.'},
     )
     titulo = forms.CharField(
-        label='Título', max_length=100, error_messages={'required': 'Dê um título para a mesa.'},
-        widget=forms.TextInput(attrs={'placeholder': 'Ex.: Tormenta20: one-shot para iniciantes'}),
+        label='Título', max_length=TITULO_MAXIMO, help_text=f'Até {TITULO_MAXIMO} caracteres.',
+        error_messages={
+            'required': 'Dê um título para a mesa.',
+            'max_length': 'Use até %(limit_value)d caracteres (agora são %(show_value)d).',
+        },
+        widget=forms.TextInput(attrs={'placeholder': 'Ex.: A torre do mago'}),
     )
     dia = forms.TypedChoiceField(coerce=date.fromisoformat)  # opções no __init__: de hoje a 30 dias
     horario = forms.TypedChoiceField(

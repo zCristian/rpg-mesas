@@ -241,7 +241,7 @@ def preparar_banco(pasta, roteiro):
     if roteiro.get('da_loja'):
         LojaMembro.objects.create(loja=loja, usuario=usuario)
     if 'entra_antes' in roteiro:
-        mesa = Mesa.objects.get(titulo__startswith=roteiro['entra_antes']['mesa'], inicio__gt=timezone.now())
+        mesa = Mesa.objects.get(jogo__nome=roteiro['entra_antes']['mesa'], inicio__gt=timezone.now())
         services.entrar_na_mesa(mesa, criar(roteiro['entra_antes']['pessoa']))
     if momento:
         relogio.acertar(momento)

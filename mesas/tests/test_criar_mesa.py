@@ -126,6 +126,14 @@ class CriarMesaTests(CriarMesaTestCase):
         self.assertFormError(form, 'vagas', 'A mesa precisa de pelo menos 1 vaga.')
         self.assertFormError(self.criar(vagas='').context['form'], 'vagas', 'A mesa precisa de pelo menos 1 vaga.')
 
+    def test_titulo_tem_ate_30_caracteres(self):
+        # O navegador já para em 30 (maxlength); a regra vale também sem ele.
+        self.assertContains(self.client.get(reverse('mesas:criar_mesa')), 'maxlength="30"')
+        form = self.criar(titulo='a' * 31).context['form']
+        self.assertFormError(form, 'titulo', 'Use até 30 caracteres (agora são 31).')
+        self.criar(titulo='  ' + 'a' * 30 + ' ')  # os espaços das pontas não contam
+        self.assertTrue(Mesa.objects.filter(titulo='a' * 30).exists())
+
     def test_conflito_de_horario_da_erro_no_horario_uma_vez_so(self):
         Mesa.objects.create(loja=self.loja, jogo=self.catan, organizador=self.caio, vagas=3, titulo='Catan do Caio',
                             inicio=amanha_as(19) + timedelta(days=1), fim=amanha_as(22) + timedelta(days=1))

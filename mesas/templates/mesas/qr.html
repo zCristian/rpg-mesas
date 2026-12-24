@@ -7,7 +7,7 @@
   Quem já chegou aparece sem rolar a tela: embaixo do código no celular, ao
   lado dele no computador.
 {% endcomment %}
-{% block title %}QR do check-in · {{ mesa.titulo }} · Vai Rolar{% endblock %}
+{% block title %}QR do check-in · {{ mesa.titulo_com_jogo }} · Vai Rolar{% endblock %}
 {% block head %}<meta name="robots" content="noindex">{% endblock %}
 
 {% block content %}
@@ -19,7 +19,7 @@
     <div class="qr-tela">
       <section class="qr-cartao" aria-labelledby="qr-titulo">
         <p class="qr-loja so-impresso">{{ mesa.loja.nome }}</p>
-        <h1 id="qr-titulo" class="qr-titulo">{{ mesa.titulo }}</h1>
+        <h1 id="qr-titulo" class="qr-titulo">{{ mesa.titulo_com_jogo }}</h1>
         <p class="qr-quando">{{ mesa.inicio|dia_e_data }} · {{ mesa.inicio|hora }}–{{ mesa.fim|hora }}</p>
         {{ qr }}
         <p class="qr-instrucao">Check-in: aponte a câmera do celular</p>

@@ -24,7 +24,7 @@ def mesa_de_destino(endereco):
         return None
     if partes.netloc or rota.view_name not in ('mesas:mesa', 'mesas:checkin'):
         return None
-    return Mesa.objects.select_related('loja').filter(pk=rota.kwargs['pk']).first()
+    return Mesa.objects.select_related('loja', 'jogo').filter(pk=rota.kwargs['pk']).first()
 
 
 @register.simple_tag

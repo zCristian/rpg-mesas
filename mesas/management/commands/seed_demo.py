@@ -154,8 +154,9 @@ class Evento:
     descricao: str = ''
 
 
+# O título é o nome da mesa, até 30 caracteres (mesas/forms.py): o jogo e o nível aparecem ao lado.
 PROXIMOS_7_DIAS = [  # a agenda que a demo mostra
-    Sessao('qui', 0, '19:00', '22:00', 'tormenta20', 'Tormenta20: one-shot para iniciantes',
+    Sessao('qui', 0, '19:00', '22:00', 'tormenta20', 'A torre do mago',
            'bruno.almeida', vagas=4, confirmados=2, nivel=Mesa.Nivel.INICIANTE, destaque=True,
            descricao='Aventura curta para conhecer o sistema. Fichas prontas: é só chegar.'),
     Sessao('qui', 0, '19:00', '22:00', 'catan', 'Catan com regras explicadas',
@@ -165,29 +166,29 @@ PROXIMOS_7_DIAS = [  # a agenda que a demo mostra
     Sessao('qui', 0, '19:30', '21:30', 'catan', 'Catan para quem já joga',
            'rafael.moura', vagas=3, confirmados=2, nivel=Mesa.Nivel.EXPERIENTE, publico='fieis',
            descricao='Partida completa, sem explicação de regras.'),
-    Sessao('sex', 0, '19:00', '22:00', 'ordem-paranormal', 'Ordem Paranormal: o sítio abandonado',
+    Sessao('sex', 0, '19:00', '22:00', 'ordem-paranormal', 'O sítio abandonado',
            'camila.rocha', vagas=5, confirmados=5, espera=2, publico='voltam',
            descricao='Investigação com clima de terror. Personagens prontos disponíveis.'),
-    Sessao('sab', 0, '14:00', '18:00', 'dnd-5e', 'D&D: início de nova campanha',
+    Sessao('sab', 0, '14:00', '18:00', 'dnd-5e', 'Início de nova campanha',
            'diego.martins', vagas=4, confirmados=2,
            descricao='Sessão zero e primeira aventura. Quem gostar, continua toda semana.'),
-    Sessao('sab', 0, '15:00', '18:00', 'terraforming-mars', 'Terraforming Mars: partida completa',
+    Sessao('sab', 0, '15:00', '18:00', 'terraforming-mars', 'Partida completa',
            'larissa.costa', vagas=3, confirmados=2, nivel=Mesa.Nivel.EXPERIENTE,
            descricao='Para quem já conhece o jogo. Sem expansões.'),
     Sessao('dom', 0, '15:00', '18:00', 'tabuleiro-variados', 'Tarde de jogos de tabuleiro',
            'larissa.costa', vagas=7, confirmados=4,
            descricao='Vários jogos leves; a mesa escolhe na hora.'),
-    Sessao('ter', 0, '19:00', '22:00', 'dnd-5e', f'D&D: campanha de terça (sessão {SEMANAS_DE_HISTORICO + 1})',
+    Sessao('ter', 0, '19:00', '22:00', 'dnd-5e', f'Campanha de terça, sessão {SEMANAS_DE_HISTORICO + 1}',
            'diego.martins', vagas=4, confirmados=4, grupo='campanha-terca'),
 ]
 
 AVENTURAS = [  # Tormenta do Bruno, da semana passada (1) para a mais antiga (8)
-    'o resgate na estrada', 'a torre do mago', 'o mercado de Valkaria', 'a ponte quebrada',
-    'a caçada ao grifo', 'o festival da colheita', 'o templo submerso', 'a taverna do anão',
+    'O resgate na estrada', 'A cripta do lich', 'O mercado de Valkaria', 'A ponte quebrada',
+    'A caçada ao grifo', 'O festival da colheita', 'O templo submerso', 'A taverna do anão',
 ]
 CASOS = [  # Ordem Paranormal da Camila, na mesma ordem
-    'sinais no rádio', 'a casa do lago', 'o hospital fechado', 'a estação de trem',
-    'o colégio interno', 'a fazenda', 'o arquivo perdido', 'o primeiro caso',
+    'Sinais no rádio', 'A casa do lago', 'O hospital fechado', 'A estação de trem',
+    'O colégio interno', 'A fazenda', 'O arquivo perdido', 'O primeiro caso',
 ]
 
 
@@ -201,12 +202,12 @@ def historico():
     for n in range(1, SEMANAS_DE_HISTORICO + 1):
         sessoes += [
             Sessao('ter', n, '19:00', '22:00', 'dnd-5e',
-                   f'D&D: campanha de terça (sessão {SEMANAS_DE_HISTORICO + 1 - n})', 'diego.martins',
+                   f'Campanha de terça, sessão {SEMANAS_DE_HISTORICO + 1 - n}', 'diego.martins',
                    vagas=4, confirmados=4, faltas=1 if n in (3, 6) else 0, grupo='campanha-terca'),
-            Sessao('qui', n, '19:00', '22:00', 'tormenta20', f'Tormenta20: {AVENTURAS[n - 1]}', 'bruno.almeida',
+            Sessao('qui', n, '19:00', '22:00', 'tormenta20', AVENTURAS[n - 1], 'bruno.almeida',
                    vagas=4, confirmados=4 if n % 2 else 3, faltas=1 if n in (2, 4, 7) else 0,
                    nivel=Mesa.Nivel.INICIANTE, publico='novos'),
-            Sessao('sex', n, '19:00', '22:00', 'ordem-paranormal', f'Ordem Paranormal: {CASOS[n - 1]}',
+            Sessao('sex', n, '19:00', '22:00', 'ordem-paranormal', CASOS[n - 1],
                    'camila.rocha', vagas=5, confirmados=5, espera=1 + n % 2, faltas=1 if n in (2, 5) else 0,
                    publico='voltam'),
         ]
@@ -220,7 +221,7 @@ def historico():
                        publico='voltam', cancelada=n == 4),
             ]
         if n in (2, 3, 5):
-            sessoes.append(Sessao('sab', n, '17:00', '20:00', 'terraforming-mars', 'Terraforming Mars: partida completa',
+            sessoes.append(Sessao('sab', n, '17:00', '20:00', 'terraforming-mars', 'Partida completa',
                                   'larissa.costa', vagas=3, confirmados=3, nivel=Mesa.Nivel.EXPERIENTE, publico='voltam'))
     sessoes += [
         # Duas mesas de Catan ao mesmo tempo: precisou dos 2 exemplares da loja. Na semana

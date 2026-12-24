@@ -32,7 +32,7 @@ def link_whatsapp(texto):
 
 def texto_da_mesa(mesa, estado, url):
     """Ex.:
-        Bora jogar? *Tormenta20: one-shot para iniciantes*
+        Bora jogar? *Tormenta20: A torre do mago*
         Quinta, 24/12, das 19h às 23h, na Dalaran Games
         2 vagas · R$ 16 por pessoa
         https://.../m/12/
@@ -40,7 +40,7 @@ def texto_da_mesa(mesa, estado, url):
     O *asterisco* é negrito no WhatsApp; o link no fim gera a prévia.
     """
     linhas = [
-        f'Bora jogar? *{mesa.titulo}*',
+        f'Bora jogar? *{mesa.titulo_com_jogo}*',
         f'{dia_e_data(mesa.inicio)}, das {hora(mesa.inicio)} às {hora(mesa.fim)}, na {mesa.loja.nome}',
     ]
     if estado.situacao == Situacao.VAGAS:

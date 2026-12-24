@@ -20,7 +20,7 @@
         {% for item in painel.hoje %}
           <li class="linha-painel">
             <a class="linha-painel-mesa" href="{{ item.mesa.get_absolute_url }}">
-              <span><span class="horario">{{ item.mesa.inicio|hora }}–{{ item.mesa.fim|hora }}</span>{{ item.mesa.titulo }}</span>
+              <span><span class="horario">{{ item.mesa.inicio|hora }}–{{ item.mesa.fim|hora }}</span>{{ item.mesa.titulo_com_jogo }}</span>
               <c-icone nome="seta" />
             </a>
             <span class="nota">{{ item.vieram }} de {{ item.com_lugar }} chegaram</span>

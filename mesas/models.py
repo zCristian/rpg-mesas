@@ -263,6 +263,17 @@ class Mesa(models.Model):
     def __str__(self):
         return self.titulo
 
+    @property
+    def titulo_com_jogo(self):
+        """Para onde o jogo não aparece ao lado (WhatsApp, QR, listas): "Tormenta20: A torre do mago".
+
+        Só o título quando ele já diz o jogo ("Catan para quem já joga") ou
+        quando o jogo é escolhido na hora ("vários jogos").
+        """
+        if self.jogo.variados or self.jogo.nome.casefold() in self.titulo.casefold():
+            return self.titulo
+        return f'{self.jogo.nome}: {self.titulo}'
+
     def get_absolute_url(self):
         return reverse('mesas:mesa', kwargs={'pk': self.pk})
 

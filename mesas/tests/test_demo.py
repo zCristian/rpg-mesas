@@ -23,8 +23,8 @@ from mesas.models import EventoLoja, Jogo, Loja, LojaMembro, Mesa
 
 from .base import FUSO
 
-TORMENTA = 'Tormenta20: one-shot para iniciantes'
-DND = 'D&D: início de nova campanha'
+TORMENTA = 'A torre do mago'
+DND = 'Início de nova campanha'
 
 
 def em(dia, hora=15, mes=3, ano=2027):
@@ -98,7 +98,7 @@ class RenovacaoTests(DemoTestCase):
 
     def test_o_link_de_uma_mesa_de_exemplo_continua_abrindo(self):
         """A mesa de sexta, mandada no WhatsApp na quarta: abre na quinta e, depois do jogo, como encerrada."""
-        antes = self.mesa('Ordem Paranormal: o sítio abandonado', em(10))
+        antes = self.mesa('O sítio abandonado', em(10))
         self.visitar(em(11))
         depois = Mesa.objects.get(pk=antes.pk)
         self.assertEqual((depois.titulo, depois.inicio, depois.checkin_token), (antes.titulo, antes.inicio, antes.checkin_token))

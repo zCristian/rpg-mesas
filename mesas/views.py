@@ -358,7 +358,7 @@ def _contexto_da_mesa(request, pk):
         'url_de_entrar': _url_de_entrar(mesa),
         'link_whatsapp': compartilhar.link_whatsapp(compartilhar.texto_da_mesa(mesa, estado, url)),
         'previa': {
-            'titulo': mesa.titulo,
+            'titulo': mesa.titulo_com_jogo,
             'descricao': compartilhar.previa_da_mesa(mesa, estado),
             'url': url,
         },

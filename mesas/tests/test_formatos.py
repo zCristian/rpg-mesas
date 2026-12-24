@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 from django.test import SimpleTestCase
 
 from mesas import compartilhar, formatos
-from mesas.models import Loja, Mesa
+from mesas.models import Jogo, Loja, Mesa
 from mesas.services import EstadoDaMesa, Situacao
 
 FUSO = ZoneInfo('America/Sao_Paulo')
@@ -27,7 +27,7 @@ def mesa_da_historia(modelo=Loja.ModeloCobranca.HORA_MESA, confirmados=2):
     """4 vagas e R$ 80 pela mesa: com 2 confirmados, quem entrar paga 80 ÷ 4 = R$ 20."""
     loja = Loja(nome='Dalaran Games', cidade='Joinville', lugares=20, modelo_cobranca=modelo,
                 preco_hora=Decimal('20.00'), preco_entrada=Decimal('15.00'))
-    mesa = Mesa(loja=loja, titulo='Tormenta20: one-shot para iniciantes',
+    mesa = Mesa(loja=loja, jogo=Jogo(nome='Tormenta20'), titulo='A torre do mago',
                 inicio=quinta(19), fim=quinta(23), vagas=4)
     mesa.n_confirmados = confirmados
     return mesa
@@ -112,13 +112,25 @@ class CobrancaDaLojaTests(SimpleTestCase):
         self.assertEqual(formatos.cobranca_da_loja(loja), 'Sem taxa de mesa: só o consumo no local')
 
 
+class TituloComJogoTests(SimpleTestCase):
+    def test_diz_o_jogo_sem_repetir(self):
+        for jogo, variados, titulo, esperado in (
+            ('Tormenta20', False, 'A torre do mago', 'Tormenta20: A torre do mago'),
+            ('Catan', False, 'Catan para quem já joga', 'Catan para quem já joga'),
+            ('Dixit', False, 'dixit', 'dixit'),
+            ('Jogos de tabuleiro variados', True, 'Tarde na loja', 'Tarde na loja'),
+        ):
+            with self.subTest(titulo):
+                self.assertEqual(Mesa(jogo=Jogo(nome=jogo, variados=variados), titulo=titulo).titulo_com_jogo, esperado)
+
+
 class CompartilharTests(SimpleTestCase):
     URL = 'https://rpg-mesas-production.up.railway.app/m/12/'
 
     def test_texto_da_mesa_e_o_exemplo_aprovado(self):
         texto = compartilhar.texto_da_mesa(mesa_da_historia(), EstadoDaMesa(Situacao.VAGAS, 2, 0), self.URL)
         self.assertEqual(texto, '\n'.join([
-            'Bora jogar? *Tormenta20: one-shot para iniciantes*',
+            'Bora jogar? *Tormenta20: A torre do mago*',
             'Quinta, 24/12, das 19h às 23h, na Dalaran Games',
             f'2 vagas · {R}20 por pessoa',
             self.URL,
