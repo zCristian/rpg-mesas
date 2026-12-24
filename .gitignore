@@ -27,3 +27,6 @@ design/bibliotecas/
 # Vídeos: o que design/filmar.py gera e o HyperFrames instalado (npm install em design/video/)
 design/video/node_modules/
 design/video/saida/
+
+# Ferramentas de desenho do agente designer (npm install em design/svg/)
+design/svg/node_modules/

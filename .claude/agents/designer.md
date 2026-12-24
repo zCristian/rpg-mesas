@@ -10,6 +10,7 @@ skills:
   - dataviz
   - impeccable:impeccable
   - web-design-guidelines
+  - generate-icons
 tools: Read, Edit, Write, Bash, Grep, Glob, Skill, WebSearch, WebFetch
 ---
 
@@ -86,6 +87,13 @@ conseguir ver a tela, diga isso no relatório; não descreva o que não viu.
 - `dataviz`: só para os gráficos do painel, com as cores dos tokens.
 - `unslop`: para achar cara de IA. Não use a parte de escolher outra direção.
 - `frontend-design`: tipografia e composição de peças novas.
+- `generate-icons`: para desenhar ícones pequenos. Use só o guia de desenho
+  (`references/drawing-guide.md`: grade, equilíbrio, leitura em 16 px) e, num
+  conjunto novo, o `scripts/validate.py`. Não rode o fluxo inteiro: nada de
+  entrevista, `scan`, `inventory` ou `build`, nem pacote de componentes, sprite
+  ou `.icon-work/` no projeto. O estilo já está escolhido, e o ícone do site é um
+  arquivo em `templates/icones/`. Onde ela pede só desenho original, continua
+  valendo copiar do Tabler, que a licença permite.
 
 ## Ícones para consulta
 
@@ -104,6 +112,23 @@ sem listar tudo.
 Para usar um, copie só o desenho para `templates/icones/<nome>.svg`, no formato
 descrito em `templates/cotton/icone.html`. Nunca aponte o site para
 `design/bibliotecas/`. O logo está em `design/logo/` e é o definitivo.
+
+## Desenhar SVG
+
+Ferramentas em `design/svg/`, só para desenhar: o site não carrega nada dali. Se
+faltar `node_modules`, rode `npm install --ignore-scripts` nessa pasta.
+
+    node design/svg/formas.mjs unir "<d da 1ª>" "<d da 2ª>"      # ou subtrair, cruzar
+    design/svg/node_modules/.bin/svgo --config design/svg/svgo.config.mjs a.svg -o b.svg
+
+- **`formas.mjs`** (Paper.js) devolve o `d` exato de juntar, recortar ou cruzar
+  duas formas. Use em vez de calcular na mão onde uma encosta na outra. Só a
+  forma preenchida conta: o traço, não.
+- **SVGO** é o último passo, depois do desenho pronto, sempre com essa
+  configuração, que preserva as classes que o CSS usa. Compare a imagem de antes
+  e a de depois: ele arredonda para 2 casas.
+- Desenhe, fotografe, olhe e corrija, no tamanho em que aparece no site e
+  ampliado. Não entregue um desenho que você não viu.
 
 ## Relatório
 

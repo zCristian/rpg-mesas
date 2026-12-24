@@ -18,3 +18,17 @@ O `impeccable` é um plugin do Claude Code, instalado só neste projeto e neste
 computador: `claude plugin marketplace add pbakaus/impeccable --scope local` e
 `claude plugin install impeccable@impeccable --scope local`. A telemetria dele
 está desligada em `.impeccable/config.json`.
+
+A skill `generate-icons` (`.claude/skills/`) vem de
+[sergiobanhos/generate-icons](https://github.com/sergiobanhos/generate-icons),
+commit `e407e6d28d8a6f4c4a81f31da6c7bc18380e7712`, licença MIT, sem as pastas
+`docs/` e `examples/`. O agente usa só o guia de desenho e o validador.
+
+## Ferramentas de SVG
+
+Ficam em `design/svg/` (`npm install --ignore-scripts` lá dentro) e não vão para o site.
+
+| Ferramenta | Versão | Licença | Para quê |
+|---|---|---|---|
+| [Paper.js](https://github.com/paperjs/paper.js) (`paper-jsdom`) | 0.17.0 | MIT | Juntar, recortar e cruzar formas: `design/svg/formas.mjs` |
+| [SVGO](https://github.com/svg/svgo) | 4.1.0 | MIT | Limpar o SVG pronto: `design/svg/svgo.config.mjs` |

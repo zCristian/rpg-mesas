@@ -1,0 +1,10 @@
+{
+  "name": "vai-rolar-svg",
+  "private": true,
+  "type": "module",
+  "description": "Só para desenhar (agente designer). O site não usa nada daqui.",
+  "dependencies": {
+    "paper-jsdom": "0.17.0",
+    "svgo": "4.1.0"
+  }
+}
