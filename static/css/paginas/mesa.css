@@ -18,24 +18,41 @@
   margin: 0;
 }
 
-/* A situação, embaixo dos lugares: no meio, como as peças; com os nomes em
-   pílulas (mais de 10 lugares), à esquerda, como eles. */
+/* Os lugares começam na margem, com a primeira peça no eixo da de quem organiza,
+   no título (a mesma largura de .cabecalho-peca): a margem negativa desconta a sobra da coluna,
+   que existe para o nome caber embaixo da peça. (2026-12-24) */
+.mesa-lugares .assentos {
+  --peca: 3.75rem;
+  --coluna: max(min(calc(100% / var(--colunas)), 5.75rem), 4rem);
+  justify-content: flex-start;
+  max-width: calc(var(--colunas) * 5.75rem);
+  margin-left: calc((min(4.25rem, 17.5vw) - var(--coluna)) / 2);
+}
+
+.mesa-lugares .assento {
+  flex-basis: var(--coluna);
+  font-size: 0.85rem;
+}
+
+.mesa-lugares .chegadas {
+  --colunas: var(--no-celular);
+}
+
+.mesa-lugares .presenca {
+  text-align: left;
+}
+
+.mesa-lugares .presenca .jogadores {
+  justify-content: flex-start;
+}
+
+/* A situação, embaixo dos lugares e na mesma margem. */
 .mesa-situacao {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.35rem 0.6rem;
   margin-top: 0.875rem;
-}
-
-.assentos ~ .mesa-situacao,
-.presenca ~ .mesa-situacao {
-  justify-content: center;
-}
-
-/* Quem já chegou (qr.css), aqui sem o código ao lado: as peças ficam juntas, no meio. */
-.mesa-lugares .chegadas {
-  max-width: calc(var(--colunas) * 8.5rem);
 }
 
 .mesa-lugares .presenca-prazo {

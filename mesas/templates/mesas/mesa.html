@@ -64,7 +64,7 @@
               {% if estado.aceita_inscricao and estado.situacao != "lotada" %}<span class="{% if a_vista or participacao.ve_chegadas %}visually-hidden{% else %}nota{% endif %}">{{ mesa.confirmados }} de {{ mesa.vagas }} jogador{{ mesa.vagas|pluralize:"es" }} confirmado{{ mesa.confirmados|pluralize }}</span>{% endif %}
             </div>
             {% if estado.espera and estado.aceita_inscricao and estado.situacao != "lotada" %}
-              <p class="nota text-center mt-2">{{ estado.espera }} {% if estado.espera == 1 %}pessoa{% else %}pessoas{% endif %} na lista de espera.</p>
+              <p class="nota mt-2">{{ estado.espera }} {% if estado.espera == 1 %}pessoa{% else %}pessoas{% endif %} na lista de espera.</p>
             {% endif %}
           {% endif %}
         </section>
