@@ -7,6 +7,7 @@ __pycache__/
 
 # Banco local e arquivos enviados
 db.sqlite3
+teste.sqlite3
 media/
 
 # Segredos e configurações locais

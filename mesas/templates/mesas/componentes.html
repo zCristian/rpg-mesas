@@ -40,7 +40,7 @@
       <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
         <c-cabecalho titulo="Minhas mesas" />
         <c-cabecalho :titulo="mesa.titulo">
-          <c-slot name="peca"><c-assentos.peca>{{ mesa.organizador.inicial }}</c-assentos.peca></c-slot>
+          <c-slot name="peca"><c-assentos.peca :pessoa="mesa.organizador" /></c-slot>
           <c-slot name="acima">o jogo, antes do título</c-slot>
           outras linhas e botões, depois do detalhe
         </c-cabecalho>
@@ -249,8 +249,9 @@
 
     <article class="catalogo-item" id="c-assentos.peca">
       <h3><code>&lt;c-assentos.peca&gt;</code></h3>
-      <p class="catalogo-descricao">O hexágono de um lugar, usado no <code>assentos</code> e no <code>chegadas</code>. As cores vêm do <code>.assento</code> em volta, e a inicial ou o "+" vai entre as tags.</p>
+      <p class="catalogo-descricao">O hexágono de um lugar, usado no <code>assentos</code> e no <code>chegadas</code>. Com <code>pessoa</code>, traz a inicial e a cor que ela escolheu (<code>cosmeticos/catalogo.py</code>). O "+" vai entre as tags, e as outras cores vêm do <code>.assento</code> em volta.</p>
       <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        <li class="assento"><c-assentos.peca :pessoa="pessoa" /></li>
         <li class="assento assento-livre"><c-assentos.peca><c-icone nome="mais" /></c-assentos.peca></li>
       {% endverbatim %}{% endfilter %}</code></pre>
       <ul class="catalogo-exemplo assentos" style="--colunas: 4">
@@ -258,6 +259,11 @@
         <li class="assento assento-livre"><c-assentos.peca><c-icone nome="mais" /></c-assentos.peca></li>
         <li class="assento assento-fechado"><c-assentos.peca></c-assentos.peca></li>
         <li class="assento assento-aguarda"><c-assentos.peca>C</c-assentos.peca></li>
+      </ul>
+      <ul class="catalogo-exemplo assentos" style="--colunas: 4">
+        {% for pessoa in pessoas_com_cor %}
+          <li class="assento"><c-assentos.peca :pessoa="pessoa" /><span class="assento-nome">{{ pessoa.first_name }}</span></li>
+        {% endfor %}
       </ul>
     </article>
 

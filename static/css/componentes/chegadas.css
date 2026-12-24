@@ -1,7 +1,7 @@
 /*
  * Chegadas: quem tem lugar na mesa, na tela do QR, com as peças dos lugares
  * (assentos.css). Quem ainda não chegou é uma peça baixa e cinza; no check-in,
- * ela sobe e fica roxa. Vem depois de assentos.css.
+ * ela sobe e ganha a cor da pessoa. Vem depois de assentos.css.
  *
  * Template: templates/cotton/chegadas.html: <c-chegadas :inscricoes="inscricoes" />
  */
@@ -12,9 +12,14 @@
 }
 
 .assento-aguarda {
+  color: var(--bs-secondary-color);
+}
+
+/* Cinza na própria peça, para valer também sobre a cor que a pessoa escolheu
+   (aparencia.css): ela aparece quando a pessoa chega. */
+.assento-aguarda .assento-peca {
   --assento-face: var(--rm-borda);
   --assento-lado: var(--rm-borda);
-  color: var(--bs-secondary-color);
 }
 
 /* Baixa, a face cobre a lateral, como no botão apertado. Dentro do SVG, 5px são

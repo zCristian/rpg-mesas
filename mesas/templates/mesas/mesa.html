@@ -28,7 +28,7 @@
   {% endif %}
 
   <c-cabecalho :titulo="mesa.titulo">
-    <c-slot name="peca"><c-assentos.peca>{{ mesa.organizador.inicial }}</c-assentos.peca></c-slot>
+    <c-slot name="peca"><c-assentos.peca :pessoa="mesa.organizador" /></c-slot>
     <c-slot name="acima">
       <span class="linha-jogo">
         <c-tipo-de-jogo :jogo="mesa.jogo" />

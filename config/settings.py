@@ -102,6 +102,7 @@ INSTALLED_APPS = [
     'django_cotton.apps.SimpleAppConfig',
     'contas',
     'mesas',
+    'cosmeticos',
 ]
 
 # Modelo de usuário próprio (ver contas/models.py).
@@ -316,6 +317,11 @@ SOCIALACCOUNT_PROVIDERS = {
 # pelo Google cai na mesma conta, sem duplicar.
 SOCIALACCOUNT_EMAIL_AUTHENTICATION = True
 SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = True
+
+# Cosméticos: a peça de cada pessoa com a cor que ela escolheu (app cosmeticos).
+# Desligado por padrão: sem a variável, o site é o de antes, e a tabela deles
+# nem é lida. Ligar e desligar é só mudar a variável na hospedagem.
+COSMETICOS = env_bool('COSMETICOS')
 
 # Quem mantém o site (a LGPD pede que o responsável seja identificado) e o e-mail
 # para pedidos sobre dados pessoais e denúncias. Aparecem na política de

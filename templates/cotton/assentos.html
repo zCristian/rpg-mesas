@@ -18,7 +18,7 @@
       <li class="assento assento-{{ situacao }}{% if pessoa and pessoa == voce %} assento-voce{% endif %}"{% if not pessoa %} aria-hidden="true"{% endif %}>
         {% if situacao == "livre" and formulario %}<button type="submit" form="{{ formulario }}" class="assento-toque" tabindex="-1"></button>
         {% elif situacao == "livre" and link %}<a class="assento-toque" href="{{ link }}" tabindex="-1"></a>{% endif %}
-        <c-assentos.peca>{% if pessoa %}{{ pessoa.inicial }}{% elif situacao == "livre" and formulario or situacao == "livre" and link %}<c-icone nome="mais" />{% endif %}</c-assentos.peca>
+        <c-assentos.peca :pessoa="pessoa">{% if situacao == "livre" and formulario or situacao == "livre" and link %}<c-icone nome="mais" />{% endif %}</c-assentos.peca>
         <span class="assento-nome">{% if pessoa and pessoa == voce %}Você{% elif pessoa %}{{ pessoa.nome_publico }}{% elif situacao == "livre" %}Livre{% else %}Fechado{% endif %}</span>
       </li>
     {% endfor %}

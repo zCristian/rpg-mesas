@@ -57,6 +57,24 @@
   --rm-calor-3: #a084e5;
   --rm-calor-4: var(--rm-principal);
 
+  /* As cores que a pessoa escolhe para a peça dela (cosmeticos/catalogo.py), e a
+     lateral de cada uma: a mesma cor, mais escura. O roxo é o --rm-principal.
+     A letra branca se lê em todas (5:1 ou mais). */
+  --rm-cor-cobalto: #2558c9;
+  --rm-cor-cobalto-lado: #072e89;
+  --rm-cor-abissal: #0d6b7a;
+  --rm-cor-abissal-lado: #00404b;
+  --rm-cor-musgo: #4f6b17;
+  --rm-cor-musgo-lado: #2a4000;
+  --rm-cor-cobre: #a8461a;
+  --rm-cor-cobre-lado: #702100;
+  --rm-cor-vinho: #94204a;
+  --rm-cor-vinho-lado: #5c0025;
+  --rm-cor-feerico: #b52c93;
+  --rm-cor-feerico-lado: #7b0061;
+  --rm-cor-obsidiana: #34324c;
+  --rm-cor-obsidiana-lado: #110f22;
+
   --rm-fonte: 'Rubik', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
   /* O Bootstrap 5.3 lê as cores destas variáveis. As que terminam em -rgb

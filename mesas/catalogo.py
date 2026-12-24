@@ -16,6 +16,9 @@ from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone
 
+from cosmeticos.aparencia import Aparencia
+from cosmeticos.catalogo import CORES
+
 from .models import EventoLoja, Inscricao, Jogo, Loja, Mesa
 from .painel import Celula, Destaque, LinhaDoMapa, MapaDeCalor, SemanaDaEvolucao, TipoDoPainel, Variacao
 from .services import EstadoDaMesa, MinhaMesa, Situacao
@@ -41,6 +44,12 @@ def _sem_link(objeto):
 def _pessoa(nome, sobrenome, foto=''):
     pessoa = get_user_model()(username=nome.lower(), first_name=nome, last_name=sobrenome)
     pessoa.foto = foto  # a foto de verdade vem da conta Google, que um exemplo não tem
+    return pessoa
+
+
+def _com_cor(cor):
+    pessoa = _pessoa(cor.nome, '')
+    pessoa.aparencia = Aparencia(cor=cor.slug)
     return pessoa
 
 
@@ -102,6 +111,7 @@ def exemplos(filtro=None, agora=None):
         'pessoas': {'bruno': bruno, 'com_foto': _pessoa('Camila', 'Rocha', foto=static('img/icone-192.png')),
                     # Uma foto toda branca: sem o anel, ela some no topo do site.
                     'foto_branca': _pessoa('Diego', 'Lima', foto="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3Cpath fill='white' d='M0 0h1v1H0z'/%3E%3C/svg%3E")},
+        'pessoas_com_cor': [_com_cor(cor) for cor in CORES.values()],
         'formulario': formulario,
         'filtros': [
             {'rotulo': rotulo, 'url': f'{url}?filtro={valor}#c-filtros' if valor else f'{url}#c-filtros',

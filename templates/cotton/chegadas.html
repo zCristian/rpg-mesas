@@ -1,7 +1,7 @@
 {% load formatos lugares %}
 {% comment %}
   Quem já chegou, na tela do QR e na página da mesa: a peça de cada pessoa da mesa fica baixa e
-  cinza até o check-in, e então sobe, roxa, com o horário. Com mais de 10
+  cinza até o check-in, e então sobe, na cor da pessoa, com o horário. Com mais de 10
   pessoas, os nomes em pílulas.
   Recebe: inscricoes (as confirmadas); voce (quem está vendo).
   O id de cada lugar é o que faz a peça subir: o HTMX troca a lista inteira a
@@ -12,7 +12,7 @@
   <ul class="assentos chegadas" style="--no-celular: {{ inscricoes|length|colunas }}; --no-computador: {{ inscricoes|length|bloco }}">
     {% for inscricao in inscricoes %}
       <li class="assento{% if not inscricao.checkin_em %} assento-aguarda{% endif %}{% if inscricao.usuario == voce %} assento-voce{% endif %}" id="chegada-{{ inscricao.pk }}">
-        <c-assentos.peca>{{ inscricao.usuario.inicial }}</c-assentos.peca>
+        <c-assentos.peca :pessoa="inscricao.usuario" />
         <span class="assento-nome">{% if inscricao.usuario == voce %}Você{% else %}{{ inscricao.usuario.nome_publico }}{% endif %}</span>
         <span class="chegada-hora">{% if inscricao.checkin_em %}<span aria-hidden="true">✓</span><span class="visually-hidden">chegou às</span> {{ inscricao.checkin_em|hora }}{% else %}<span class="visually-hidden">ainda não chegou</span>{% endif %}</span>
       </li>

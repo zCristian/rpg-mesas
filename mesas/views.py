@@ -23,6 +23,8 @@ from django.utils.cache import patch_vary_headers
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
+from cosmeticos.aparencia import vestir
+
 from . import catalogo, compartilhar, demo, qr, services
 from .forms import MesaForm
 from .models import Inscricao, Jogo, Loja, Mesa
@@ -338,6 +340,7 @@ def _contexto_da_mesa(request, pk):
         for inscricao in mesa.inscricoes.filter(status=Inscricao.Status.CONFIRMADO)
         .select_related('usuario').order_by('entrou_em')
     ]
+    vestir([mesa.organizador, *jogadores])
     url = request.build_absolute_uri(mesa.get_absolute_url())
     participacao = services.participacao_na_mesa(mesa, request.user, estado, agora=agora)
     return {
@@ -371,6 +374,7 @@ def _presenca(mesa, agora=None):
     inscricoes = list(
         mesa.inscricoes.filter(status=Inscricao.Status.CONFIRMADO).select_related('usuario').order_by('entrou_em')
     )
+    vestir(inscricao.usuario for inscricao in inscricoes)
     return {
         'inscricoes': inscricoes,
         'chegaram': sum(1 for inscricao in inscricoes if inscricao.checkin_em),

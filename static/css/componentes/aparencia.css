@@ -1,0 +1,46 @@
+/*
+ * Aparência: a cor que a pessoa escolheu para a peça dela.
+ *
+ * Quem põe a classe é o <c-assentos.peca :pessoa="pessoa" />; a lista das cores
+ * está em cosmeticos/catalogo.py, e os valores, em base/tokens.css.
+ */
+
+.peca-cor-roxo {
+  --assento-face: var(--rm-principal);
+  --assento-lado: var(--rm-principal-lado);
+}
+
+.peca-cor-cobalto {
+  --assento-face: var(--rm-cor-cobalto);
+  --assento-lado: var(--rm-cor-cobalto-lado);
+}
+
+.peca-cor-abissal {
+  --assento-face: var(--rm-cor-abissal);
+  --assento-lado: var(--rm-cor-abissal-lado);
+}
+
+.peca-cor-musgo {
+  --assento-face: var(--rm-cor-musgo);
+  --assento-lado: var(--rm-cor-musgo-lado);
+}
+
+.peca-cor-cobre {
+  --assento-face: var(--rm-cor-cobre);
+  --assento-lado: var(--rm-cor-cobre-lado);
+}
+
+.peca-cor-vinho {
+  --assento-face: var(--rm-cor-vinho);
+  --assento-lado: var(--rm-cor-vinho-lado);
+}
+
+.peca-cor-feerico {
+  --assento-face: var(--rm-cor-feerico);
+  --assento-lado: var(--rm-cor-feerico-lado);
+}
+
+.peca-cor-obsidiana {
+  --assento-face: var(--rm-cor-obsidiana);
+  --assento-lado: var(--rm-cor-obsidiana-lado);
+}
