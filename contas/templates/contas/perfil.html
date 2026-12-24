@@ -1,9 +1,15 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Seu perfil · Vai Rolar{% endblock %}
-{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% if peca %}<script src="{% static 'js/peca.js' %}" defer></script>{% endif %}{% endblock %}
+{% partialdef email %}<div class="campo">
+  <span class="form-label">E-mail</span>
+  <div>{{ user.email }}</div>
+  <div class="form-text">Só você vê o seu e-mail.</div>
+</div>{% endpartialdef %}
 {% block content %}
   <section class="conta">
-    <div class="perfil-topo">
+    <div class="perfil-topo"{% if peca %} data-minha-peca{% endif %}>
       <c-avatar :pessoa="user" tamanho="grande" />
       <div>
         <h1 class="conta-titulo mb-0">{{ user.get_full_name|default:user.nome_publico }}</h1>
@@ -13,14 +19,13 @@
 
     <form class="formulario" method="post">
       {% csrf_token %}
+      {% if peca %}<c-escolher-cor :campo="peca.cor" />{% endif %}
       {% for campo in form %}<c-campo :campo="campo" />{% endfor %}
-      <div class="campo">
-        <span class="form-label">E-mail</span>
-        <div>{{ user.email }}</div>
-        <div class="form-text">Só você vê o seu e-mail.</div>
-      </div>
+      {% if not peca %}{% partial email %}{% endif %}
       <button type="submit" class="btn btn-primary w-100">Salvar</button>
     </form>
+    {# Com as cores, o e-mail desce: ao tocar numa delas, o "Salvar" continua à vista num celular baixo. #}
+    {% if peca %}<div class="mt-4">{% partial email %}</div>{% endif %}
 
     <form class="mt-4" method="post" action="{% url 'account_logout' %}">
       {% csrf_token %}

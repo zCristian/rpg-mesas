@@ -194,6 +194,7 @@ class PerfilTests(TestCase):
         resposta = self.client.post(reverse('contas:perfil'), {'first_name': '', 'last_name': 'Souza'})
         self.assertContains(resposta, 'is-invalid')
 
+    @override_settings(COSMETICOS=False)  # com eles ligados, o topo mostra a peça (cosmeticos/tests.py)
     def test_topo_mostra_a_inicial_sem_foto_e_a_foto_do_google(self):
         self.assertContains(self.client.get(reverse('mesas:home')), '<span class="avatar avatar-inicial" aria-hidden="true">A</span>', html=True)
         SocialAccount.objects.create(user=self.ana, provider='google', uid='1', extra_data={'picture': 'https://lh3.googleusercontent.com/a/ana'})

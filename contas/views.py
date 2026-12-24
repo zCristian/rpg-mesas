@@ -5,17 +5,26 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 
+from cosmeticos.aparencia import vestir
+from cosmeticos.forms import PecaForm
+
 from .forms import PerfilForm
 
 
 @login_required
 def perfil(request):
     form = PerfilForm(request.POST or None, instance=request.user)
-    if request.method == 'POST' and form.is_valid():
+    peca = None  # a cor da peça, só com os cosméticos ligados
+    if settings.COSMETICOS:
+        vestir([request.user])
+        peca = PecaForm(request.POST or None, atual=request.user.aparencia.cor)
+    if request.method == 'POST' and form.is_valid() and (peca is None or peca.is_valid()):
         form.save()
+        if peca:
+            peca.salvar(request.user)
         messages.success(request, 'Perfil atualizado.')
         return redirect('contas:perfil')
-    return render(request, 'contas/perfil.html', {'form': form})
+    return render(request, 'contas/perfil.html', {'form': form, 'peca': peca})
 
 
 def privacidade(request):
@@ -30,4 +39,5 @@ def termos(request):
 
 def _quem_responde():
     """Quem mantém o site e o e-mail de contato: ficam na hospedagem, não no código."""
-    return {'responsavel': settings.NOME_DO_RESPONSAVEL, 'email_de_contato': settings.EMAIL_DE_CONTATO}
+    return {'responsavel': settings.NOME_DO_RESPONSAVEL, 'email_de_contato': settings.EMAIL_DE_CONTATO,
+            'cosmeticos': settings.COSMETICOS}  # a política só fala da peça quando ela existe

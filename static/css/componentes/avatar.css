@@ -38,3 +38,21 @@
 .avatar-grande.avatar-foto {
   border-width: 3px;
 }
+
+/* Com os cosméticos ligados: a peça da pessoa (o <c-assentos.peca>, de assentos.css). */
+.avatar-peca {
+  --peca: 2rem;
+  --assento-face: var(--rm-principal);
+  --assento-lado: var(--rm-principal-lado);
+  display: block;
+  flex: none;
+  width: var(--peca);
+}
+
+.avatar-peca > .assento-peca {
+  width: 100%;
+}
+
+.avatar-peca-grande {
+  --peca: 4.25rem;
+}

@@ -23,7 +23,7 @@
   <c-cabecalho titulo="Componentes" detalhe="As peças das páginas, com exemplos de mentira. Só a equipe do site vê." />
 
   <nav class="catalogo-indice" aria-label="Índice dos componentes">
-    <p><a href="#gerais">Gerais</a>: <a href="#c-cabecalho">cabecalho</a>, <a href="#c-secao">secao</a>, <a href="#c-aviso-demo">aviso-demo</a>, <a href="#c-avatar">avatar</a>, <a href="#c-botao">botao</a>, <a href="#c-campo">campo</a>, <a href="#c-confirmacao">confirmacao</a>, <a href="#c-falha">falha</a>, <a href="#c-filtros">filtros</a>, <a href="#c-icone">icone</a>, <a href="#c-instalar">instalar</a>, <a href="#c-tipo-de-jogo">tipo-de-jogo</a>, <a href="#c-situacao">situacao</a>, <a href="#c-assentos">assentos</a>, <a href="#c-assentos.peca">assentos.peca</a>, <a href="#c-chegadas">chegadas</a>, <a href="#c-lugares">lugares</a>, <a href="#c-aceite">aceite</a></p>
+    <p><a href="#gerais">Gerais</a>: <a href="#c-cabecalho">cabecalho</a>, <a href="#c-secao">secao</a>, <a href="#c-aviso-demo">aviso-demo</a>, <a href="#c-avatar">avatar</a>, <a href="#c-botao">botao</a>, <a href="#c-campo">campo</a>, <a href="#c-confirmacao">confirmacao</a>, <a href="#c-escolher-cor">escolher-cor</a>, <a href="#c-falha">falha</a>, <a href="#c-filtros">filtros</a>, <a href="#c-icone">icone</a>, <a href="#c-instalar">instalar</a>, <a href="#c-tipo-de-jogo">tipo-de-jogo</a>, <a href="#c-situacao">situacao</a>, <a href="#c-assentos">assentos</a>, <a href="#c-assentos.peca">assentos.peca</a>, <a href="#c-chegadas">chegadas</a>, <a href="#c-lugares">lugares</a>, <a href="#c-aceite">aceite</a></p>
     <p><a href="#cartoes">Cartões</a>: <a href="#c-cartao.loja">cartao.loja</a>, <a href="#c-cartao.mesa">cartao.mesa</a>, <a href="#c-cartao.evento">cartao.evento</a>, <a href="#c-cartao.minha-mesa">cartao.minha-mesa</a>, <a href="#c-cartao.lado">cartao.lado</a></p>
     <p><a href="#painel">Painel</a>: <a href="#c-destaque">destaque</a>, <a href="#c-indicador">indicador</a>, <a href="#c-variacao">variacao</a>, <a href="#c-medidor">medidor</a>, <a href="#c-medida">medida</a>, <a href="#c-divisao">divisao</a>, <a href="#c-ranking.item">ranking.item</a>, <a href="#c-coluna">coluna</a>, <a href="#c-mapa-de-calor">mapa-de-calor</a>, <a href="#c-mais-mesas">mais-mesas</a>, <a href="#c-lista-compacta.item">lista-compacta.item</a></p>
     <p><a href="#so-css">Só CSS</a>: <a href="#css-alert">alert</a>, <a href="#css-selo">selo</a>, <a href="#css-legenda">legenda</a>, <a href="#css-lugar">lugar</a></p>
@@ -92,7 +92,7 @@
 
     <article class="catalogo-item" id="c-avatar">
       <h3><code>&lt;c-avatar&gt;</code></h3>
-      <p class="catalogo-descricao">A foto da conta Google, com um anel (uma foto branca sumiria no topo), ou, sem foto, a inicial. Pequeno (a barra do topo) ou grande (o perfil).</p>
+      <p class="catalogo-descricao">A foto da conta Google, com um anel (uma foto branca sumiria no topo), ou, sem foto, a inicial. Com os cosméticos ligados, a peça da pessoa. Pequeno (a barra do topo) ou grande (o perfil).</p>
       <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
         <c-avatar :pessoa="user" />
         <c-avatar :pessoa="user" tamanho="grande" />
@@ -104,6 +104,8 @@
         <c-avatar :pessoa="pessoas.com_foto" tamanho="grande" />
         <c-avatar :pessoa="pessoas.foto_branca" />
         <c-avatar :pessoa="pessoas.foto_branca" tamanho="grande" />
+        <c-avatar :pessoa="pessoas_com_cor.1" />
+        <c-avatar :pessoa="pessoas_com_cor.1" tamanho="grande" />
       </div>
     </article>
 
@@ -147,6 +149,15 @@
       <div class="catalogo-exemplo">
         <c-confirmacao exemplo />
       </div>
+    </article>
+
+    <article class="catalogo-item" id="c-escolher-cor">
+      <h3><code>&lt;c-escolher-cor&gt;</code></h3>
+      <p class="catalogo-descricao">As cores da peça, no perfil. A escolhida fica afundada, com o ✓. As cores vêm de <code>cosmeticos/catalogo.py</code>. No perfil, o <code>static/js/peca.js</code> mostra a cor na peça grande antes de salvar.</p>
+      <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
+        <c-escolher-cor :campo="peca.cor" />
+      {% endverbatim %}{% endfilter %}</code></pre>
+      <div class="catalogo-exemplo"><c-escolher-cor :campo="peca.cor" /></div>
     </article>
 
     <article class="catalogo-item" id="c-falha">

@@ -1,0 +1,72 @@
+/*
+ * Escolher a cor da peça: quatro por linha, cada uma com o nome embaixo.
+ * As peças vêm de assentos.css, e as cores, de aparencia.css.
+ *
+ * Template: templates/cotton/escolher_cor.html: <c-escolher-cor :campo="peca.cor" />
+ */
+
+.escolher-cor > legend {
+  float: none;
+  width: auto;
+}
+
+.escolher-cor-opcoes {
+  --peca: 3rem;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem 0.25rem;
+}
+
+.opcao-de-cor {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+/* O botão de opção cobre a peça e o nome, sem aparecer: o toque e o teclado são dele. */
+.opcao-de-cor > input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.opcao-de-cor:has(:focus-visible) {
+  border-radius: 0.5rem;
+  outline: 2px solid var(--rm-foco);
+  outline-offset: 3px;
+}
+
+.opcao-de-cor-marca {
+  visibility: hidden;
+}
+
+/* Escolhida: afundada, como o filtro ativo, com o ✓ e o nome em destaque. */
+.opcao-de-cor > :checked ~ .assento-peca {
+  --assento-lado: transparent;
+}
+
+.opcao-de-cor > :checked ~ .assento-peca .assento-face {
+  transform: translateY(calc(var(--peca) / 12)); /* a letra */
+}
+
+.opcao-de-cor > :checked ~ .assento-peca path.assento-face {
+  transform: translateY(5px); /* no desenho, que tem 60 de largura */
+}
+
+.opcao-de-cor > :checked ~ .assento-peca .opcao-de-cor-marca {
+  visibility: visible;
+}
+
+.opcao-de-cor > :checked ~ span:last-child {
+  font-weight: 700;
+}

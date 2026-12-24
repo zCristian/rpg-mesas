@@ -18,6 +18,7 @@ from django.utils import timezone
 
 from cosmeticos.aparencia import Aparencia
 from cosmeticos.catalogo import CORES
+from cosmeticos.forms import PecaForm
 
 from .models import EventoLoja, Inscricao, Jogo, Loja, Mesa
 from .painel import Celula, Destaque, LinhaDoMapa, MapaDeCalor, SemanaDaEvolucao, TipoDoPainel, Variacao
@@ -112,6 +113,7 @@ def exemplos(filtro=None, agora=None):
                     # Uma foto toda branca: sem o anel, ela some no topo do site.
                     'foto_branca': _pessoa('Diego', 'Lima', foto="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3Cpath fill='white' d='M0 0h1v1H0z'/%3E%3C/svg%3E")},
         'pessoas_com_cor': [_com_cor(cor) for cor in CORES.values()],
+        'peca': PecaForm(atual='cobalto'),
         'formulario': formulario,
         'filtros': [
             {'rotulo': rotulo, 'url': f'{url}?filtro={valor}#c-filtros' if valor else f'{url}#c-filtros',

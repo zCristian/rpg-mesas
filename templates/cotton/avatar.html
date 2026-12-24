@@ -1,9 +1,13 @@
 {% comment %}
   Avatar: a foto da conta Google ou, sem foto, a inicial do nome.
+  Com os cosméticos ligados, a peça da pessoa no lugar dos dois: a view ou o filtro
+  `vestida` (cosmeticos) já pôs a aparencia nela.
   Recebe: pessoa; tamanho ("grande", ou nada para o da barra do topo).
 {% endcomment %}
 <c-vars pessoa tamanho />
-{% if pessoa.foto %}
+{% if pessoa.aparencia %}
+  <span class="avatar-peca{% if tamanho %} avatar-peca-{{ tamanho }}{% endif %}"><c-assentos.peca :pessoa="pessoa" /></span>
+{% elif pessoa.foto %}
   <img class="avatar avatar-foto{% if tamanho %} avatar-{{ tamanho }}{% endif %}" src="{{ pessoa.foto }}" alt="" referrerpolicy="no-referrer">
 {% else %}
   <span class="avatar avatar-inicial{% if tamanho %} avatar-{{ tamanho }}{% endif %}" aria-hidden="true">{{ pessoa.inicial }}</span>

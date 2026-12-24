@@ -9,7 +9,9 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.management import CommandError, call_command
+from django.db import connection
 from django.test import SimpleTestCase, TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from mesas.models import Inscricao, LojaMembro
@@ -108,8 +110,6 @@ class NasPaginasTests(LojaTestCase):
     @override_settings(COSMETICOS=True)
     def test_ligar_custa_uma_consulta_por_lista_seja_qual_for_o_numero_de_pessoas(self):
         def consultas():
-            from django.db import connection
-            from django.test.utils import CaptureQueriesContext
             with CaptureQueriesContext(connection) as lidas:
                 self.abrir()
             return sum('cosmeticos_escolha' in c['sql'] for c in lidas)
@@ -118,6 +118,68 @@ class NasPaginasTests(LojaTestCase):
         for pessoa in self.jogadores[2:4]:
             Inscricao.objects.create(mesa=self.mesa, usuario=pessoa, status=Inscricao.Status.CONFIRMADO)
         self.assertEqual(consultas(), 1)
+
+
+@override_settings(COSMETICOS=True)
+class PerfilTests(TestCase):
+    url = '/perfil/'
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.ana = get_user_model().objects.create(username='ana', first_name='Ana', last_name='Souza')
+
+    def setUp(self):
+        self.client.force_login(self.ana)
+
+    def salvar(self, **dados):
+        return self.client.post(self.url, {'first_name': 'Ana', 'last_name': 'Souza', **dados}, follow=True)
+
+    def test_escolher_uma_cor_muda_a_peca_no_perfil_e_no_topo(self):
+        resposta = self.salvar(cor='musgo')
+        self.assertContains(resposta, 'Perfil atualizado.')
+        self.assertEqual(Escolha.objects.get().cor, 'musgo')
+        self.assertRegex(resposta.content.decode(), r'<span class="avatar-peca">\s*<span class="assento-peca peca-cor-musgo"')
+        self.assertRegex(resposta.content.decode(), r'<span class="avatar-peca avatar-peca-grande">\s*<span class="assento-peca peca-cor-musgo"')
+        self.assertRegex(resposta.content.decode(), r'<input[^>]*value="musgo"[^>]*checked')
+        self.salvar(cor='cobre')  # e muda de novo, na mesma linha
+        self.assertEqual(Escolha.objects.get().cor, 'cobre')
+
+    def test_salvar_so_o_nome_nao_conta_como_escolher(self):
+        self.assertRegex(self.client.get(self.url).content.decode(), r'<input[^>]*value="roxo"[^>]*checked')
+        self.salvar(cor='roxo', first_name='Aninha')
+        self.salvar()  # uma página aberta antes de as cores existirem
+        self.assertFalse(Escolha.objects.exists())
+        self.ana.refresh_from_db()
+        self.assertEqual(self.ana.first_name, 'Ana')
+
+    def test_voltar_para_o_roxo(self):
+        self.salvar(cor='vinho')
+        self.salvar(cor='roxo')
+        self.assertEqual(Escolha.objects.get().cor, 'roxo')
+
+    def test_uma_cor_que_nao_existe_nao_salva_nada(self):
+        self.assertNotContains(self.salvar(cor='branco', first_name='Bia'), 'Perfil atualizado.')
+        self.assertFalse(Escolha.objects.exists())
+        self.ana.refresh_from_db()
+        self.assertEqual(self.ana.first_name, 'Ana')
+
+    def test_o_topo_custa_uma_consulta_e_o_perfil_nao_repete(self):
+        for pagina in ('/', self.url):
+            with self.subTest(pagina=pagina), CaptureQueriesContext(connection) as lidas:
+                self.client.get(pagina)
+            self.assertEqual(sum('cosmeticos_escolha' in c['sql'] for c in lidas), 1)
+
+    def test_a_politica_de_privacidade_fala_da_peca_so_com_ela_ligada(self):
+        self.assertContains(self.client.get('/privacidade/'), 'Da sua peça:')
+        with override_settings(COSMETICOS=False):
+            self.assertNotContains(self.client.get('/privacidade/'), 'peça')
+
+    @override_settings(COSMETICOS=False)
+    def test_desligado_o_perfil_e_o_de_antes_e_nao_guarda_cor(self):
+        resposta = self.salvar(cor='musgo')
+        self.assertContains(resposta, 'avatar-inicial')
+        self.assertNotContains(resposta, 'escolher-cor')
+        self.assertFalse(Escolha.objects.exists())
 
 
 class VestirDemoTests(TestCase):

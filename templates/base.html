@@ -1,4 +1,4 @@
-{% load static formatos %}<!DOCTYPE html>
+{% load static formatos cosmeticos %}<!DOCTYPE html>
 <html lang="pt-br">
 <head>
   <meta charset="utf-8">
@@ -59,7 +59,7 @@
           <a class="barra-link" href="{% url 'mesas:minhas_mesas' %}">Minhas mesas</a>
           <a class="barra-link barra-link-destaque" href="{% url 'mesas:criar_mesa' %}">Criar mesa</a>
           <a class="barra-perfil" href="{% url 'contas:perfil' %}" title="Seu perfil">
-            <c-avatar :pessoa="user" />
+            {% with eu=user|vestida %}<c-avatar :pessoa="eu" />{% endwith %}
             <span class="visually-hidden">Seu perfil</span>
           </a>
         {% else %}
