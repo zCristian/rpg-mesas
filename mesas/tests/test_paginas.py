@@ -44,6 +44,7 @@ class PaginasTestCase(TestCase):
         cls.loja = Loja.objects.create(
             nome='Dalaran Games', slug='dalaran', endereco='Rua', cidade='Joinville', lugares=20,
             modelo_cobranca=Loja.ModeloCobranca.HORA_MESA, preco_hora=Decimal('20.00'), demonstracao=True,
+            demo_renovada_em=timezone.localdate(),  # em dia: as páginas não geram a agenda de exemplo por cima
         )
         cls.tormenta = Jogo.objects.create(nome='Tormenta20', slug='tormenta20', tipo=Jogo.Tipo.RPG)
         cls.catan = Jogo.objects.create(nome='Catan', slug='catan', tipo=Jogo.Tipo.TABULEIRO)
@@ -213,13 +214,13 @@ class PaginaDaLojaTests(PaginasTestCase):
 
     def test_aviso_de_demonstracao_e_fora_do_google(self):
         resposta = self.client.get(self.url_loja())
-        self.assertContains(resposta, 'as mesas são fictícias')
+        self.assertContains(resposta, 'mesas fictícias')
         self.assertContains(resposta, '<meta name="robots" content="noindex">', html=True)
 
     def test_loja_real_sem_aviso_e_indexavel(self):
         Loja.objects.filter(pk=self.loja.pk).update(demonstracao=False)
         resposta = self.client.get(self.url_loja())
-        self.assertNotContains(resposta, 'as mesas são fictícias')
+        self.assertNotContains(resposta, 'mesas fictícias')
         self.assertNotContains(resposta, 'noindex')
 
     def test_previa_do_link(self):

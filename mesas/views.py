@@ -23,7 +23,7 @@ from django.utils.cache import patch_vary_headers
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from . import catalogo, compartilhar, qr, services
+from . import catalogo, compartilhar, demo, qr, services
 from .forms import MesaForm
 from .models import Inscricao, Jogo, Loja, Mesa
 from .painel import PERIODO_PADRAO, PERIODOS, painel_da_loja, periodo_por_semanas
@@ -35,6 +35,7 @@ def home(request):
     O dado leva para a agenda da loja já filtrada, então só aparece com uma loja
     só. Com a segunda, é preciso decidir para onde ele leva; até lá, fica a lista.
     """
+    demo.manter_em_dia()
     agora = timezone.now()
     lojas = list(services.lojas_com_a_proxima_mesa(agora))
     dados = []
@@ -52,6 +53,7 @@ def home(request):
 
 def loja(request, slug):
     """Agenda da loja. Com HTMX (o filtro RPG/tabuleiro), devolve só a agenda."""
+    demo.manter_em_dia()
     loja = get_object_or_404(Loja, slug=slug)
     tipo = request.GET.get('tipo')
     if tipo not in Jogo.Tipo.values:
@@ -149,6 +151,7 @@ def checkin(request, pk, token):
 @login_required
 def painel(request, slug):
     """Painel da loja, só para a equipe. Com HTMX (a troca de período), devolve só o bloco do período."""
+    demo.manter_em_dia()
     loja = get_object_or_404(Loja, slug=slug)
     if not loja.e_da_equipe(request.user):
         return _sem_acesso(request, 'Este painel é só para a equipe da loja.', loja.get_absolute_url())

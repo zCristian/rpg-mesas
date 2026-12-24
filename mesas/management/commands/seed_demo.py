@@ -1,15 +1,20 @@
 """Cria os dados da demo: a loja Dalaran com agenda, jogadores e histórico.
 
     python manage.py seed_demo             # primeira vez
-    python manage.py seed_demo --recriar   # gera a agenda de novo (datas de hoje)
+    python manage.py seed_demo --recriar   # do zero: apaga tudo da loja demo, até as mesas de teste
+    python manage.py seed_demo --renovar   # se for outro dia, traz a agenda para hoje
+                                           # (o site faz sozinho, todo dia; ver mesas/demo.py)
     python manage.py seed_demo --se-vazio  # só cria se a loja demo estiver vazia
                                            # (usado a cada início do servidor; ver bin/iniciar.sh)
 
-As datas são relativas a hoje: rode com --recriar no dia da apresentação para
-a agenda ficar "desta semana". A programação segue a história da nota
-"08 - Demo para apresentação": a mesa de Tormenta na quinta à noite com 2
+As datas são relativas ao dia em que roda. A programação segue a história da
+nota "08 - Demo para apresentação": a mesa de Tormenta na quinta à noite com 2
 vagas e R$12 por pessoa, uma mesa lotada com lista de espera e 8 semanas de
 histórico (check-ins e faltas) para o painel da loja.
+
+Ao renovar, fica o que é de pessoas de verdade e ainda não passou: a mesa que
+alguém criou, os eventos cadastrados e o que a equipe mudou na loja. As mesas
+de exemplo voltam ao que eram, no mesmo endereço, para os links continuarem.
 
 Tudo cabe no horário da loja (`ABERTA`). Nas festas de fim de ano (`FECHADA`),
 a mesa muda para o dia aberto mais perto: sem isso, o painel de janeiro
@@ -26,8 +31,12 @@ contar uma história:
   mesmo tempo (de novo na próxima quinta, para o aviso do painel).
 A loja começa menor (terça, quinta e sexta) e cresce ao longo das semanas.
 
-Pode rodar em produção: os usuários da demo não têm senha (ninguém entra
-com eles) e só os dados da loja demo são apagados, e só com --recriar.
+Pode rodar em produção: os usuários da demo não têm senha (ninguém entra com
+eles), e só os dados da loja demo são apagados. Se ela virar uma loja de verdade
+(sem "demonstração" no admin), o comando não mexe mais nela.
+
+Quem abre o site pode estar esperando a agenda se renovar, então as mesas e as
+inscrições são montadas na memória e gravadas de uma vez, em poucas consultas.
 """
 
 import random
@@ -39,6 +48,7 @@ from decimal import Decimal
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from mesas.models import EventoLoja, Inscricao, Jogo, Loja, LojaMembro, Mesa
@@ -106,6 +116,7 @@ JOGADORES = [
     ('tatiana.moraes', 'Tatiana', 'Moraes'), ('vinicius.lacerda', 'Vinícius', 'Lacerda'),
     ('wesley.queiroz', 'Wesley', 'Queiroz'), ('yasmin.freire', 'Yasmin', 'Freire'),
 ]
+PESSOAS_DA_DEMO = [EQUIPE, *ORGANIZADORES, *JOGADORES]
 SEMANAS_DE_HISTORICO = 8
 
 DIAS = {'seg': 0, 'ter': 1, 'qua': 2, 'qui': 3, 'sex': 4, 'sab': 5, 'dom': 6}
@@ -289,7 +300,11 @@ class Command(BaseCommand):
         modo = parser.add_mutually_exclusive_group()
         modo.add_argument(
             '--recriar', action='store_true',
-            help='Apaga as mesas e eventos da loja demo e gera tudo de novo, com datas de hoje.',
+            help='Apaga todas as mesas e eventos da loja demo e gera tudo de novo, com datas de hoje.',
+        )
+        modo.add_argument(
+            '--renovar', action='store_true',
+            help='Se a agenda for de outro dia, gera de novo; o que as pessoas criaram e ainda não passou fica.',
         )
         modo.add_argument(
             '--se-vazio', action='store_true',
@@ -297,90 +312,138 @@ class Command(BaseCommand):
         )
 
     @transaction.atomic
-    def handle(self, *args, recriar=False, se_vazio=False, **options):
-        if se_vazio:
-            loja = Loja.objects.filter(slug=LOJA['slug']).first()
-            if loja and (loja.mesas.exists() or loja.eventos.exists()):
-                # Não toca nem na loja: a equipe pode ter mudado lugares ou preço no admin.
-                self.stdout.write('Loja demo já tem dados; nada a fazer.')
-                return
-
+    def handle(self, *args, recriar=False, renovar=False, se_vazio=False, **options):
         self.agora = timezone.now()
         self.hoje = timezone.localdate()
+
+        # Trava a loja: se duas visitas chegam juntas, a segunda espera a primeira e encontra tudo pronto.
+        loja = Loja.objects.select_for_update().filter(slug=LOJA['slug']).first()
+        if loja and not loja.demonstracao:
+            recusa = f'{loja} não é mais uma loja de demonstração. Nada foi mudado.'
+            if not (se_vazio or renovar):
+                raise CommandError(recusa)
+            self.stdout.write(recusa)
+            return
+        if se_vazio and loja and (loja.mesas.exists() or loja.eventos.exists()):
+            # Não toca nem na loja: a equipe pode ter mudado lugares ou preço no admin.
+            self.stdout.write('Loja demo já tem dados; nada a fazer.')
+            return
+        if renovar and loja and loja.demo_renovada_em == self.hoje:
+            self.stdout.write('A agenda da demo já é de hoje; nada a fazer.')
+            return
+        # Renovar mantém o que as pessoas fizeram na loja. Sem a data, a agenda é de uma versão
+        # anterior do comando: aí começa do zero.
+        self.manter = bool(renovar and loja and loja.demo_renovada_em)
+
         self.sorteio = random.Random(2026)  # sempre os mesmos "sorteios"
         self.ocupado = {}                   # username -> [(inicio, fim)] (uma pessoa, um lugar)
         self.grupos = {}
         self.visitas = Counter()            # username -> mesas em que fez check-in
         self.jogou = defaultdict(Counter)   # jogo -> username -> mesas em que fez check-in
+        self.inscricoes = []
 
-        loja = self.preparar_loja(recriar)
+        if not self.manter:
+            loja = self.preparar_loja(pode_apagar=recriar or renovar)
+        self.apagar_a_agenda(loja)
         jogos = self.criar_jogos()
         self.usuarios = self.criar_usuarios(loja)
 
         # Eventos primeiro: na vida real são marcados antes das mesas. Na semana das festas
         # não há nenhum: os lugares ficam para as mesas que mudaram de dia.
         if not any(fechada(self.hoje + timedelta(days=n)) for n in range(1, 8)):
-            for evento in EVENTOS:
-                self.criar_evento(loja, evento)
+            EventoLoja.objects.bulk_create([self.montar_evento(loja, evento) for evento in EVENTOS])
         # Quem organiza tem o horário guardado antes do sorteio dos jogadores: o Rafael,
         # que organiza o Catan das 19h30, não pode cair como jogador na Tormenta das 19h.
         # As mesas das festas vêm por último: mudam para um dia em que a pessoa esteja livre.
         na_ordem = sorted(PROGRAMACAO, key=lambda s: fechada(data_da_sessao(self.hoje, s.dia, s.semanas_atras)))
         # No mesmo horário, o grupo fixo antes: as outras mesas sorteiam entre quem sobrou.
         programacao = sorted(((s, *self.marcar(s)) for s in na_ordem), key=lambda item: (item[1], not item[0].grupo))
-        mesas = [self.criar_mesa(loja, jogos, s, inicio, fim) for s, inicio, fim in programacao]
+        mesas = [self.montar_mesa(loja, jogos, s, inicio, fim) for s, inicio, fim in programacao]
+        Mesa.objects.bulk_create(mesas)
+        Inscricao.objects.bulk_create(self.inscricoes)
 
-        # Rede de segurança: a programação acima não pode furar a capacidade.
-        pico = pico_de_ocupacao(loja, min(m.inicio for m in mesas))
-        if pico.lugares > loja.lugares:
-            raise CommandError(f'A programação passa da capacidade da loja: {pico}')
+        # Rede de segurança: a programação acima não pode furar a capacidade. Ao renovar não
+        # confere: a mesa de alguém pode ter ocupado o horário, e aí a página diz "loja cheia".
+        if not self.manter:
+            pico = pico_de_ocupacao(loja, min(m.inicio for m in mesas))
+            if pico.lugares > loja.lugares:
+                raise CommandError(f'A programação passa da capacidade da loja: {pico}')
 
+        loja.demo_renovada_em = self.hoje
+        loja.save(update_fields=['demo_renovada_em'])
         self.resumo(loja, mesas)
 
     # --- Etapas ---
 
-    def preparar_loja(self, recriar):
+    def preparar_loja(self, pode_apagar):
         dados = {k: v for k, v in LOJA.items() if k != 'slug'}
         loja, _ = Loja.objects.update_or_create(slug=LOJA['slug'], defaults=dados)
         n_mesas, n_eventos = loja.mesas.count(), loja.eventos.count()
-        if n_mesas or n_eventos:
-            if not recriar:
-                raise CommandError(
-                    f'A loja demo já tem {n_mesas} mesas e {n_eventos} eventos. '
-                    'Use --recriar para apagá-los e gerar tudo de novo (com as datas de hoje).'
-                )
-            loja.eventos.all().delete()
-            loja.mesas.all().delete()  # as inscrições vão junto (CASCADE)
+        if (n_mesas or n_eventos) and not pode_apagar:
+            raise CommandError(
+                f'A loja demo já tem {n_mesas} mesas e {n_eventos} eventos. '
+                'Use --recriar para apagá-los e gerar tudo de novo (com as datas de hoje).'
+            )
         return loja
 
-    def criar_jogos(self):
-        return {
-            slug: Jogo.objects.update_or_create(slug=slug, defaults={'nome': nome, 'tipo': tipo, 'variados': variados})[0]
-            for slug, nome, tipo, variados in JOGOS
+    def conferir(self, objeto, *relacoes):
+        """As regras do modelo, sem consultar o banco: chaves e unicidades quem confere é ele, ao gravar.
+
+        Ao renovar não confere: a programação é a mesma, e a equipe pode ter diminuído a loja.
+        """
+        if not self.manter:
+            objeto.full_clean(exclude=relacoes, validate_unique=False, validate_constraints=False)
+
+    def apagar_a_agenda(self, loja):
+        """Apaga as mesas e os eventos. Ao renovar, menos os das pessoas de verdade que ainda não passaram.
+
+        Guarda o endereço de cada mesa de exemplo: a que for gerada de novo, com a mesma
+        pessoa no mesmo horário, fica com ele, e o link mandado ontem continua abrindo.
+        """
+        mesas, eventos = loja.mesas.all(), loja.eventos.all()
+        if self.manter:
+            passou = Q(fim__lte=momento(self.hoje, '00:00'))
+            mesas = mesas.filter(passou | Q(organizador__username__in=[username for username, *_ in PESSOAS_DA_DEMO]))
+            eventos = eventos.filter(passou | Q(titulo__in=[evento.titulo for evento in EVENTOS]))
+        self.enderecos = {
+            (organizador, inicio): endereco
+            for organizador, inicio, *endereco in mesas.values_list('organizador', 'inicio', 'pk', 'checkin_token')
         }
+        mesas.delete()  # as inscrições vão junto (CASCADE)
+        eventos.delete()
+
+    def criar_jogos(self):
+        """Os jogos, por slug. Ao renovar, só cria os que faltam: a equipe pode ter mudado um nome no admin."""
+        jogos = {jogo.slug: jogo for jogo in Jogo.objects.filter(slug__in=[slug for slug, *_ in JOGOS])}
+        for slug, nome, tipo, variados in JOGOS:
+            if slug not in jogos or not self.manter:
+                jogos[slug], _ = Jogo.objects.update_or_create(
+                    slug=slug, defaults={'nome': nome, 'tipo': tipo, 'variados': variados})
+        return jogos
 
     def criar_usuarios(self, loja):
         User = get_user_model()
-        usuarios = {}
-        for username, nome, sobrenome in [EQUIPE, *ORGANIZADORES, *JOGADORES]:
-            usuario, criado = User.objects.get_or_create(username=username, defaults={
-                'first_name': nome, 'last_name': sobrenome, 'email': f'{username}@example.com',
-            })
-            if criado:
+        usuarios = {
+            usuario.username: usuario
+            for usuario in User.objects.filter(username__in=[username for username, *_ in PESSOAS_DA_DEMO])
+        }
+        for username, nome, sobrenome in PESSOAS_DA_DEMO:
+            if username not in usuarios:
+                usuario = User(username=username, first_name=nome, last_name=sobrenome, email=f'{username}@example.com')
                 usuario.set_unusable_password()  # ninguém entra com usuário de demo
                 usuario.save()
-            usuarios[username] = usuario
+                usuarios[username] = usuario
         LojaMembro.objects.get_or_create(
             loja=loja, usuario=usuarios[EQUIPE[0]], defaults={'papel': LojaMembro.Papel.DONO}
         )
         return usuarios
 
-    def criar_evento(self, loja, e):
+    def montar_evento(self, loja, e):
         data = data_da_sessao(self.hoje, e.dia, 0)
         evento = EventoLoja(loja=loja, titulo=e.titulo, descricao=e.descricao, lugares=e.lugares,
                             inicio=momento(data, e.inicio), fim=momento(data, e.fim))
-        evento.full_clean()
-        evento.save()
+        self.conferir(evento, 'loja')
+        return evento
 
     def marcar(self, s):
         """(início, fim) da mesa, com o horário já guardado para quem organiza."""
@@ -389,7 +452,8 @@ class Command(BaseCommand):
         self.reservar(s.organizador, inicio, fim)
         return inicio, fim
 
-    def criar_mesa(self, loja, jogos, s, inicio, fim):
+    def montar_mesa(self, loja, jogos, s, inicio, fim):
+        """A mesa, ainda por gravar. As inscrições dela vão para `self.inscricoes`."""
         organizador = self.usuarios[s.organizador]
 
         mesa = Mesa(
@@ -397,8 +461,9 @@ class Command(BaseCommand):
             descricao=s.descricao, inicio=inicio, fim=fim, vagas=s.vagas, nivel=s.nivel,
             status=Mesa.Status.CANCELADA if s.cancelada else Mesa.Status.ABERTA,
         )
-        mesa.full_clean()
-        mesa.save()
+        self.conferir(mesa, 'loja', 'jogo', 'organizador')
+        if endereco := self.enderecos.get((organizador.pk, inicio)):
+            mesa.pk, mesa.checkin_token = endereco
         mesa.destaque = s.destaque
 
         pessoas = self.escolher_jogadores(s, inicio, fim)
@@ -417,8 +482,8 @@ class Command(BaseCommand):
                 status=Inscricao.Status.CONFIRMADO if confirmado else Inscricao.Status.ESPERA,
                 checkin_em=inicio + timedelta(minutes=self.sorteio.randint(-25, 10)) if fez_checkin else None,
             )
-            inscricao.full_clean()
-            inscricao.save()
+            self.conferir(inscricao, 'mesa', 'usuario')
+            self.inscricoes.append(inscricao)
         return mesa
 
     # --- Regra "uma pessoa, um lugar por horário" ---

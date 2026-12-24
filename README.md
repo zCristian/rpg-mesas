@@ -32,13 +32,16 @@ Não há senha. Em produção, só pelo Google. No computador local, também por
 
 ```bash
 python manage.py seed_demo            # loja Dalaran, agenda da semana, jogadores e histórico
-python manage.py seed_demo --recriar  # gera de novo com as datas de hoje (rodar no dia da apresentação)
+python manage.py seed_demo --recriar  # do zero: apaga tudo da loja demo, até as mesas de teste
+python manage.py seed_demo --renovar  # se for outro dia, traz a agenda para hoje (o site faz sozinho)
 python manage.py seed_demo --se-vazio # só cria se a loja demo estiver vazia (usado no início do servidor)
 ```
 
 As datas são relativas ao dia em que o comando roda. Os usuários da demo não têm senha; para entrar no admin, use o seu `createsuperuser`. Localmente, dá para entrar no site como qualquer um deles pelo código no e-mail (veja acima).
 
-Em produção, a agenda envelhece com o tempo. Para atualizá-la sem terminal: no admin, em **Lojas**, marque a Dalaran Games, escolha a ação **"Atualizar as datas da demo para esta semana"** e clique em **Executar**. A ação faz o mesmo que o `seed_demo --recriar`: apaga as mesas, inscrições e eventos fictícios da loja e gera tudo de novo a partir de hoje. A loja e os usuários continuam. Ela só funciona na loja de demonstração.
+A agenda da demo se renova sozinha: a primeira visita de cada dia à agenda, à página inicial ou ao painel gera tudo de novo, com datas a partir de hoje (`mesas/demo.py`). As mesas de exemplo voltam ao que eram, no mesmo endereço. Fica o que é de pessoas de verdade: a mesa que alguém criou, até passar, os eventos cadastrados e o que a equipe mudou na loja.
+
+Para apagar também as mesas de teste, antes de uma apresentação: no admin, em **Lojas**, marque a Dalaran Games, escolha a ação **"Refazer as mesas de exemplo e apagar as de teste"** e clique em **Executar** (o mesmo que `seed_demo --recriar`). A loja e os usuários continuam. Se a loja virar de verdade, basta desmarcar "demonstração" nela: nada disso mexe mais na agenda.
 
 ## Configuração
 

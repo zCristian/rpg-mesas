@@ -132,9 +132,11 @@ class RecriarAgendaDaDemoTests(TestCase):
         Mesa.objects.filter(loja=demo).update(inicio=timezone.now() - timedelta(days=30),
                                               fim=timezone.now() - timedelta(days=30) + timedelta(hours=4))
         resposta = self.acao(demo)
-        self.assertContains(resposta, 'Datas da demo atualizadas')
+        self.assertContains(resposta, 'As mesas de exemplo foram refeitas')
         self.assertContains(resposta, 'Mesa da história')
         self.assertTrue(Mesa.objects.filter(loja=demo, inicio__gt=timezone.now()).exists())
+        # A ficha da loja mostra o dia em que a agenda se renovou.
+        self.assertContains(self.client.get(reverse('admin:mesas_loja_change', args=[demo.pk])), 'Demonstração renovada em')
 
     def test_recusa_loja_que_nao_e_a_demo(self):
         outra = Loja.objects.create(nome='Yona', slug='yona', endereco='Rua', cidade='Joinville',

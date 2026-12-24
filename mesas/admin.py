@@ -52,8 +52,9 @@ class LojaAdmin(admin.ModelAdmin):
     list_filter = ['cidade', 'modelo_cobranca', 'demonstracao']
     search_fields = ['nome', 'cidade']
     prepopulated_fields = {'slug': ['nome']}
+    readonly_fields = ['demo_renovada_em']
     fieldsets = [
-        (None, {'fields': ['nome', 'slug', 'endereco', 'cidade', 'instagram', 'demonstracao']}),
+        (None, {'fields': ['nome', 'slug', 'endereco', 'cidade', 'instagram', 'demonstracao', 'demo_renovada_em']}),
         ('Capacidade e cobrança', {
             'fields': ['lugares', 'modelo_cobranca', 'preco_hora', 'preco_entrada'],
         }),
@@ -66,13 +67,13 @@ class LojaAdmin(admin.ModelAdmin):
         if change and 'lugares' in form.changed_data and obj.lugares > form.initial['lugares']:
             avisar_promovidas(request, self, services.liberar_lugares(obj, timezone.now()))
 
-    @admin.action(description='Atualizar as datas da demo para esta semana', permissions=['change'])
+    @admin.action(description='Refazer as mesas de exemplo e apagar as de teste', permissions=['change'])
     def recriar_agenda_da_demo(self, request, queryset):
         """O mesmo que `seed_demo --recriar`, sem terminal (decisão de 2026-12-22).
 
-        Apaga as mesas e os eventos da loja de demonstração e cria tudo de novo,
-        com datas a partir de hoje. Só serve para a loja do seed_demo: em
-        qualquer outra loja, recusa sem mexer em nada.
+        As datas se renovam sozinhas, todo dia (demo.py). Esta ação é para antes de uma
+        apresentação: apaga também o que alguém criou testando, que a renovação deixa ficar.
+        Só serve para a loja do seed_demo: em qualquer outra, recusa sem mexer em nada.
         """
         lojas = list(queryset)
         if len(lojas) != 1 or lojas[0].slug != LOJA_DA_DEMO['slug'] or not lojas[0].demonstracao:
@@ -86,11 +87,11 @@ class LojaAdmin(admin.ModelAdmin):
         try:
             call_command('seed_demo', '--recriar', stdout=saida)
         except CommandError as erro:
-            self.message_user(request, f'As datas da demo não foram atualizadas: {erro}', messages.ERROR)
+            self.message_user(request, f'As mesas de exemplo não foram refeitas: {erro}', messages.ERROR)
             return
         # Do resumo do comando, a linha da mesa da história (dia e vagas).
         historia = next((linha.strip() for linha in saida.getvalue().splitlines() if 'Mesa da história' in linha), '')
-        self.message_user(request, f'Datas da demo atualizadas: as mesas fictícias foram geradas de novo a partir de hoje. {historia}', messages.SUCCESS)
+        self.message_user(request, f'As mesas de exemplo foram refeitas a partir de hoje, e as de teste, apagadas. {historia}', messages.SUCCESS)
 
 
 # --- Jogo ---

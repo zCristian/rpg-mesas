@@ -101,6 +101,10 @@ class Loja(models.Model):
             'e ficam fora dos buscadores (Google).'
         ),
     )
+    demo_renovada_em = models.DateField(
+        'demonstração renovada em', null=True, blank=True, editable=False,
+        help_text='O dia em que a agenda de exemplo foi gerada. Ela se renova sozinha, na primeira visita de cada dia.',
+    )
 
     class Meta:
         ordering = ['nome']
