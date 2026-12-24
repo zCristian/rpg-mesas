@@ -18,12 +18,16 @@
 
   .cartela { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; z-index: 3; }
   .cartela p { font-size: 104px; line-height: 1.16; font-weight: 700; letter-spacing: -0.02em; }
+  #abertura { z-index: 1; } /* o celular sobe na frente do texto */
   #fechamento p { font-size: 68px; font-weight: 500; margin-top: 72px; }
   #logo { width: 660px; display: block; }
 
   .legenda { position: absolute; left: 0; top: 76px; width: 1080px; height: 220px; z-index: 3; }
   .legenda p { height: 220px; display: flex; flex-direction: column; justify-content: center; text-align: center; font-size: 70px; line-height: 1.18; font-weight: 700; letter-spacing: -0.01em; }
   .legenda p span { display: block; }
+
+  /* Embaixo do celular, quando o roteiro pede: telas sem a faixa "Demonstração". */
+  .aviso { position: absolute; left: 0; top: 1864px; width: 1080px; text-align: center; font-size: 30px; line-height: 40px; color: #5a5970; z-index: 3; }
 
   /* O celular: a tela tem 780 x 1440, o tamanho exato da filmagem. */
   #celular { position: absolute; left: 128px; top: 350px; width: 824px; height: 1484px; border-radius: 76px; background: #1c1b2e; box-shadow: 0 18px 0 #c9cad6; z-index: 2; }
@@ -42,6 +46,7 @@
   </div></div>
 
   {{LEGENDAS}}
+  {{AVISO}}
   <div id="fechamento" class="clip cartela" data-start="{{ACABA}}" data-duration="{{FIM}}" data-track-index="1">
     <img id="logo" src="assets/vai-rolar-palavra.svg" alt="Vai Rolar">
     <p>{{FECHAMENTO}}</p>

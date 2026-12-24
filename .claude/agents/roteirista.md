@@ -25,7 +25,8 @@ a sessão principal, que conversa com o usuário: ele decide, e não escreve có
   tela não diz sozinha, e nunca promete o que o site não faz.
 - Cada legenda fica pelo menos 2 segundos, e a tela com o resultado, 3.
 - As telas são as do site de verdade, com a faixa "Demonstração": não a esconda,
-  porque a loja é real e as mesas são inventadas. Nada de conta de gente real.
+  porque a loja é real e as mesas são inventadas. O painel e a tela do QR não têm
+  a faixa: nesses, use "aviso" no roteiro ("Mesas e números de exemplo"). Nada de conta de gente real.
 
 ## Como fazer
 
