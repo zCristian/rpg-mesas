@@ -1,0 +1,30 @@
+{% load formatos lugares %}
+{% comment %}
+  Quem já chegou, na tela do QR: a peça de cada pessoa da mesa fica baixa e
+  cinza até o check-in, e então sobe, roxa, com o horário. Com mais de 10
+  pessoas, os nomes em pílulas.
+  Recebe: inscricoes (as confirmadas).
+  O id de cada lugar é o que faz a peça subir: o HTMX troca a lista inteira a
+  cada 5 s e anima só quem mudou (ver chegadas.css).
+{% endcomment %}
+<c-vars inscricoes />
+{% if inscricoes|em_pecas %}
+  <ul class="assentos chegadas" style="--no-celular: {{ inscricoes|length|colunas }}; --no-computador: {{ inscricoes|length|bloco }}">
+    {% for inscricao in inscricoes %}
+      <li class="assento{% if not inscricao.checkin_em %} assento-aguarda{% endif %}" id="chegada-{{ inscricao.pk }}">
+        <c-assentos.peca>{{ inscricao.usuario.inicial }}</c-assentos.peca>
+        <span class="assento-nome">{{ inscricao.usuario.nome_publico }}</span>
+        <span class="chegada-hora">{% if inscricao.checkin_em %}<span aria-hidden="true">✓</span><span class="visually-hidden">chegou às</span> {{ inscricao.checkin_em|hora }}{% else %}<span class="visually-hidden">ainda não chegou</span>{% endif %}</span>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <ul class="jogadores">
+    {% for inscricao in inscricoes %}
+      <li{% if inscricao.checkin_em %} class="jogador-chegou"{% endif %}>
+        {% if inscricao.checkin_em %}<span aria-hidden="true">✓</span> {% endif %}{{ inscricao.usuario.nome_publico }}
+        {% if inscricao.checkin_em %}<span class="nota"><span class="visually-hidden">chegou às</span> {{ inscricao.checkin_em|hora }}</span>{% else %}<span class="visually-hidden">ainda não chegou</span>{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% endif %}

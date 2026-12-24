@@ -21,6 +21,7 @@ from django.utils import timezone
 from django.views.defaults import server_error
 
 from mesas import services
+from mesas.formatos import hora
 from mesas.models import EventoLoja, Inscricao, Jogo, Loja, LojaMembro, Mesa
 
 from .base import assert_pedaco
@@ -708,6 +709,62 @@ class QrDoCheckinPaginaTests(MesaComCheckinAberto):
         ontem = timezone.now() - timedelta(days=1)
         Mesa.objects.filter(pk=self.agora.pk).update(inicio=ontem, fim=ontem + timedelta(hours=3))
         self.assertNotContains(self.client.get(self.url_qr('presenca_da_mesa'), headers=HTMX), 'hx-trigger')
+
+    def test_so_muda_a_peca_de_quem_acabou_de_chegar(self):
+        # O HTMX troca a lista a cada 5 s e anima quem mantém o id e muda de classe (chegadas.css).
+        self.client.force_login(self.mestre)
+        ana = Inscricao.objects.get(mesa=self.agora, usuario=self.ana)
+        espera = f'<li class="assento assento-aguarda" id="chegada-{ana.pk}">'
+        for nome in ('qr_da_mesa', 'presenca_da_mesa'):  # na página e no pedaço
+            with self.subTest(nome):
+                resposta = self.client.get(self.url_qr(nome))
+                self.assertContains(resposta, espera)
+                self.assertContains(resposta, 'ainda não chegou')
+        ana.checkin_em = timezone.now()
+        ana.save()
+        resposta = self.client.get(self.url_qr('presenca_da_mesa'), headers=HTMX)
+        self.assertContains(resposta, f'<li class="assento" id="chegada-{ana.pk}">')
+        self.assertContains(resposta, f'chegou às</span> {hora(ana.checkin_em)}')
+        self.assertNotContains(resposta, 'ainda não chegou')
+
+    def test_o_prazo_do_checkin_acompanha_o_relogio(self):
+        # Vai no pedaço que se atualiza: quem abre a tela antes da hora vê o check-in abrir.
+        self.client.force_login(self.mestre)
+        agora = timezone.now()
+        for inicio, prazo in ((agora + timedelta(hours=3), '</span> abre às'),
+                              (agora + timedelta(hours=1), 'Check-in aberto até as'),
+                              (agora - timedelta(hours=4), '</span> fechou às')):
+            with self.subTest(prazo):
+                Mesa.objects.filter(pk=self.agora.pk).update(inicio=inicio, fim=inicio + timedelta(hours=3))
+                self.assertContains(self.client.get(self.url_qr('presenca_da_mesa'), headers=HTMX), prazo)
+
+    def test_mesa_cancelada_com_a_tela_aberta_recarrega_e_diz_que_o_codigo_nao_vale(self):
+        self.client.force_login(self.mestre)
+        Mesa.objects.filter(pk=self.agora.pk).update(status=Mesa.Status.CANCELADA)
+        resposta = self.client.get(self.url_qr('presenca_da_mesa'), headers=HTMX)
+        self.assertEqual(resposta['HX-Redirect'], self.url_qr())
+        pagina = self.client.get(self.url_qr())
+        self.assertContains(pagina, 'Esta mesa foi cancelada')
+        self.assertNotContains(pagina, 'hx-trigger')  # e não pergunta mais
+
+    def test_sem_ninguem_na_mesa_nao_ha_conta(self):
+        Inscricao.objects.filter(mesa=self.agora).delete()
+        self.client.force_login(self.mestre)
+        resposta = self.client.get(self.url_qr())
+        self.assertContains(resposta, 'Ninguém tem lugar na mesa ainda.')
+        self.assertNotContains(resposta, '0 de 0')
+
+    def test_com_mais_de_10_pessoas_os_nomes_vao_em_pilulas(self):
+        Mesa.objects.filter(pk=self.agora.pk).update(vagas=11)
+        for n in range(10):
+            pessoa = get_user_model().objects.create(username=f'extra{n}', first_name=f'Pessoa{n}')
+            Inscricao.objects.create(mesa=self.agora, usuario=pessoa, status=Inscricao.Status.CONFIRMADO,
+                                     checkin_em=timezone.now() if n == 0 else None)
+        self.client.force_login(self.mestre)
+        resposta = self.client.get(self.url_qr())
+        self.assertContains(resposta, '1 de 11')
+        self.assertContains(resposta, 'class="jogador-chegou"', count=1)
+        self.assertNotContains(resposta, 'assento-aguarda')
 
     def test_sem_acesso_o_htmx_para_de_perguntar(self):
         self.client.force_login(self.ana)

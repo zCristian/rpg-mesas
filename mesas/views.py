@@ -194,6 +194,9 @@ def presenca_da_mesa(request, pk):
     if not mesa.pode_mostrar_qr(request.user):
         # Sessão vencida ou sem acesso: 286 é o código que manda o HTMX parar de perguntar.
         return HttpResponse(status=286)
+    if mesa.status == Mesa.Status.CANCELADA:
+        # Cancelada com a tela aberta: o código não vale mais, e a página inteira muda.
+        return _ir_para(request, reverse('mesas:qr_da_mesa', kwargs={'pk': pk}))
     resposta = render(request, 'mesas/qr.html#presenca', {'mesa': mesa, **_presenca(mesa)})
     patch_vary_headers(resposta, ['HX-Request'])
     return resposta

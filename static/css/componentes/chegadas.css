@@ -1,0 +1,70 @@
+/*
+ * Chegadas: quem tem lugar na mesa, na tela do QR, com as peças dos lugares
+ * (assentos.css). Quem ainda não chegou é uma peça baixa e cinza; no check-in,
+ * ela sobe e fica roxa. Vem depois de assentos.css.
+ *
+ * Template: templates/cotton/chegadas.html: <c-chegadas :inscricoes="inscricoes" />
+ */
+
+/* No celular, embaixo do código: até 5 peças numa linha. */
+.chegadas {
+  --colunas: var(--no-celular);
+}
+
+.assento-aguarda {
+  --assento-face: var(--rm-borda);
+  --assento-lado: var(--rm-borda);
+  color: var(--bs-secondary-color);
+}
+
+/* Baixa, a face cobre a lateral, como no botão apertado. Dentro do SVG, 5px são
+   5 das 60 unidades da largura (1/12), e a letra desce o mesmo tanto. */
+.assento-aguarda path.assento-face {
+  transform: translateY(5px);
+}
+
+.assento-aguarda span.assento-face {
+  color: var(--rm-tinta-suave);
+  transform: translateY(calc(var(--peca) / 12));
+}
+
+/* A linha do horário existe antes da chegada: nada muda de lugar quando ele aparece. */
+.chegada-hora {
+  min-height: 1.25em;
+  margin-top: -0.2rem;
+  color: var(--rm-bom);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* No computador, ao lado do código: um bloco, com peças maiores quando há menos gente. */
+@media (min-width: 768px) {
+  .chegadas {
+    --colunas: var(--no-computador);
+    --peca: calc(7.5rem - var(--colunas) * 1rem);
+    row-gap: 1rem;
+    max-width: none;
+  }
+
+  .chegadas .assento {
+    font-size: 1rem;
+  }
+
+  .chegada-hora {
+    font-size: 0.9rem;
+  }
+}
+
+/* A peça sobe um pouco além e assenta. O HTMX troca a lista inteira a cada 5 s,
+   mas põe quem já estava na tela (o mesmo id) primeiro com a classe antiga e só
+   depois com a nova: a transição acontece só em quem acabou de chegar. (Sem
+   container-type por aqui: com ele, o Chrome às vezes anima todas ao abrir.) */
+@media (prefers-reduced-motion: no-preference) {
+  .chegadas .assento-face {
+    transition: transform 0.45s cubic-bezier(0.3, 1.9, 0.5, 1), fill 0.2s, stroke 0.2s, color 0.2s;
+  }
+
+  .chegadas .assento-lado {
+    transition: fill 0.2s, stroke 0.2s;
+  }
+}

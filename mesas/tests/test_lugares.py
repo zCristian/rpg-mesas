@@ -4,7 +4,7 @@ from django.test import SimpleTestCase
 
 from mesas.models import Mesa
 from mesas.services import EstadoDaMesa, Situacao
-from mesas.templatetags.lugares import assentos, colunas, lugares
+from mesas.templatetags.lugares import assentos, bloco, colunas, em_pecas, lugares
 
 
 def mesa(vagas, confirmados):
@@ -55,3 +55,14 @@ class AssentosTests(SimpleTestCase):
 
     def test_ate_5_numa_linha_e_mais_que_isso_em_duas_parelhas(self):
         self.assertEqual([colunas(n) for n in range(1, 11)], [1, 2, 3, 4, 5, 3, 4, 4, 5, 5])
+
+
+class ChegadasTests(SimpleTestCase):
+    """Quem já chegou, na tela do QR: no computador, as peças ficam num bloco ao lado do código."""
+
+    def test_o_bloco_e_quase_quadrado(self):
+        self.assertEqual([bloco(n) for n in range(1, 11)], [1, 2, 2, 2, 3, 3, 3, 3, 3, 4])
+
+    def test_acima_de_10_pessoas_nao_ha_pecas(self):
+        self.assertTrue(em_pecas(['Ana'] * 10))
+        self.assertFalse(em_pecas(['Ana'] * 11))

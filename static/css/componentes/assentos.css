@@ -3,9 +3,11 @@
  * grande (5px, a diferença entre os dois desenhos do SVG).
  *
  * Template: templates/cotton/assentos.html: <c-assentos :mesa="mesa" :estado="estado" :jogadores="jogadores" />
+ * O hexágono é o <c-assentos.peca>, usado também na tela do QR (chegadas.css).
  */
 
 .assentos {
+  --peca: 3.75rem; /* a largura do hexágono; a letra acompanha */
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -54,7 +56,7 @@
 .assento-peca {
   position: relative;
   display: block;
-  width: min(3.75rem, 92%); /* em 320px, cinco peças não se encostam */
+  width: min(var(--peca), 92%); /* em 320px, cinco peças não se encostam */
 }
 
 .assento-peca > svg {
@@ -86,7 +88,7 @@ span.assento-face {
   align-items: center;
   justify-content: center;
   color: var(--rm-sobre-cor);
-  font-size: 1.5625rem;
+  font-size: calc(var(--peca) / 2.4);
   font-weight: 700;
   line-height: 1;
 }

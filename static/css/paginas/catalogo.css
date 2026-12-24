@@ -82,6 +82,11 @@
   gap: 0.75rem;
 }
 
+/* Na largura em que o componente fica na página (a coluna ao lado do QR). */
+.catalogo-coluna {
+  max-width: 20.25rem;
+}
+
 .catalogo-pilha {
   display: grid;
   gap: 0.75rem;

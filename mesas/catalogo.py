@@ -16,7 +16,7 @@ from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import EventoLoja, Jogo, Loja, Mesa
+from .models import EventoLoja, Inscricao, Jogo, Loja, Mesa
 from .painel import Celula, Destaque, LinhaDoMapa, MapaDeCalor, SemanaDaEvolucao, TipoDoPainel, Variacao
 from .services import EstadoDaMesa, MinhaMesa, Situacao
 
@@ -75,6 +75,9 @@ def exemplos(filtro=None, agora=None):
     grande = mesa('Torneio de Catan', catan, camila, com_entrada, noite)
     grande.vagas = 12
     cancelada = mesa('Catan de quinta', catan, camila, com_entrada, passada, status=Mesa.Status.CANCELADA)
+
+    def inscricao(numero, pessoa, chegou=None):
+        return Inscricao(pk=numero, usuario=pessoa, checkin_em=chegou)
 
     horas = [10, 14, 12, 18, 16, 20, 22, 19]
     pessoas = [8, 11, 9, 14, 12, 15, 18, 16]
@@ -155,6 +158,13 @@ def exemplos(filtro=None, agora=None):
             {'mesa': one_shot, 'estado': EstadoDaMesa(Situacao.VAGAS, vagas=2, espera=0), 'jogadores': [camila, diego], 'link': url},
             {'mesa': one_shot, 'estado': EstadoDaMesa(Situacao.VAGAS, vagas=1, espera=0), 'jogadores': [camila, diego], 'voce': diego},
             {'mesa': grande, 'estado': EstadoDaMesa(Situacao.VAGAS, vagas=10, espera=0), 'jogadores': [camila, diego], 'voce': diego},
+        ],
+        # A tela do QR: dois já chegaram, e acima de 10 pessoas.
+        'chegadas': [
+            [inscricao(1, camila, chegou=noite - timedelta(minutes=12)), inscricao(2, diego, chegou=noite - timedelta(minutes=5)),
+             inscricao(3, _pessoa('Elisa', 'Moraes')), inscricao(4, _pessoa('Felipe', 'Barros'))],
+            [inscricao(numero, pessoa, chegou=noite if numero < 6 else None)
+             for numero, pessoa in enumerate([camila, diego, bruno] * 4, start=1)],
         ],
         'mesa': one_shot,
         'outra_mesa': catan_entrada,

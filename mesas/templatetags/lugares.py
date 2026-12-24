@@ -1,11 +1,11 @@
 """Os lugares da mesa em hexágonos, como peças de jogo: {% load lugares %}.
 
-Os pequenos vão no cartão da agenda (<c-lugares>); os grandes, com o nome de
-quem entrou, na página da mesa (<c-assentos>).
+Os pequenos vão no cartão da agenda (<c-lugares>); os grandes, com o nome das
+pessoas, na página da mesa (<c-assentos>) e na tela do QR (<c-chegadas>).
 """
 
 from itertools import zip_longest
-from math import ceil
+from math import ceil, sqrt
 
 from django import template
 
@@ -52,3 +52,15 @@ def assentos(mesa, estado, jogadores):
 def colunas(quantos):
     """Quantas peças por linha, para as duas linhas ficarem parelhas: 5 → 5, 6 → 3 e 3, 7 → 4 e 3."""
     return quantos if quantos <= NUMA_LINHA else ceil(quantos / 2)
+
+
+@register.filter
+def bloco(quantos):
+    """Quantas peças por linha num bloco quase quadrado, ao lado do QR: 1 → 1, 4 → 2, 5 → 3, 9 → 3, 10 → 4."""
+    return ceil(sqrt(quantos))
+
+
+@register.filter
+def em_pecas(pessoas):
+    """Se as pessoas cabem em hexágonos. Com mais de LIMITE, a página mostra os nomes em pílulas."""
+    return len(pessoas) <= LIMITE
