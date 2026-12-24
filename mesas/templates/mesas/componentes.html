@@ -153,11 +153,11 @@
 
     <article class="catalogo-item" id="c-escolher-peca">
       <h3><code>&lt;c-escolher-peca&gt;</code></h3>
-      <p class="catalogo-descricao">As opções da tela "Sua peça", já desenhadas: a cor e a borda (<code>cosmeticos/catalogo.py</code>). A cor escolhida afunda e leva o ✓; a borda, um fundo.</p>
+      <p class="catalogo-descricao">As opções da tela "Sua peça", já desenhadas: a cor, os padrões simples, os temáticos e a borda (<code>cosmeticos/catalogo.py</code>). A cor escolhida afunda e leva o ✓; as outras, um fundo.</p>
       <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
-        {% for aba in form.abas %}<c-escolher-peca :aba="aba" letra="B" />{% endfor %}
+        {% for grupo in aba.grupos %}<c-escolher-peca :grupo="grupo" letra="B" />{% endfor %}
       {% endverbatim %}{% endfilter %}</code></pre>
-      {% for aba in peca.abas %}<div class="catalogo-exemplo peca-cor-roxo"><c-escolher-peca :aba="aba" letra="B" /></div>{% endfor %}
+      {% for aba in peca.abas %}<div class="catalogo-exemplo peca-cor-roxo">{% for grupo in aba.grupos %}<c-escolher-peca :grupo="grupo" letra="B" />{% endfor %}</div>{% endfor %}
     </article>
 
     <article class="catalogo-item" id="c-falha">
@@ -260,7 +260,7 @@
 
     <article class="catalogo-item" id="c-assentos.peca">
       <h3><code>&lt;c-assentos.peca&gt;</code></h3>
-      <p class="catalogo-descricao">O hexágono de um lugar, usado no <code>assentos</code> e no <code>chegadas</code>. Com <code>pessoa</code>, traz a inicial e a cor que ela escolheu (<code>cosmeticos/catalogo.py</code>). O "+" vai entre as tags, e as outras cores vêm do <code>.assento</code> em volta.</p>
+      <p class="catalogo-descricao">O hexágono de um lugar, usado no <code>assentos</code> e no <code>chegadas</code>. Com <code>pessoa</code>, traz a inicial, a cor, o padrão e a borda que ela escolheu (<code>cosmeticos/catalogo.py</code>). O "+" vai entre as tags, e as outras cores vêm do <code>.assento</code> em volta.</p>
       <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
         <li class="assento"><c-assentos.peca :pessoa="pessoa" /></li>
         <li class="assento assento-livre"><c-assentos.peca><c-icone nome="mais" /></c-assentos.peca></li>
@@ -275,6 +275,10 @@
         {% for pessoa in pessoas_com_cor %}
           <li class="assento"><c-assentos.peca :pessoa="pessoa" /><span class="assento-nome">{{ pessoa.first_name }}</span></li>
         {% endfor %}
+      </ul>
+      <p class="catalogo-descricao">Os padrões, simples e temáticos.</p>
+      <ul class="catalogo-exemplo assentos" style="--colunas: 5">
+        {% for pessoa in pessoas_com_padrao %}<li class="assento"><c-assentos.peca :pessoa="pessoa" /><span class="assento-nome">{{ pessoa.first_name }}</span></li>{% endfor %}
       </ul>
       <p class="catalogo-descricao">As bordas.</p>
       <ul class="catalogo-exemplo assentos" style="--colunas: 5">

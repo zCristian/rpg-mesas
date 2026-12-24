@@ -1,19 +1,21 @@
 {% comment %}
   A peça de um lugar: o hexágono com a espessura e, na face, o que vai entre as
   tags (o "+" do lugar livre) ou a inicial da pessoa.
-  Recebe: pessoa (opcional). A cor e a borda dela vêm em pessoa.aparencia, que a
+  Recebe: pessoa (opcional). A cor, o padrão e a borda dela vêm em pessoa.aparencia, que a
   view preenche com cosmeticos.aparencia.vestir(); sem isso, a peça é a roxa.
-  Ou aparencia, sem pessoa (a tela de escolher).
+  Ou aparencia, sem pessoa (a tela de escolher). Nessa tela, a peça grande tem
+  o id em `modelo`, e as bordas mostram o mesmo padrão com `copia` desse id.
   As outras cores vêm do <li class="assento assento-..."> em
   volta (assentos.css); o nome fica fora, porque a peça é só um desenho.
+  O padrão vai sobre a face: um caminho (o simples) ou uma imagem (o temático).
   A borda (aparencia.css) é uma linha, ou o anel com a face menor dentro. O
   recorte #face-da-peca está no base.html.
 {% endcomment %}
-{% load cosmeticos %}
-<c-vars pessoa="" aparencia="" />
+{% load cosmeticos static %}
+<c-vars pessoa="" aparencia="" modelo="" copia="" />
 {% with a=pessoa|aparencia_ou:aparencia %}
-<span class="assento-peca{% if a.cor %} peca-cor-{{ a.cor }}{% endif %}{% if a.simples or a.moldura %} peca-com-moldura{% endif %}"{% if a.moldura %} style="--peca-anel: {{ a.moldura.anel }}; --peca-lado-do-anel: {{ a.moldura.lado }}"{% endif %} aria-hidden="true">
-  <svg viewBox="0 0 60 71"><path class="assento-lado" d="M30 4.4 56 18.7V52.3L30 66.6 4 52.3V18.7Z"/><path class="assento-face" d="M30 4.4 56 18.7V47.3L30 61.6 4 47.3V18.7Z"/>{% if a.linha or a.simples or a.moldura %}<g class="peca-borda">{% if a.linha %}<path class="peca-linha" d="M30 4.4 56 18.7V47.3L30 61.6 4 47.3V18.7Z"/>{% else %}<g clip-path="url(#face-da-peca)">{% if a.simples %}<path class="peca-linha" d="M30 2.7 57.9 17.7V48.3L30 63.3 2.1 48.3V17.7Z"/>{% else %}{{ a.moldura.textura }}{% endif %}</g><path class="peca-vao" d="M30 4.4 56 18.7V47.3L30 61.6 4 47.3V18.7Z" transform="translate(4.2 4.62) scale(.86)"/><path class="peca-miolo" d="M30 4.4 56 18.7V47.3L30 61.6 4 47.3V18.7Z" transform="translate(4.2 5.52) scale(.86)"/>{{ a.moldura.frente }}{% endif %}</g>{% endif %}</svg>
+<span class="assento-peca{% if a.cor %} peca-cor-{{ a.cor }}{% endif %}{% if a.tema %} peca-com-tema{% endif %}{% if a.simples or a.moldura %} peca-com-moldura{% endif %}"{% if a.tema or a.moldura %} style="{% if a.tema %}{{ a.tema.estilo }}{% endif %}{% if a.tema and a.moldura %}; {% endif %}{% if a.moldura %}--peca-anel: {{ a.moldura.anel }}; --peca-lado-do-anel: {{ a.moldura.lado }}{% endif %}"{% endif %} aria-hidden="true">
+  <svg viewBox="0 0 60 71"><path class="assento-lado" d="M30 4.4 56 18.7V52.3L30 66.6 4 52.3V18.7Z"/><path class="assento-face" d="M30 4.4 56 18.7V47.3L30 61.6 4 47.3V18.7Z"/>{% if a.enfeitada or modelo or copia %}<g class="peca-borda">{% if a.simples or a.moldura %}<g clip-path="url(#face-da-peca)">{% if a.simples %}<path class="peca-linha" d="M30 2.7 57.9 17.7V48.3L30 63.3 2.1 48.3V17.7Z"/>{% else %}{{ a.moldura.textura }}{% endif %}</g><path class="peca-vao" d="M30 4.4 56 18.7V47.3L30 61.6 4 47.3V18.7Z" transform="translate(4.2 4.62) scale(.86)"/><path class="peca-miolo" d="M30 4.4 56 18.7V47.3L30 61.6 4 47.3V18.7Z" transform="translate(4.2 5.52) scale(.86)"/>{% endif %}{% if a.padrao or a.tema or modelo or copia %}<g{% if a.simples or a.moldura %} transform="translate(4.2 5.52) scale(.86)"{% endif %}><g clip-path="url(#face-da-peca)">{% if copia %}<use href="#{{ copia }}"/>{% else %}<g{% if modelo %} id="{{ modelo }}"{% endif %}>{% if a.tema %}<image href="{% static a.tema.arquivo %}" width="60" height="66"/>{% else %}{{ a.padrao.desenho }}{% endif %}</g>{% endif %}</g></g>{% endif %}{% if a.linha %}<path class="peca-linha" d="M30 4.4 56 18.7V47.3L30 61.6 4 47.3V18.7Z"/>{% endif %}{{ a.moldura.frente }}</g>{% endif %}</svg>
   <span class="assento-face">{% if pessoa %}{{ pessoa.inicial }}{% else %}{{ slot }}{% endif %}</span>
 </span>
 {% endwith %}

@@ -7,6 +7,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.contrib.staticfiles import finders
 from django.core.exceptions import ValidationError
 from django.core.management import CommandError, call_command
 from django.db import connection
@@ -18,7 +19,7 @@ from mesas.models import Inscricao, LojaMembro
 from mesas.tests.base import LojaTestCase
 
 from .aparencia import PADRAO, montar, vestir
-from .catalogo import CORES, MOLDURAS
+from .catalogo import CORES, MOLDURAS, PADROES, TEMAS
 from .models import Escolha
 
 
@@ -30,8 +31,8 @@ class CatalogoTests(SimpleTestCase):
             with self.subTest(cor=slug):
                 regra = re.search(rf'\.peca-cor-{slug} {{(.*?)}}', css, re.S)
                 self.assertIsNotNone(regra)
-                usados = re.findall(r'--assento-(?:face|lado|fundo): var\((--[\w-]+)\)', regra[1])
-                self.assertEqual(len(usados), 3)
+                usados = re.findall(r'--assento-(?:face|lado|fundo|trama|risca): var\((--[\w-]+)\)', regra[1])
+                self.assertEqual(len(usados), 5)
                 for token in usados:
                     self.assertIn(f'  {token}: #', tokens)
 
@@ -141,6 +142,32 @@ class BordaTests(SimpleTestCase):
                 self.assertIn('<path', moldura.textura)
 
 
+class PadraoTests(SimpleTestCase):
+    def test_o_simples_vai_com_a_cor_e_o_tematico_no_lugar_dela(self):
+        simples = montar(cor='vinho', padrao='escamas')
+        self.assertEqual((simples.cor, simples.padrao, simples.tema), ('vinho', PADROES['escamas'], None))
+        tematico = montar(cor='vinho', padrao='dragao', moldura='corda')
+        self.assertEqual((tematico.cor, tematico.padrao, tematico.tema), ('', None, TEMAS['dragao']))
+        self.assertEqual(tematico.moldura, MOLDURAS['corda'])
+
+    def test_a_linha_nao_risca_o_tematico(self):
+        self.assertTrue(montar(padrao='escamas', moldura='linha').linha)
+        self.assertFalse(montar(padrao='dragao', moldura='linha').linha)
+
+    def test_o_que_saiu_do_catalogo_volta_ao_liso(self):
+        self.assertEqual(montar(padrao='gosma'), PADRAO)
+
+    def test_todo_padrao_tem_o_desenho(self):
+        self.assertFalse(PADROES.keys() & TEMAS.keys())
+        for padrao in PADROES.values():
+            with self.subTest(padrao=padrao.slug):
+                self.assertIn('<path class="peca-', padrao.desenho)
+        for tema in TEMAS.values():
+            with self.subTest(tema=tema.slug):
+                self.assertIsNotNone(finders.find(tema.arquivo))
+                self.assertRegex(tema.estilo, r'^--tema-lado: #[0-9a-f]{6}; --tema-fundo: #[0-9a-f]{6}$')
+
+
 @override_settings(COSMETICOS=True)
 class SuaPecaTests(LojaTestCase):
     def setUp(self):
@@ -169,15 +196,29 @@ class SuaPecaTests(LojaTestCase):
         self.assertFalse(Escolha.objects.exists())
 
     def test_o_que_nao_existe_nao_salva_nada(self):
-        for dados in ({'cor': 'branco'}, {'cor': 'cobre', 'moldura': 'ouro'}):
+        for dados in ({'cor': 'branco'}, {'cor': 'cobre', 'moldura': 'ouro'}, {'padrao': 'gosma'}):
             with self.subTest(dados=dados):
                 self.assertNotContains(self.salvar(**dados), 'Peça atualizada.')
         self.assertFalse(Escolha.objects.exists())
+
+    def test_salvar_um_tematico_guarda_a_cor_para_depois(self):
+        self.salvar(cor='musgo', padrao='escamas')
+        resposta = self.salvar(padrao='dragao', moldura='linha')
+        self.assertContains(resposta, 'img/temas/dragao', count=2)  # no topo e no perfil
+        self.assertNotContains(resposta, 'peca-linha')
+        escolha = Escolha.objects.get()
+        self.assertEqual((escolha.cor, escolha.padrao, escolha.moldura), ('musgo', 'dragao', ''))
+        # A tela abre nos temáticos, sem cor marcada.
+        html = self.client.get('/perfil/peca/').content.decode()
+        self.assertRegex(html, r'data-aberta>Temáticos')
+        self.assertRegex(html, r'<input[^>]*value="dragao"[^>]*checked')
+        self.assertNotRegex(html, r'<input[^>]*name="cor"[^>]*checked')
 
     def test_a_previa_mostra_o_marcado_e_nao_salva(self):
         resposta = self.client.get('/perfil/peca/previa/?cor=vinho&moldura=pedra')
         self.assertContains(resposta, 'peca-cor-vinho peca-com-moldura')
         self.assertNotContains(resposta, '<html')
+        self.assertContains(self.client.get('/perfil/peca/previa/?padrao=gato'), 'img/temas/gato')
         self.assertFalse(Escolha.objects.exists())
 
     def test_a_borda_aparece_na_mesa(self):
@@ -205,7 +246,7 @@ class SuaPecaTests(LojaTestCase):
             with self.subTest(pagina=pagina), CaptureQueriesContext(connection) as lidas:
                 resposta = self.client.get(pagina)
             self.assertFalse(any('cosmeticos_' in c['sql'] for c in lidas))
-            for coisa in ('perfil/peca', 'face-da-peca'):
+            for coisa in ('perfil/peca', 'face-da-peca', 'img/temas'):
                 self.assertNotContains(resposta, coisa)
 
 

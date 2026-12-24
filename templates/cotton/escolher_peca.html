@@ -1,20 +1,20 @@
 {% comment %}
-  As opções de uma escolha da peça (a cor ou a borda), cada uma já
-  desenhada, com o nome embaixo. A cor escolhida leva um ✓; a borda, um fundo.
-  Recebe: aba (um item de PecaForm.abas(), cosmeticos/forms.py); letra (a inicial
-  que vai nas peças).
+  As opções de uma escolha da peça (a cor, o padrão, um tema ou a borda), cada uma
+  já desenhada, com o nome embaixo. A cor escolhida leva um ✓; as outras, um fundo.
+  Recebe: grupo (de PecaForm.abas(), cosmeticos/forms.py); letra (a inicial que
+  vai nas peças); modelo (só nas bordas: o id da peça que elas copiam).
 {% endcomment %}
-<c-vars aba letra />
-<fieldset class="escolher-peca escolher-{{ aba.campo.name }}">
-  <legend class="form-label">{{ aba.campo.label }}</legend>
+<c-vars grupo letra modelo="" />
+<fieldset class="escolher-peca escolher-{{ grupo.tipo }}{% if grupo.tema %} peca-com-tema{% endif %}"{% if grupo.tema %} style="{{ grupo.tema.estilo }}"{% endif %}>
+  <legend class="form-label">{{ grupo.titulo }}</legend>
   <div class="escolher-peca-opcoes">
-    {% for opcao in aba.opcoes %}
+    {% for opcao in grupo.opcoes %}
       <label class="opcao-de-peca">
         {{ opcao.radio.tag }}
-        <span class="opcao-de-peca-desenho"><c-assentos.peca :aparencia="opcao.aparencia">{% if aba.campo.name == "cor" %}<span class="opcao-de-peca-marca">✓</span>{% else %}{{ letra }}{% endif %}</c-assentos.peca></span>
+        <span class="opcao-de-peca-desenho"><c-assentos.peca :aparencia="opcao.aparencia" copia="{{ modelo }}">{% if grupo.tipo == "cor" %}<span class="opcao-de-peca-marca">✓</span>{% else %}{{ letra }}{% endif %}</c-assentos.peca></span>
         <span class="opcao-de-peca-nome">{{ opcao.radio.choice_label }}</span>
       </label>
     {% endfor %}
   </div>
-  {% if aba.campo.errors %}<div class="invalid-feedback d-block" id="{{ aba.campo.auto_id }}_error">{% for erro in aba.campo.errors %}<div>{{ erro }}</div>{% endfor %}</div>{% endif %}
+  {% if grupo.campo.errors %}<div class="invalid-feedback d-block">{% for erro in grupo.campo.errors %}<div>{{ erro }}</div>{% endfor %}</div>{% endif %}
 </fieldset>

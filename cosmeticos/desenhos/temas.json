@@ -1,0 +1,74 @@
+{
+ "mimico": {
+  "lado": "#4f1d0e",
+  "fundo": "#280e07"
+ },
+ "dragao": {
+  "lado": "#5c0d18",
+  "fundo": "#2e060c"
+ },
+ "ciclope": {
+  "lado": "#371888",
+  "fundo": "#1c0c44"
+ },
+ "zumbi": {
+  "lado": "#48622a",
+  "fundo": "#243115"
+ },
+ "planta": {
+  "lado": "#07301f",
+  "fundo": "#041810"
+ },
+ "lanterna": {
+  "lado": "#050b24",
+  "fundo": "#020612"
+ },
+ "caixa": {
+  "lado": "#5c0c26",
+  "fundo": "#2e0613"
+ },
+ "masmorra": {
+  "lado": "#1d1850",
+  "fundo": "#0e0c28"
+ },
+ "escada": {
+  "lado": "#04303a",
+  "fundo": "#02181d"
+ },
+ "estante": {
+  "lado": "#1c0c26",
+  "fundo": "#0e0613"
+ },
+ "pilha": {
+  "lado": "#120f2b",
+  "fundo": "#090816"
+ },
+ "castelo": {
+  "lado": "#0a2740",
+  "fundo": "#051420"
+ },
+ "maos": {
+  "lado": "#131c50",
+  "fundo": "#0a0e28"
+ },
+ "cafe": {
+  "lado": "#06434b",
+  "fundo": "#032226"
+ },
+ "pizza": {
+  "lado": "#1a1930",
+  "fundo": "#0d0c18"
+ },
+ "cartas": {
+  "lado": "#2b0619",
+  "fundo": "#16030c"
+ },
+ "dados": {
+  "lado": "#4c2210",
+  "fundo": "#261108"
+ },
+ "gato": {
+  "lado": "#0c2f85",
+  "fundo": "#061842"
+ }
+}

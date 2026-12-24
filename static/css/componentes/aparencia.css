@@ -1,5 +1,5 @@
 /*
- * Aparência: a cor que a pessoa escolheu para a peça dela e a borda.
+ * Aparência: a cor, o padrão e a borda que a pessoa escolheu para a peça dela.
  *
  * Quem põe as classes é o <c-assentos.peca :pessoa="pessoa" />; o que existe para
  * escolher está em cosmeticos/catalogo.py. Os valores das cores ficam em
@@ -10,56 +10,93 @@
   --assento-face: var(--rm-principal);
   --assento-lado: var(--rm-principal-lado);
   --assento-fundo: var(--rm-cor-roxo-fundo);
+  --assento-trama: var(--rm-cor-roxo-trama);
+  --assento-risca: var(--rm-cor-roxo-risca);
 }
 
 .peca-cor-cobalto {
   --assento-face: var(--rm-cor-cobalto);
   --assento-lado: var(--rm-cor-cobalto-lado);
   --assento-fundo: var(--rm-cor-cobalto-fundo);
+  --assento-trama: var(--rm-cor-cobalto-trama);
+  --assento-risca: var(--rm-cor-cobalto-risca);
 }
 
 .peca-cor-abissal {
   --assento-face: var(--rm-cor-abissal);
   --assento-lado: var(--rm-cor-abissal-lado);
   --assento-fundo: var(--rm-cor-abissal-fundo);
+  --assento-trama: var(--rm-cor-abissal-trama);
+  --assento-risca: var(--rm-cor-abissal-risca);
 }
 
 .peca-cor-musgo {
   --assento-face: var(--rm-cor-musgo);
   --assento-lado: var(--rm-cor-musgo-lado);
   --assento-fundo: var(--rm-cor-musgo-fundo);
+  --assento-trama: var(--rm-cor-musgo-trama);
+  --assento-risca: var(--rm-cor-musgo-risca);
 }
 
 .peca-cor-cobre {
   --assento-face: var(--rm-cor-cobre);
   --assento-lado: var(--rm-cor-cobre-lado);
   --assento-fundo: var(--rm-cor-cobre-fundo);
+  --assento-trama: var(--rm-cor-cobre-trama);
+  --assento-risca: var(--rm-cor-cobre-risca);
 }
 
 .peca-cor-vinho {
   --assento-face: var(--rm-cor-vinho);
   --assento-lado: var(--rm-cor-vinho-lado);
   --assento-fundo: var(--rm-cor-vinho-fundo);
+  --assento-trama: var(--rm-cor-vinho-trama);
+  --assento-risca: var(--rm-cor-vinho-risca);
 }
 
 .peca-cor-feerico {
   --assento-face: var(--rm-cor-feerico);
   --assento-lado: var(--rm-cor-feerico-lado);
   --assento-fundo: var(--rm-cor-feerico-fundo);
+  --assento-trama: var(--rm-cor-feerico-trama);
+  --assento-risca: var(--rm-cor-feerico-risca);
 }
 
 .peca-cor-obsidiana {
   --assento-face: var(--rm-cor-obsidiana);
   --assento-lado: var(--rm-cor-obsidiana-lado);
   --assento-fundo: var(--rm-cor-obsidiana-fundo);
+  --assento-trama: var(--rm-cor-obsidiana-trama);
+  --assento-risca: var(--rm-cor-obsidiana-risca);
 }
 
+/* O temático traz as próprias cores (cosmeticos/desenhos/temas.json), no style de
+   quem tem esta classe: a peça, ou as bordas da tela de escolher. */
+.peca-com-tema {
+  --assento-face: var(--tema-lado);
+  --assento-lado: var(--tema-lado);
+  --assento-fundo: var(--tema-fundo);
+}
+
+/* O padrão simples: o segundo tom, sobre a cor da peça. */
+.peca-trama {
+  fill: var(--assento-trama, var(--rm-cor-roxo-trama));
+}
+
+.peca-risca {
+  fill: none;
+  stroke: var(--assento-risca, var(--rm-cor-roxo-risca));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* .peca-borda é tudo o que vai sobre a face lisa: o padrão e a borda. */
 .peca-borda path {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-/* A linha das bordas "Linha" e "Simples". */
+/* A linha das bordas "Linha" e "Dupla". */
 .peca-linha {
   fill: none;
   stroke: var(--rm-sobre-cor);
@@ -68,7 +105,7 @@
 }
 
 /* Com o anel, a peça vira ele, e a face, um pouco menor, vai por cima. O anel da
-   "Simples" é a lateral da própria peça; o das outras vem no style do componente. */
+   "Dupla" é a lateral da própria peça; o das outras vem no style do componente. */
 .peca-com-moldura {
   --peca-anel: var(--assento-lado);
   --peca-lado-do-anel: var(--assento-fundo, var(--rm-cor-roxo-fundo));
@@ -103,7 +140,7 @@
   font-size: calc(var(--peca) / 2.8);
 }
 
-/* Antes do check-in, a peça é só cinza: a cor e a borda aparecem na chegada. */
+/* Antes do check-in, a peça é só cinza: a cor, o padrão e a borda aparecem na chegada. */
 .assento-aguarda .peca-borda {
   opacity: 0;
 }

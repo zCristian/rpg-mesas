@@ -7,18 +7,24 @@
     <a class="voltar" href="{% url 'contas:perfil' %}">← Seu perfil</a>
     <h1 class="visually-hidden">Sua peça</h1>
     <div id="previa" class="peca-previa" hx-get="{% url 'cosmeticos:previa' %}" hx-trigger="change from:#form-peca, atualizar"
-         hx-include="#form-peca" hx-params="cor,moldura" hx-sync="this:replace">
+         hx-include="#form-peca" hx-params="cor,padrao,moldura" hx-sync="this:replace">
       {% partialdef previa inline %}
-        <span class="avatar-peca avatar-peca-grande"><c-assentos.peca :aparencia="form.aparencia">{{ form.letra }}</c-assentos.peca></span>
+        <span class="avatar-peca avatar-peca-grande"><c-assentos.peca :aparencia="form.aparencia" modelo="padrao-marcado">{{ form.letra }}</c-assentos.peca></span>
       {% endpartialdef %}
     </div>
 
-    <form id="form-peca" class="peca-form peca-cor-{{ form.marcado.cor }}" method="post">
+    <form id="form-peca" class="peca-form peca-cor-{{ form.marcado.cor }}" data-cor="{{ form.marcado.cor }}" method="post">
       {% csrf_token %}
       <div class="filtros peca-abas" role="group" aria-label="O que mudar" hidden>
-        {% for aba in form.abas %}<button type="button" class="filtro">{{ aba.campo.label }}</button>{% endfor %}
+        {% for aba in form.abas %}<button type="button" class="filtro"{% if aba.aberta %} data-aberta{% endif %}>{{ aba.nome }}</button>{% endfor %}
       </div>
-      {% for aba in form.abas %}<c-escolher-peca :aba="aba" letra="{{ form.letra }}" />{% endfor %}
+      {% for aba in form.abas %}
+        <div class="peca-parte">
+          {% for grupo in aba.grupos %}
+            {% if grupo.tipo == "moldura" %}<c-escolher-peca :grupo="grupo" letra="{{ form.letra }}" modelo="padrao-marcado" />{% else %}<c-escolher-peca :grupo="grupo" letra="{{ form.letra }}" />{% endif %}
+          {% endfor %}
+        </div>
+      {% endfor %}
       <div class="peca-salvar"><button type="submit" class="btn btn-primary w-100">Salvar</button></div>
     </form>
   </section>

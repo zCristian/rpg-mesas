@@ -2,7 +2,7 @@
  * Escolher a peça: as opções em grade, cada uma desenhada e com o nome embaixo.
  * As peças vêm de assentos.css, e as cores e bordas, de aparencia.css.
  *
- * Template: templates/cotton/escolher_peca.html: <c-escolher-peca :aba="aba" letra="B" />
+ * Template: templates/cotton/escolher_peca.html: <c-escolher-peca :grupo="grupo" letra="B" />
  */
 
 .escolher-peca > legend {
@@ -35,6 +35,17 @@
   display: flex;
   justify-content: center;
   width: 100%;
+}
+
+/* 6 temáticos por grupo, maiores: o desenho é o que se escolhe. */
+.escolher-tema .escolher-peca-opcoes {
+  --peca: 3.75rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* A linha riscaria o desenho do temático. */
+.peca-form:has(.escolher-tema :checked) .escolher-moldura .opcao-de-peca:has([value="linha"]) {
+  display: none;
 }
 
 /* São 13 bordas: em 5 colunas, cabem em 3 linhas. */

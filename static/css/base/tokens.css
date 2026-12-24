@@ -60,29 +60,46 @@
   /* As cores que a pessoa escolhe para a peça dela (cosmeticos/catalogo.py), e a
      lateral de cada uma: a mesma cor, mais escura. O roxo é o --rm-principal.
      O fundo, ainda mais escuro, é a lateral quando a peça tem a moldura simples.
+     A trama e a risca são o segundo tom dos padrões simples: a área e a linha.
      A letra branca se lê em todas (5:1 ou mais). */
   --rm-cor-roxo-fundo: #2d0072;
+  --rm-cor-roxo-trama: #5628b7;
+  --rm-cor-roxo-risca: #4a1ba3;
   --rm-cor-cobalto: #2558c9;
   --rm-cor-cobalto-lado: #072e89;
   --rm-cor-cobalto-fundo: #000f6d;
+  --rm-cor-cobalto-trama: #1442ab;
+  --rm-cor-cobalto-risca: #0b3697;
   --rm-cor-abissal: #0d6b7a;
   --rm-cor-abissal-lado: #00404b;
   --rm-cor-abissal-fundo: #002933;
+  --rm-cor-abissal-trama: #005563;
+  --rm-cor-abissal-risca: #004855;
   --rm-cor-musgo: #4f6b17;
   --rm-cor-musgo-lado: #2a4000;
   --rm-cor-musgo-fundo: #142800;
+  --rm-cor-musgo-trama: #3c5500;
+  --rm-cor-musgo-risca: #314800;
   --rm-cor-cobre: #a8461a;
   --rm-cor-cobre-lado: #702100;
   --rm-cor-cobre-fundo: #540100;
+  --rm-cor-cobre-trama: #8d3201;
+  --rm-cor-cobre-risca: #7c2700;
   --rm-cor-vinho: #94204a;
   --rm-cor-vinho-lado: #5c0025;
   --rm-cor-vinho-fundo: #400010;
+  --rm-cor-vinho-trama: #790537;
+  --rm-cor-vinho-risca: #68002c;
   --rm-cor-feerico: #b52c93;
   --rm-cor-feerico-lado: #7b0061;
   --rm-cor-feerico-fundo: #5e0048;
+  --rm-cor-feerico-trama: #99137b;
+  --rm-cor-feerico-risca: #87046c;
   --rm-cor-obsidiana: #34324c;
   --rm-cor-obsidiana-lado: #110f22;
   --rm-cor-obsidiana-fundo: #03010d;
+  --rm-cor-obsidiana-trama: #222037;
+  --rm-cor-obsidiana-risca: #17152a;
 
   --rm-fonte: 'Rubik', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 

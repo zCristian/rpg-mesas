@@ -17,7 +17,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from cosmeticos.aparencia import montar
-from cosmeticos.catalogo import CORES, opcoes_de_moldura
+from cosmeticos.catalogo import CORES, opcoes_de_moldura, opcoes_de_padrao
 from cosmeticos.forms import PecaForm
 
 from .models import EventoLoja, Inscricao, Jogo, Loja, Mesa
@@ -57,6 +57,12 @@ def _com_cor(cor):
 def _com_borda(slug, nome):
     pessoa = _pessoa(nome, '')
     pessoa.aparencia = montar(cor='cobalto', moldura=slug)
+    return pessoa
+
+
+def _com_padrao(slug, nome):
+    pessoa = _pessoa(nome, '')
+    pessoa.aparencia = montar(cor='cobre', padrao=slug)
     return pessoa
 
 
@@ -120,6 +126,7 @@ def exemplos(filtro=None, agora=None):
                     'foto_branca': _pessoa('Diego', 'Lima', foto="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3Cpath fill='white' d='M0 0h1v1H0z'/%3E%3C/svg%3E")},
         'pessoas_com_cor': [_com_cor(cor) for cor in CORES.values()],
         'pessoas_com_borda': [_com_borda(slug, nome) for slug, nome in opcoes_de_moldura()],
+        'pessoas_com_padrao': [_com_padrao(slug, nome) for slug, nome in opcoes_de_padrao()],
         'peca': PecaForm(letra='B'),
         'formulario': formulario,
         'filtros': [
