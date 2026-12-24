@@ -1,9 +1,6 @@
 """O que existe para escolher. Fica no código, e não no banco: uma novidade é um
-item aqui e o desenho dela, sem migração. A cor é desenhada no CSS; o título,
-em desenhos/<slug>.json (o anel da moldura e o adereço, em caminhos de SVG).
-
-O banco guarda só o `slug` escolhido. Por isso um slug publicado não muda de nome.
-Se um item sair daqui, quem o usava volta ao padrão do site (ver aparencia.py).
+item aqui e o desenho dela, sem migração. A cor é desenhada no CSS; a borda, em
+desenhos/<slug>.json (caminhos de SVG).
 """
 
 import json
@@ -40,50 +37,34 @@ def opcoes_de_cor():
     return [(cor.slug, cor.nome) for cor in CORES.values()]
 
 
-@dataclass(frozen=True)
-class Moldura:
-    """O anel em volta da peça. `anel` e `lado` são cores; o resto, caminhos de SVG prontos."""
-
-    anel: str
-    lado: str
-    atras: str = ''
-    textura: str = ''  # sobre o anel, recortada na forma da peça
-    frente: str = ''
-
-
-@dataclass(frozen=True)
-class Adereco:
-    """O que sai da peça: chifres, chapéu, asas."""
-
-    atras: str = ''
-    frente: str = ''
-
-
 @dataclass
-class Titulo:
-    """Quem a pessoa quer ser, e a borda que vem junto."""
+class Moldura:
+    """O anel em volta da peça. O desenho fica em desenhos/<slug>.json, tirado do canvas."""
 
     slug: str
     nome: str
-    lugar: str
-    nome_da_moldura: str
-    nome_do_adereco: str
-    linha: str  # a cor da linha, a primeira borda
-    placa: str  # o fundo do nome, no perfil (a letra é branca)
 
     @cached_property
     def _desenho(self):
         return json.loads((DESENHOS / f'{self.slug}.json').read_text())
 
-    @cached_property
-    def moldura(self):
-        d = self._desenho['moldura']
-        return Moldura(d['anel'], d['lado'], *(_caminhos(d[parte]) for parte in ('atras', 'textura', 'frente')))
+    @property
+    def anel(self):
+        return self._desenho['anel']
+
+    @property
+    def lado(self):
+        return self._desenho['lado']
 
     @cached_property
-    def adereco(self):
-        d = self._desenho['adereco']
-        return Adereco(*(_caminhos(d[parte]) for parte in ('atras', 'frente')))
+    def textura(self):
+        """Sobre o anel, recortada na forma da peça."""
+        return _caminhos(self._desenho['textura'])
+
+    @cached_property
+    def frente(self):
+        """Por cima de tudo: os rebites do aço."""
+        return _caminhos(self._desenho['frente'])
 
 
 def _caminhos(camadas):
@@ -94,35 +75,22 @@ def _caminhos(camadas):
     ))
 
 
-# Os 5 primeiros lugares do canvas (página "A borda evolui"), com 2 títulos cada.
-# Os outros 5 já estão desenhados lá, para lançar aos poucos.
-TITULOS = {titulo.slug: titulo for titulo in [
-    Titulo('raid-boss', 'Raid Boss', 'Masmorra', 'Ferro', 'Chifres', '#ff958c', '#3b3659'),
-    Titulo('protagonista', 'Protagonista', 'Masmorra', 'Aço', 'Penacho', '#dbe0ee', '#565c78'),
-    Titulo('kraken', 'Kraken', 'Profundezas', 'Abismo', 'Tentáculos', '#ffa3c0', '#0d4668'),
-    Titulo('pirata', 'Pirata', 'Profundezas', 'Corda', 'Chapéu de pirata', '#f3cf88', '#7a5128'),
-    Titulo('dragao', 'Dragão', 'Vulcão', 'Couraça', 'Crista', '#ffb573', '#a8262f'),
-    Titulo('piromante', 'Piromante', 'Vulcão', 'Brasa', 'Chamas', '#ffc06a', '#34182a'),
-    Titulo('gargula', 'Gárgula', 'Castelo', 'Pedra', 'Asas', '#c9ccdf', '#50536c'),
-    Titulo('realeza', 'Realeza', 'Castelo', 'Veludo', 'Coroa', '#f8d572', '#6d2a8c'),
-    Titulo('curupira', 'Curupira', 'Floresta', 'Cipó', 'Cabelo de fogo', '#a5e6a0', '#174a2b'),
-    Titulo('druida', 'Druida', 'Floresta', 'Casca', 'Galhada', '#e0bd99', '#8a6040'),
+# As 10 primeiras do canvas (página "A borda evolui"); as outras 10 já estão desenhadas lá.
+MOLDURAS = {moldura.slug: moldura for moldura in [
+    Moldura('ferro', 'Ferro'),
+    Moldura('aco', 'Aço'),
+    Moldura('abismo', 'Abismo'),
+    Moldura('corda', 'Corda'),
+    Moldura('couraca', 'Couraça'),
+    Moldura('brasa', 'Brasa'),
+    Moldura('pedra', 'Pedra'),
+    Moldura('veludo', 'Veludo'),
+    Moldura('cipo', 'Cipó'),
+    Moldura('casca', 'Casca'),
 ]}
-
-# Vazio, na moldura e no adereço, é "o do título": quem troca de título troca o conjunto.
-SO_A_LINHA = 'linha'
-SIMPLES = 'simples'  # o anel na cor da peça, o de quem não tem título
-NENHUM = 'nenhum'
-
-
-def opcoes_de_titulo():
-    return [('', 'Sem título'), *((t.slug, t.nome) for t in TITULOS.values())]
+LINHA = 'linha'  # só uma linha, dentro da peça
+SIMPLES = 'simples'  # o anel na cor da própria peça
 
 
 def opcoes_de_moldura():
-    return [('', 'Do título'), (SO_A_LINHA, 'Só a linha'), (SIMPLES, 'Simples'),
-            *((t.slug, t.nome_da_moldura) for t in TITULOS.values())]
-
-
-def opcoes_de_adereco():
-    return [('', 'Do título'), (NENHUM, 'Nenhum'), *((t.slug, t.nome_do_adereco) for t in TITULOS.values())]
+    return [('', 'Nenhuma'), (LINHA, 'Linha'), (SIMPLES, 'Simples'), *((m.slug, m.nome) for m in MOLDURAS.values())]

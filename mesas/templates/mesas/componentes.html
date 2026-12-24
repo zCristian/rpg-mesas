@@ -153,7 +153,7 @@
 
     <article class="catalogo-item" id="c-escolher-peca">
       <h3><code>&lt;c-escolher-peca&gt;</code></h3>
-      <p class="catalogo-descricao">As opções da tela "Sua peça", já desenhadas: cor, título, moldura e adereço (<code>cosmeticos/catalogo.py</code>). A cor escolhida afunda e leva o ✓; as outras escolhas, um fundo. A moldura só aparece na 4ª mesa, e o adereço, na 10ª.</p>
+      <p class="catalogo-descricao">As opções da tela "Sua peça", já desenhadas: a cor e a borda (<code>cosmeticos/catalogo.py</code>). A cor escolhida afunda e leva o ✓; a borda, um fundo.</p>
       <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
         {% for aba in form.abas %}<c-escolher-peca :aba="aba" letra="B" />{% endfor %}
       {% endverbatim %}{% endfilter %}</code></pre>
@@ -276,12 +276,9 @@
           <li class="assento"><c-assentos.peca :pessoa="pessoa" /><span class="assento-nome">{{ pessoa.first_name }}</span></li>
         {% endfor %}
       </ul>
-      <p class="catalogo-descricao">A borda evolui com as mesas: nada, a linha na 1ª, a moldura na 4ª e o adereço na 10ª.</p>
-      <ul class="catalogo-exemplo assentos" style="--colunas: 4">
-        {% for pessoa in pessoas_com_borda %}<li class="assento"><c-assentos.peca :pessoa="pessoa" /></li>{% endfor %}
-      </ul>
-      <ul class="catalogo-exemplo assentos" style="--colunas: 4">
-        {% for pessoa in pessoas_com_titulo %}<li class="assento"><c-assentos.peca :pessoa="pessoa" /><span class="assento-nome">{{ pessoa.first_name }}</span></li>{% endfor %}
+      <p class="catalogo-descricao">As bordas.</p>
+      <ul class="catalogo-exemplo assentos" style="--colunas: 5">
+        {% for pessoa in pessoas_com_borda %}<li class="assento"><c-assentos.peca :pessoa="pessoa" /><span class="assento-nome">{{ pessoa.first_name }}</span></li>{% endfor %}
       </ul>
     </article>
 

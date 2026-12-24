@@ -6,7 +6,6 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 
 from cosmeticos.aparencia import vestir
-from cosmeticos.etapas import o_que_falta
 
 from .forms import PerfilForm
 
@@ -14,15 +13,12 @@ from .forms import PerfilForm
 @login_required
 def perfil(request):
     form = PerfilForm(request.POST or None, instance=request.user)
+    vestir([request.user])  # a peça com a borda, no lugar da foto; nada, com os cosméticos desligados
     if request.method == 'POST' and form.is_valid():
         form.save()
         messages.success(request, 'Perfil atualizado.')
         return redirect('contas:perfil')
-    contexto = {'form': form}
-    if settings.COSMETICOS:
-        vestir([request.user])
-        contexto['falta'] = o_que_falta(request.user.aparencia.mesas)
-    return render(request, 'contas/perfil.html', contexto)
+    return render(request, 'contas/perfil.html', {'form': form})
 
 
 def privacidade(request):

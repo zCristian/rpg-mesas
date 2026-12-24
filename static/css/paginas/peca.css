@@ -1,56 +1,15 @@
 /*
- * Sua peça (/perfil/peca/): a peça grande com a placa do título, as abas e o
- * "Salvar" sempre à vista. A placa aparece também no perfil.
+ * Sua peça (/perfil/peca/): a peça grande, as abas e o "Salvar" sempre à vista.
  */
-
-/* O nome do título; o fundo vem do catálogo (cosmeticos/catalogo.py). */
-.placa {
-  display: inline-block;
-  padding: 0.125rem 0.625rem;
-  border-radius: 0.5rem;
-  color: var(--rm-sobre-cor);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  line-height: 1.5;
-}
 
 .peca-previa {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  padding-top: 1rem; /* o adereço sai por cima */
+  justify-content: center;
+  padding-top: 0.5rem;
 }
 
 .peca-previa .avatar-peca-grande {
   --peca: 5.5rem;
-}
-
-/* As três etapas do título: as que ainda não chegaram ficam apagadas. */
-.peca-etapas {
-  display: flex;
-  justify-content: center;
-  gap: 1.5rem;
-  margin: 0.5rem 0 0;
-  padding: 0;
-  color: var(--bs-secondary-color);
-  font-size: 0.8125rem;
-  list-style: none;
-}
-
-.peca-etapas > li {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.peca-etapas > .falta .avatar-peca {
-  opacity: 0.45;
-}
-
-.peca-etapas .avatar-peca {
-  --peca: 2.5rem;
 }
 
 .peca-abas {
@@ -76,11 +35,5 @@
   z-index: 2;
   padding: 0.75rem 0 1rem;
   background: var(--rm-papel);
-}
-
-.perfil-peca {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  margin-top: 1rem;
+  box-shadow: 0 0 0 1px var(--rm-papel); /* sem ela, em alguns celulares aparece um fio roxo em cima */
 }

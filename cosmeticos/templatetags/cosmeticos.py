@@ -3,9 +3,8 @@
 from copy import copy
 
 from django import template
-from django.conf import settings
 
-from cosmeticos.aparencia import evolucao, montar, vestir
+from cosmeticos.aparencia import montar, vestir
 
 register = template.Library()
 
@@ -18,26 +17,16 @@ def vestida(pessoa):
 
     Só para uma pessoa: numa lista, a view chama vestir() e faz uma consulta só.
     """
-    if hasattr(pessoa, 'aparencia'):
-        com_borda, pessoa = pessoa, copy(pessoa)  # a página continua com a borda
-        pessoa.aparencia = montar(cor=com_borda.aparencia.cor)
-    else:
-        vestir([pessoa], com_borda=False)
-    return pessoa
+    if not hasattr(pessoa, 'aparencia'):
+        vestir([pessoa])
+    if not hasattr(pessoa, 'aparencia'):
+        return pessoa
+    so_a_cor = copy(pessoa)  # a página continua com a borda
+    so_a_cor.aparencia = montar(cor=pessoa.aparencia.cor)
+    return so_a_cor
 
 
 @register.filter
 def aparencia_ou(pessoa, aparencia):
     """A aparência pronta (a tela de escolher) ou a da pessoa; None é a peça padrão."""
     return aparencia or getattr(pessoa, 'aparencia', None)
-
-
-@register.inclusion_tag('cosmeticos/borda_evoluiu.html', takes_context=True)
-def borda_evoluiu(context):
-    """O aviso de que a borda evoluiu, uma vez por etapa. Vai nas páginas por onde a
-    pessoa volta ao site: a inicial, Minhas mesas e o perfil."""
-    request = context['request']
-    if not settings.COSMETICOS or not request.user.is_authenticated:
-        return {}
-    return {'evoluiu': evolucao(request.user), 'letra': request.user.inicial, 'request': request,
-            'csrf_token': context.get('csrf_token')}

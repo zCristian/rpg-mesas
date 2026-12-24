@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% load cosmeticos %}
 {% block title %}Seu perfil · Vai Rolar{% endblock %}
 {% block head %}<meta name="robots" content="noindex">{% endblock %}
 {% block content %}
@@ -9,14 +8,10 @@
       <div>
         <h1 class="conta-titulo mb-0">{{ user.get_full_name|default:user.nome_publico }}</h1>
         <div class="nota">Nas mesas: {{ user.nome_publico }}</div>
-        {% with titulo=user.aparencia.titulo %}{% if titulo %}<span class="placa mt-1" style="background: {{ titulo.placa }}">{{ titulo.nome }}</span>{% endif %}{% endwith %}
       </div>
     </div>
     {% if cosmeticos_ligados %}
-      <div class="perfil-peca">
-        <a class="btn btn-light w-100" href="{% url 'cosmeticos:peca' %}">Mudar a peça</a>
-        {% if falta %}<p class="nota mb-0">{{ falta }}</p>{% endif %}
-      </div>
+      <a class="btn btn-light w-100 mt-3" href="{% url 'cosmeticos:peca' %}">Mudar a peça</a>
     {% endif %}
 
     <form class="formulario" method="post">
@@ -37,5 +32,4 @@
 
     <c-instalar />
   </section>
-  {% borda_evoluiu %}
 {% endblock %}

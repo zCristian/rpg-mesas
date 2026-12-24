@@ -1,6 +1,6 @@
 {% comment %}
-  As opções de uma escolha da peça (cor, título, moldura ou adereço), cada uma já
-  desenhada, com o nome embaixo. A cor escolhida leva um ✓; as outras, um fundo.
+  As opções de uma escolha da peça (a cor ou a borda), cada uma já
+  desenhada, com o nome embaixo. A cor escolhida leva um ✓; a borda, um fundo.
   Recebe: aba (um item de PecaForm.abas(), cosmeticos/forms.py); letra (a inicial
   que vai nas peças).
 {% endcomment %}
@@ -11,7 +11,7 @@
     {% for opcao in aba.opcoes %}
       <label class="opcao-de-peca">
         {{ opcao.radio.tag }}
-        <span class="opcao-de-peca-desenho"{% if opcao.segue_o_titulo %} id="opcao-{{ opcao.radio.id_for_label }}"{% endif %}><c-assentos.peca :aparencia="opcao.aparencia">{% if aba.campo.name == "cor" %}<span class="opcao-de-peca-marca">✓</span>{% else %}{{ letra }}{% endif %}</c-assentos.peca></span>
+        <span class="opcao-de-peca-desenho"><c-assentos.peca :aparencia="opcao.aparencia">{% if aba.campo.name == "cor" %}<span class="opcao-de-peca-marca">✓</span>{% else %}{{ letra }}{% endif %}</c-assentos.peca></span>
         <span class="opcao-de-peca-nome">{{ opcao.radio.choice_label }}</span>
       </label>
     {% endfor %}
