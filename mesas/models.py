@@ -337,11 +337,26 @@ class Mesa(models.Model):
         # sem erro (float não multiplicaria).
         return math.ceil(self.duracao / timedelta(hours=1))
 
-    def custo_por_pessoa(self):
-        """Custo estimado por pessoa, com a mesa cheia (organizador + vagas).
+    def custo_por_pessoa(self, entrando=False):
+        """Quanto cada pessoa paga com quem está na mesa agora (decisão de 2026-12-23).
+
+        - Quem está nela (organiza ou tem lugar): dividido por quem está nela.
+        - Quem está fora, com `entrando`: já contando com ela, que é o que vai pagar se
+          entrar. Numa mesa lotada, só entra no lugar de alguém: a conta é a da mesa cheia.
+
+        Ex.: R$20 × 3h = R$60, com quem organiza e 2 jogadores em 4 vagas. Eles pagam
+        R$60 ÷ 3 = R$20; quem está de fora vê R$60 ÷ 4 = R$15.
+        """
+        pessoas = 1 + self.confirmados
+        if entrando:
+            pessoas = min(pessoas + 1, self.vagas + 1)
+        return self.custo_dividido_por(pessoas)
+
+    def custo_dividido_por(self, pessoas):
+        """Quanto cada uma das `pessoas` paga, contando quem organiza.
 
         Depende do modelo de cobrança da loja:
-        - hora_mesa: preco_hora × horas cobradas ÷ (vagas + 1).
+        - hora_mesa: preco_hora × horas cobradas ÷ pessoas.
           Ex.: R$20 × 4h ÷ 5 = R$16,00
           Horas cobradas = horas *iniciadas*, contadas do início da mesa: a
           hora é paga assim que começa. Começou 3h30: a 1ª hora vai até 4h30
@@ -359,7 +374,7 @@ class Mesa(models.Model):
         if modelo == Loja.ModeloCobranca.ENTRADA:
             valor = self.loja.preco_entrada
         else:
-            valor = self.loja.preco_hora * self.horas_cobradas / (self.vagas + 1)
+            valor = self.loja.preco_hora * self.horas_cobradas / pessoas
         return valor.quantize(CENTAVO, rounding=ROUND_HALF_UP)
 
     # --- Estados que dependem do relógio ---

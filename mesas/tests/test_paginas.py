@@ -157,7 +157,7 @@ class PaginaDaLojaTests(PaginasTestCase):
         self.assertTemplateUsed(resposta, 'mesas/loja.html')
         self.assertContains(resposta, 'Tormenta20: one-shot para iniciantes')
         self.assertContains(resposta, '2 vagas')
-        self.assertContains(resposta, '<span class="cartao-preco-valor"><span class="cartao-preco-moeda">R$</span> 16</span>', html=True)
+        self.assertContains(resposta, '<span class="cartao-preco-valor"><span class="cartao-preco-moeda">R$</span> 20</span>', html=True)
         self.assertContains(resposta, '<span class="cartao-inicio">19h</span>', html=True)
         self.assertContains(resposta, '<span class="cartao-fim">até 23h</span>', html=True)
         self.assertContains(resposta, 'Amanhã')
@@ -238,8 +238,8 @@ class PaginaDaMesaTests(PaginasTestCase):
     def test_mostra_vagas_custo_e_nomes_publicos(self):
         resposta = self.get()
         self.assertContains(resposta, '2 vagas')
-        self.assertContains(resposta, '<span class="preco">R$\u00a016</span>', html=True)
-        self.assertContains(resposta, '<span class="nota">por pessoa</span>', html=True)
+        self.assertContains(resposta, '<span class="preco">R$\u00a020</span>', html=True)  # R$ 80 ÷ 4 (ver test_preco.py)
+        self.assertContains(resposta, '<span class="nota">se você entrar</span>', html=True)
         self.assertNotContains(resposta, 'pela mesa')  # sem a conta (decisão de 2026-12-22)
         self.assertContains(resposta, 'Organizada por Bruno A.')
         self.assertContains(resposta, 'Ana S.')
@@ -262,7 +262,7 @@ class PaginaDaMesaTests(PaginasTestCase):
     def test_previa_do_link_com_dia_vagas_e_custo(self):
         resposta = self.get()
         descricao = resposta.context['previa']['descricao']
-        self.assertTrue(descricao.endswith('Dalaran Games · 2 vagas · R$\u00a016 por pessoa'))
+        self.assertTrue(descricao.endswith('Dalaran Games · 2 vagas · R$\u00a020 por pessoa'))
         self.assertContains(resposta, f'<meta property="og:description" content="{descricao}">', html=True)
         self.assertContains(resposta, '<meta property="og:title" content="Tormenta20: one-shot para iniciantes">', html=True)
 
@@ -511,7 +511,7 @@ class MinhasMesasPaginaTests(PaginasTestCase):
         self.assertContains(resposta, '<a class="barra-link" href="/minhas-mesas/">Minhas mesas</a>', html=True)
         self.assertContains(resposta, 'Você está na mesa')  # a Tormenta
         self.assertContains(resposta, '<span class="cartao-inicio">19h</span>', html=True)
-        self.assertContains(resposta, '<span class="cartao-preco-moeda">R$</span> 16')
+        self.assertContains(resposta, '<span class="cartao-preco-moeda">R$</span> 26,67')  # R$ 80 ÷ 3, com ela
         self.assertContains(resposta, 'Mesa cancelada')  # a Catan
         self.assertContains(resposta, 'cartao-cancelado')
 

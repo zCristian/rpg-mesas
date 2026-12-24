@@ -124,7 +124,7 @@ def exemplos(filtro=None, agora=None):
         'hoje': timezone.localdate(),
         'jogos': {'tormenta': tormenta, 'catan': catan},
         'agenda': [
-            {'mesa': one_shot, 'estado': EstadoDaMesa(Situacao.VAGAS, vagas=2, espera=0)},
+            {'mesa': one_shot, 'estado': EstadoDaMesa(Situacao.VAGAS, vagas=2, espera=0), 'custo': one_shot.custo_por_pessoa(entrando=True)},
             {'mesa': catan_entrada, 'estado': EstadoDaMesa(Situacao.LOTADA, vagas=0, espera=3)},
             {'mesa': catan_consumo, 'estado': EstadoDaMesa(Situacao.LOJA_CHEIA, vagas=0, espera=0)},
         ],

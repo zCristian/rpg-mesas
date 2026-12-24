@@ -106,15 +106,15 @@ def vagas(n):
 
 
 def custo_resumido(mesa):
-    """O custo em uma linha, conforme a cobrança da loja.
+    """O custo em uma linha, para quem recebe o link: conforme a cobrança da loja.
 
-    hora de mesa → "R$ 16 por pessoa" (com a mesa cheia: ver Mesa.custo_por_pessoa)
+    hora de mesa → "R$ 15 por pessoa" (o que a pessoa paga se entrar: ver Mesa.custo_por_pessoa)
     entrada      → "Entrada R$ 15 por pessoa"
     consumo      → "Só consumo no local"
     """
     modelo = mesa.loja.modelo_cobranca
     if modelo == Loja.ModeloCobranca.HORA_MESA:
-        return f'{reais(mesa.custo_por_pessoa())} por pessoa'
+        return f'{reais(mesa.custo_por_pessoa(entrando=True))} por pessoa'
     if modelo == Loja.ModeloCobranca.ENTRADA:
         return f'Entrada {reais(mesa.loja.preco_entrada)} por pessoa'
     return 'Só consumo no local'

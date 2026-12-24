@@ -2,9 +2,9 @@
 {% comment %}
   O lado direito do cartão de uma mesa (agenda e "Minhas mesas"): o horário em
   destaque no alto e o preço embaixo, na cor do site (pedido de 2026-12-23).
-  Recebe: mesa.
+  Recebe: mesa; custo (o que a pessoa que está olhando paga: Mesa.custo_por_pessoa).
 {% endcomment %}
-<c-vars mesa />
+<c-vars mesa custo />
 <span class="cartao-lado">
   <span class="cartao-hora">
     <span class="cartao-inicio">{{ mesa.inicio|hora }}</span>
@@ -12,7 +12,7 @@
   </span>
   <span class="cartao-preco">
     {% if mesa.loja.modelo_cobranca == "hora_mesa" %}
-      <span class="cartao-preco-valor"><span class="cartao-preco-moeda">R$</span> {{ mesa.custo_por_pessoa|numero_em_reais }}</span>
+      <span class="cartao-preco-valor"><span class="cartao-preco-moeda">R$</span> {{ custo|numero_em_reais }}</span>
       <span class="cartao-preco-unidade">por pessoa</span>
     {% elif mesa.loja.modelo_cobranca == "entrada" %}
       <span class="cartao-preco-valor"><span class="cartao-preco-moeda">R$</span> {{ mesa.loja.preco_entrada|numero_em_reais }}</span>

@@ -50,7 +50,7 @@
           {% with mesa=estimativa.mesa %}
             <p class="estimativa-custo">
               {% if mesa.loja.modelo_cobranca == "hora_mesa" %}
-                Cada pessoa paga <strong>{{ mesa.custo_por_pessoa|reais }}</strong>.
+                Com a mesa cheia, cada pessoa paga <strong>{{ estimativa.custo|reais }}</strong>.
               {% elif mesa.loja.modelo_cobranca == "entrada" %}
                 Cada pessoa paga a entrada da loja, <strong>{{ mesa.loja.preco_entrada|reais }}</strong>, que vale o dia todo.
               {% else %}

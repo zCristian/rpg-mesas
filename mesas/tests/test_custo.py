@@ -16,10 +16,40 @@ QUINTA_14H30 = datetime(2026, 12, 10, 14, 30, tzinfo=ZoneInfo('America/Sao_Paulo
 
 
 def criar_mesa(duracao, vagas, modelo=Loja.ModeloCobranca.HORA_MESA,
-               preco_hora=Decimal('20.00'), preco_entrada=None):
+               preco_hora=Decimal('20.00'), preco_entrada=None, confirmados=None):
+    """Sem dizer os confirmados, a mesa está cheia."""
     loja = Loja(lugares=20, modelo_cobranca=modelo,
                 preco_hora=preco_hora, preco_entrada=preco_entrada)
-    return Mesa(loja=loja, inicio=QUINTA_14H30, fim=QUINTA_14H30 + duracao, vagas=vagas)
+    mesa = Mesa(loja=loja, inicio=QUINTA_14H30, fim=QUINTA_14H30 + duracao, vagas=vagas)
+    mesa.n_confirmados = vagas if confirmados is None else confirmados  # a contagem que a consulta traria
+    return mesa
+
+
+class CustoComQuemEstaNaMesaTests(SimpleTestCase):
+    """O preço acompanha quem entra e quem sai (decisão de 2026-12-23).
+
+    A Tormenta da demo: 3h × R$20 = R$60, com 4 vagas. Quem organiza também paga.
+    """
+
+    def tormenta(self, jogadores):
+        return criar_mesa(timedelta(hours=3), vagas=4, confirmados=jogadores)
+
+    def test_a_cada_jogador_que_entra_o_preco_cai(self):
+        #         jogadores: (quem está de fora vê, quem está na mesa vê)
+        esperado = {0: ('30.00', '60.00'),
+                    1: ('20.00', '30.00'),
+                    2: ('15.00', '20.00'),
+                    3: ('12.00', '15.00'),
+                    4: ('12.00', '12.00')}  # cheia: só entra no lugar de alguém, e a conta não muda
+        for jogadores, (de_fora, na_mesa) in esperado.items():
+            mesa = self.tormenta(jogadores)
+            self.assertEqual(mesa.custo_por_pessoa(entrando=True), Decimal(de_fora), jogadores)
+            self.assertEqual(mesa.custo_por_pessoa(), Decimal(na_mesa), jogadores)
+
+    def test_quem_entra_paga_o_que_viu_de_fora(self):
+        for jogadores in range(4):
+            self.assertEqual(self.tormenta(jogadores).custo_por_pessoa(entrando=True),
+                             self.tormenta(jogadores + 1).custo_por_pessoa())
 
 
 class CustoPorHoraDeMesaTests(SimpleTestCase):

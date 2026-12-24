@@ -6,6 +6,9 @@ amanhã ainda vêm.
 
 from datetime import timedelta
 
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+
 from mesas import services
 from mesas.models import Inscricao, Mesa
 from mesas.services import MinhaMesa
@@ -52,6 +55,22 @@ class MesasDaPessoaTests(LojaTestCase):
         self.inscrever(mesa, Inscricao.Status.CONFIRMADO)
         proximas, _ = services.mesas_da_pessoa(self.ana, agora=AGORA)
         self.assertEqual(proximas, [MinhaMesa(mesa, 'confirmado')])
+
+    def test_o_preco_nao_traz_uma_consulta_por_mesa(self):
+        def consultas():
+            with CaptureQueriesContext(connection) as feitas:
+                proximas, _ = services.mesas_da_pessoa(self.ana, agora=AGORA)
+                [item.custo for item in proximas]
+            return len(proximas), len(feitas)
+        self.inscrever(self.mesa('Joga'), Inscricao.Status.CONFIRMADO)
+        self.mesa('Organiza', AMANHA, organizador=self.ana)
+        antes = consultas()
+        for dias in range(2, 6):
+            self.inscrever(self.mesa(f'Joga em {dias} dias', AMANHA * dias), Inscricao.Status.CONFIRMADO)
+            self.mesa(f'Organiza em {dias} dias', AMANHA * (dias + 5), organizador=self.ana)
+        depois = consultas()
+        self.assertEqual((antes[0], depois[0]), (2, 10))
+        self.assertEqual(antes[1], depois[1])
 
     def test_quem_saiu_nao_ve_a_mesa(self):
         self.inscrever(self.mesa('Saí'), Inscricao.Status.CANCELADO)

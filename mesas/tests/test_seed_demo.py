@@ -47,12 +47,13 @@ class SeedDemoTests(TestCase):
         rodar(em=cls.agora)
         cls.loja = Loja.objects.get(slug='dalaran')
 
-    def test_mesa_da_historia_tormenta_na_quinta_com_2_vagas_e_12_reais(self):
+    def test_mesa_da_historia_tormenta_na_quinta_com_2_vagas_e_15_reais(self):
         mesa = Mesa.objects.get(loja=self.loja, jogo__slug='tormenta20', inicio__gt=self.agora)
         inicio = timezone.localtime(mesa.inicio)
         self.assertEqual((inicio.weekday(), inicio.hour), (3, 19))  # quinta, 19h
         self.assertEqual(mesa.vagas_restantes, 2)
-        self.assertEqual(mesa.custo_por_pessoa(), Decimal('12.00'))  # 3h × R$20 ÷ 5
+        self.assertEqual(mesa.custo_por_pessoa(entrando=True), Decimal('15.00'))  # 3h × R$20 = R$60, ÷ 4 com quem entrar
+        self.assertEqual(mesa.custo_dividido_por(5), Decimal('12.00'))            # cheia: o número da proposta para a loja
 
     def test_agenda_tem_mesas_nos_proximos_7_dias_e_uma_lotada_com_espera(self):
         futuras = Mesa.objects.filter(loja=self.loja, inicio__gt=self.agora)

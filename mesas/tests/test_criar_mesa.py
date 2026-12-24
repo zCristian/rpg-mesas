@@ -55,7 +55,7 @@ class CriarMesaTests(CriarMesaTestCase):
     def test_formulario_ja_mostra_o_custo_com_os_valores_iniciais(self):
         resposta = self.client.get(reverse('mesas:criar_mesa') + '?loja=dalaran')
         self.assertContains(resposta, '<option value="{}" selected>Dalaran Games</option>'.format(self.loja.pk), html=True)
-        self.assertContains(resposta, 'Cada pessoa paga <strong>R$\u00a012</strong>')
+        self.assertContains(resposta, 'Com a mesa cheia, cada pessoa paga <strong>R$\u00a012</strong>')
 
     def test_a_mesa_sugerida_termina_as_22h(self):
         # Das 19h às 22h: com 4h, a sugestão passava do fechamento da loja (decisão de 2026-12-23).
@@ -155,7 +155,7 @@ class EstimativaTests(CriarMesaTestCase):
         Mesa.objects.create(loja=self.loja, jogo=self.catan, organizador=self.caio, vagas=3, titulo='Catan do Caio',
                             inicio=amanha_as(19), fim=amanha_as(22))
         aberto = self.client.get(reverse('mesas:criar_mesa') + '?loja=dalaran')
-        self.assertContains(aberto, 'Cada pessoa paga')
+        self.assertContains(aberto, 'cada pessoa paga')
         self.assertNotContains(aberto, 'Catan do Caio')
         # Ao mexer em qualquer campo, o aviso aparece.
         self.assertContains(self.estimativa(dia=self.amanha()), 'Catan do Caio')
@@ -164,8 +164,8 @@ class EstimativaTests(CriarMesaTestCase):
         assert_pedaco(self, self.estimativa(), '<div id="estimativa"')
 
     def test_custo_acompanha_as_vagas_e_a_duracao(self):
-        self.assertContains(self.estimativa(vagas=6), 'Cada pessoa paga <strong>R$\u00a011,43</strong>')
-        self.assertContains(self.estimativa(duracao=180), 'Cada pessoa paga <strong>R$\u00a012</strong>')
+        self.assertContains(self.estimativa(vagas=6), 'Com a mesa cheia, cada pessoa paga <strong>R$\u00a011,43</strong>')
+        self.assertContains(self.estimativa(duracao=180), 'Com a mesa cheia, cada pessoa paga <strong>R$\u00a012</strong>')
 
     def test_vagas_alem_dos_lugares_livres_avisa_a_lista_de_espera(self):
         # Amanhã às 19h: 16 livres; um evento de 13 deixa 3 (você e mais 2).

@@ -30,7 +30,7 @@
           <span class="situacao situacao-fila">Lista de espera, em {{ item.posicao }}º</span>
         {% endif %}
       </span>
-      <c-cartao.lado :mesa="mesa" />
+      <c-cartao.lado :mesa="mesa" :custo="item.custo" />
     </a>
   </li>
 {% endwith %}

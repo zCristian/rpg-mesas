@@ -25,11 +25,12 @@ violada. As que dependem do relógio recebem `agora=None`.
 import secrets
 from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
+from decimal import Decimal
 from enum import StrEnum
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Count, Min, Q
+from django.db.models import Count, Min, Prefetch, Q
 from django.utils import timezone
 
 from . import formatos
@@ -259,6 +260,7 @@ class ItemDaAgenda:
     fim: datetime
     mesa: Mesa | None = None
     estado: EstadoDaMesa | None = None
+    custo: Decimal | None = None  # quanto paga a pessoa que está olhando (Mesa.custo_por_pessoa)
     evento: EventoLoja | None = None
 
 
@@ -296,7 +298,7 @@ def mesas_por_tipo(loja, agora=None):
     return {tipo: contagem.get(tipo, 0) for tipo in Jogo.Tipo.values}
 
 
-def agenda_da_loja(loja, tipo=None, agora=None):
+def agenda_da_loja(loja, tipo=None, agora=None, usuario=None):
     """Mesas abertas e eventos da loja, de agora até o fim do 7º dia, por dia.
 
     - Janela: de `agora` até a meia-noite que fecha o 7º dia depois de hoje
@@ -308,6 +310,7 @@ def agenda_da_loja(loja, tipo=None, agora=None):
       entram sempre, porque valem para a loja toda.
     - Os dias são os do fuso da loja (America/Sao_Paulo): uma mesa às 22h
       fica no dia dela, mesmo sendo 1h do dia seguinte em UTC.
+    - `usuario` é quem está olhando: o preço muda para quem já está na mesa.
     """
     agora = agora or timezone.now()
     hoje = timezone.localdate(agora)
@@ -328,8 +331,13 @@ def agenda_da_loja(loja, tipo=None, agora=None):
     # Os ocupantes da semana inteira, numa busca só, de todos os tipos de jogo:
     # o filtro muda o que aparece, não quem ocupa a loja.
     lista = ocupantes(loja, agora, max(m.fim for m in mesas)) if mesas else []
+    com_lugar = _mesas_com_lugar(usuario, mesas)
 
-    itens = [ItemDaAgenda(m.inicio, m.fim, mesa=m, estado=_estado(m, lista, agora)) for m in mesas]
+    itens = []
+    for m in mesas:
+        estado = _estado(m, lista, agora)
+        entrando = m.pk not in com_lugar and _da_para_entrar(m, estado, agora)
+        itens.append(ItemDaAgenda(m.inicio, m.fim, mesa=m, estado=estado, custo=m.custo_por_pessoa(entrando)))
     itens += [ItemDaAgenda(e.inicio, e.fim, evento=e) for e in eventos]
     # Mesmo horário: o evento da loja vem antes das mesas.
     itens.sort(key=lambda i: (i.inicio, i.evento is None))
@@ -340,6 +348,19 @@ def agenda_da_loja(loja, tipo=None, agora=None):
         dia = max(timezone.localdate(item.inicio), hoje)
         dias.setdefault(dia, []).append(item)
     return [DiaDaAgenda(dia, tuple(lista_do_dia)) for dia, lista_do_dia in dias.items()]
+
+
+def _mesas_com_lugar(usuario, mesas):
+    """As mesas da lista que a pessoa organiza ou em que tem lugar (pks). Quem espera ainda está de fora."""
+    if usuario is None or not usuario.is_authenticated:
+        return set()
+    confirmadas = Inscricao.objects.filter(usuario=usuario, status=Inscricao.Status.CONFIRMADO, mesa__in=mesas)
+    return {m.pk for m in mesas if m.organizador_id == usuario.pk} | set(confirmadas.values_list('mesa_id', flat=True))
+
+
+def _da_para_entrar(mesa, estado, agora):
+    """Com vaga, até o início. Sem vaga, pela lista de espera, até a trava (30 min antes)."""
+    return estado.situacao == Situacao.VAGAS or (estado.aceita_inscricao and not mesa.travada(agora))
 
 
 def _hora(momento):
@@ -665,6 +686,16 @@ class Participacao:
     checkin_aberto: bool = False        # a janela do check-in está aberta agora
     pode_mostrar_qr: bool = False       # quem organiza e a equipe da loja, até o fim da mesa
 
+    @property
+    def tem_lugar(self):
+        """Organiza ou está confirmada: já divide a conta da mesa."""
+        return self.papel in ('organizador', 'confirmado')
+
+    @property
+    def pode_entrar(self):
+        """Está de fora e ainda pode ter lugar: pelo botão, ou por já estar na lista de espera."""
+        return self.acao in (Acao.ENTRAR, Acao.ESPERA) or (self.acao == Acao.SAIR_DA_ESPERA and not self.espera_fechada)
+
 
 def participacao_na_mesa(mesa, usuario, estado, agora=None):
     """O que a página da mesa mostra para esta pessoa (anônima também).
@@ -737,6 +768,12 @@ class MinhaMesa:
     espera_fechada: bool = False        # na lista de espera, depois da trava
     checkin_em: datetime | None = None  # confirmada: quando fez check-in (None = sem check-in)
 
+    @property
+    def custo(self):
+        """Quanto a pessoa paga agora. Na lista de espera, o que vai pagar se entrar."""
+        espera_aberta = self.papel == 'espera' and not self.espera_fechada and self.mesa.status == Mesa.Status.ABERTA
+        return self.mesa.custo_por_pessoa(entrando=espera_aberta)
+
 
 def mesas_da_pessoa(usuario, agora=None, passadas_max=20):
     """As mesas da pessoa: (próximas, passadas).
@@ -749,12 +786,9 @@ def mesas_da_pessoa(usuario, agora=None, passadas_max=20):
       página diz "Você jogou" só com check-in; sem ele, "Sem check-in".
     """
     agora = agora or timezone.now()
-    relacionadas = ('loja', 'jogo', 'organizador')
-    organizadas = Mesa.objects.filter(organizador=usuario).select_related(*relacionadas)
-    inscricoes = (
-        Inscricao.objects.filter(usuario=usuario, status__in=ATIVAS)
-        .select_related(*(f'mesa__{campo}' for campo in relacionadas))
-    )
+    mesas = Mesa.objects.select_related('loja', 'jogo', 'organizador').com_contagens()  # o preço conta quem está nela
+    organizadas = mesas.filter(organizador=usuario)
+    inscricoes = Inscricao.objects.filter(usuario=usuario, status__in=ATIVAS).prefetch_related(Prefetch('mesa', mesas))
 
     proximas = [MinhaMesa(mesa, 'organizador') for mesa in organizadas.filter(fim__gt=agora)]
     for inscricao in inscricoes.filter(mesa__fim__gt=agora):

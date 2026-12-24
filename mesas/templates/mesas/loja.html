@@ -40,7 +40,7 @@
       <ul class="lista-cartoes">
         {% for item in dia.itens %}
           {% if item.mesa %}
-            <c-cartao.mesa :mesa="item.mesa" :estado="item.estado" />
+            <c-cartao.mesa :mesa="item.mesa" :estado="item.estado" :custo="item.custo" />
           {% else %}
             <c-cartao.evento :evento="item.evento" />
           {% endif %}

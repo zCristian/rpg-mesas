@@ -183,8 +183,9 @@
   {% partialdef custo %}
   {# Custo conforme a cobrança da loja, em destaque e sem a conta (decisões de 2026-12-22). #}
   {% if mesa.loja.modelo_cobranca == "hora_mesa" %}
-    <span class="preco">{{ mesa.custo_por_pessoa|reais }}</span>
-    <span class="nota">por pessoa</span>
+    {# O que esta pessoa paga agora: muda quando alguém entra ou sai (2026-12-23). #}
+    <span class="preco">{{ custo|reais }}</span>
+    <span class="nota">{% if participacao.pode_entrar %}se você entrar{% elif participacao.tem_lugar and mesa.ocupacao == 1 %}só você na mesa{% elif participacao.tem_lugar and mesa.ocupacao %}para cada um dos {{ mesa.ocupacao }}{% else %}por pessoa{% endif %}</span>
   {% elif mesa.loja.modelo_cobranca == "entrada" %}
     <span class="preco">{{ mesa.loja.preco_entrada|reais }}</span>
     <span class="nota">de entrada, vale o dia todo</span>

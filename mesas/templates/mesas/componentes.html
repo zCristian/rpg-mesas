@@ -289,10 +289,10 @@
       <h3><code>&lt;c-cartao.mesa&gt;</code></h3>
       <p class="catalogo-descricao">Uma mesa na agenda: à direita, o horário em destaque e o preço na cor do site, nas três cobranças (por hora, entrada, só consumo); à esquerda, os lugares em hexágonos e a situação compacta.</p>
       <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
-        <c-cartao.mesa :mesa="item.mesa" :estado="item.estado" />
+        <c-cartao.mesa :mesa="item.mesa" :estado="item.estado" :custo="item.custo" />
       {% endverbatim %}{% endfilter %}</code></pre>
       <ul class="catalogo-exemplo lista-cartoes">
-        {% for item in agenda %}<c-cartao.mesa :mesa="item.mesa" :estado="item.estado" />{% endfor %}
+        {% for item in agenda %}<c-cartao.mesa :mesa="item.mesa" :estado="item.estado" :custo="item.custo" />{% endfor %}
       </ul>
     </article>
 
@@ -320,10 +320,10 @@
       <h3><code>&lt;c-cartao.lado&gt;</code></h3>
       <p class="catalogo-descricao">O lado direito dos cartões de mesa: o horário em destaque e o preço, conforme a cobrança da loja.</p>
       <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
-        <c-cartao.lado :mesa="mesa" />
+        <c-cartao.lado :mesa="mesa" :custo="custo" />
       {% endverbatim %}{% endfilter %}</code></pre>
       <div class="catalogo-exemplo catalogo-variantes">
-        {% for item in minhas_proximas|slice:":3" %}<span class="cartao cartao-mesa ps-3"><c-cartao.lado :mesa="item.mesa" /></span>{% endfor %}
+        {% for item in minhas_proximas|slice:":3" %}<span class="cartao cartao-mesa ps-3"><c-cartao.lado :mesa="item.mesa" :custo="item.custo" /></span>{% endfor %}
       </div>
     </article>
   </section>

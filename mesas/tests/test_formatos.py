@@ -23,11 +23,14 @@ def quinta(hora, minuto=0):
     return datetime(2026, 12, 24, hora, minuto, tzinfo=FUSO)
 
 
-def mesa_da_historia(modelo=Loja.ModeloCobranca.HORA_MESA):
+def mesa_da_historia(modelo=Loja.ModeloCobranca.HORA_MESA, confirmados=2):
+    """4 vagas e R$ 80 pela mesa: com 2 confirmados, quem entrar paga 80 ÷ 4 = R$ 20."""
     loja = Loja(nome='Dalaran Games', cidade='Joinville', lugares=20, modelo_cobranca=modelo,
                 preco_hora=Decimal('20.00'), preco_entrada=Decimal('15.00'))
-    return Mesa(loja=loja, titulo='Tormenta20: one-shot para iniciantes',
+    mesa = Mesa(loja=loja, titulo='Tormenta20: one-shot para iniciantes',
                 inicio=quinta(19), fim=quinta(23), vagas=4)
+    mesa.n_confirmados = confirmados
+    return mesa
 
 
 class HoraEDuracaoTests(SimpleTestCase):
@@ -91,7 +94,7 @@ class ReaisTests(SimpleTestCase):
 
 class CustoResumidoTests(SimpleTestCase):
     def test_por_modelo_de_cobranca(self):
-        self.assertEqual(formatos.custo_resumido(mesa_da_historia()), f'{R}16 por pessoa')
+        self.assertEqual(formatos.custo_resumido(mesa_da_historia()), f'{R}20 por pessoa')
         self.assertEqual(formatos.custo_resumido(mesa_da_historia(Loja.ModeloCobranca.ENTRADA)),
                          f'Entrada {R}15 por pessoa')
         self.assertEqual(formatos.custo_resumido(mesa_da_historia(Loja.ModeloCobranca.CONSUMO)),
@@ -117,12 +120,12 @@ class CompartilharTests(SimpleTestCase):
         self.assertEqual(texto, '\n'.join([
             'Bora jogar? *Tormenta20: one-shot para iniciantes*',
             'Quinta, 24/12, das 19h às 23h, na Dalaran Games',
-            f'2 vagas · {R}16 por pessoa',
+            f'2 vagas · {R}20 por pessoa',
             self.URL,
         ]))
 
     def test_texto_da_mesa_lotada(self):
-        texto = compartilhar.texto_da_mesa(mesa_da_historia(), EstadoDaMesa(Situacao.LOTADA, 0, 2), self.URL)
+        texto = compartilhar.texto_da_mesa(mesa_da_historia(confirmados=4), EstadoDaMesa(Situacao.LOTADA, 0, 2), self.URL)
         self.assertIn(f'Mesa lotada · entre na lista de espera · {R}16 por pessoa', texto)
 
     def test_link_do_whatsapp_leva_o_texto_inteiro(self):
@@ -135,7 +138,7 @@ class CompartilharTests(SimpleTestCase):
     def test_previa_da_mesa(self):
         self.assertEqual(
             compartilhar.previa_da_mesa(mesa_da_historia(), EstadoDaMesa(Situacao.VAGAS, 2, 0)),
-            f'Qui 24/12 · 19h–23h · Dalaran Games · 2 vagas · {R}16 por pessoa',
+            f'Qui 24/12 · 19h–23h · Dalaran Games · 2 vagas · {R}20 por pessoa',
         )
         self.assertEqual(
             compartilhar.previa_da_mesa(mesa_da_historia(), EstadoDaMesa(Situacao.CANCELADA, 0, 0)),

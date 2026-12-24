@@ -9,7 +9,7 @@
 
 As datas são relativas ao dia em que roda. A programação segue a história da
 nota "08 - Demo para apresentação": a mesa de Tormenta na quinta à noite com 2
-vagas e R$12 por pessoa, uma mesa lotada com lista de espera e 8 semanas de
+vagas (R$15 para quem entrar agora, R$12 com ela cheia), uma mesa lotada com lista de espera e 8 semanas de
 histórico (check-ins e faltas) para o painel da loja.
 
 Ao renovar, fica o que é de pessoas de verdade e ainda não passou: a mesa que
@@ -536,5 +536,5 @@ class Command(BaseCommand):
         )
         self.stdout.write(
             f'  Mesa da história: "{destaque}" em {quando:%d/%m} às {quando:%H:%M}, '
-            f'{destaque.vagas_restantes} vagas, {reais(destaque.custo_por_pessoa())} por pessoa.'
+            f'{destaque.vagas_restantes} vagas, {reais(destaque.custo_por_pessoa(entrando=True))} por pessoa.'
         )

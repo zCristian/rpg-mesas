@@ -4,9 +4,9 @@
   título, quem organiza e os lugares em hexágonos. À direita, o que a pessoa
   procura ao passar o olho: o horário em destaque no alto e o preço embaixo, na
   cor do site (pedido de 2026-12-23). O dia fica no título do grupo da agenda.
-  Recebe: mesa; estado (services.EstadoDaMesa).
+  Recebe: mesa; estado (services.EstadoDaMesa); custo (o que a pessoa que está olhando paga).
 {% endcomment %}
-<c-vars mesa estado />
+<c-vars mesa estado custo />
 <li>
   <a class="cartao cartao-mesa cartao-link" href="{{ mesa.get_absolute_url }}">
     <span class="cartao-corpo">
@@ -18,6 +18,6 @@
         <c-situacao :estado="estado" compacta />
       </span>
     </span>
-    <c-cartao.lado :mesa="mesa" />
+    <c-cartao.lado :mesa="mesa" :custo="custo" />
   </a>
 </li>

@@ -136,3 +136,6 @@ class AgendaDaLojaTests(LojaTestCase):
         with self.assertNumQueries(4):
             agenda = agenda_da_loja(self.loja, agora=self.AGORA)
             [i.estado for d in agenda for i in d.itens]
+        # Com login, mais uma: em quais delas a pessoa tem lugar (o preço muda para quem está na mesa).
+        with self.assertNumQueries(5):
+            agenda_da_loja(self.loja, agora=self.AGORA, usuario=self.jogadores[0])

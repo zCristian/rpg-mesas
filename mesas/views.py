@@ -59,7 +59,7 @@ def loja(request, slug):
     if tipo not in Jogo.Tipo.values:
         tipo = None  # ?tipo= vazio ou inventado: mostra tudo
     agora = timezone.now()
-    agenda = services.agenda_da_loja(loja, tipo=tipo, agora=agora)
+    agenda = services.agenda_da_loja(loja, tipo=tipo, agora=agora, usuario=request.user)
 
     url_da_loja = loja.get_absolute_url()
     contexto = {
@@ -263,7 +263,7 @@ def componentes(request):
 def _estimativa(form, usuario):
     """O que dá para prever com os campos já válidos (os outros podem estar vazios).
 
-    - Custo: precisa da loja, das vagas e da duração.
+    - Custo, com a mesa cheia: precisa da loja, das vagas e da duração.
     - Lugares livres e conflito de horário: precisam também do dia e do horário.
     """
     form.is_valid()  # o cleaned_data guarda só os campos válidos
@@ -282,7 +282,8 @@ def _estimativa(form, usuario):
         }
     else:
         inicio = timezone.now()
-    return estimativa | {'mesa': Mesa(loja=loja, vagas=vagas, inicio=inicio, fim=inicio + duracao)}
+    mesa = Mesa(loja=loja, vagas=vagas, inicio=inicio, fim=inicio + duracao)
+    return estimativa | {'mesa': mesa, 'custo': mesa.custo_dividido_por(vagas + 1)}
 
 
 def _participar(request, pk, operacao):
@@ -342,6 +343,7 @@ def _contexto_da_mesa(request, pk):
         'mesa': mesa,
         'estado': estado,
         'participacao': participacao,
+        'custo': mesa.custo_por_pessoa(entrando=participacao.pode_entrar),
         # Quem organiza, com vaga e antes do check-in: chamar gente é o botão principal.
         'chamar_primeiro': (participacao.papel == 'organizador' and not participacao.checkin_aberto
                             and estado.situacao == services.Situacao.VAGAS),
