@@ -134,6 +134,14 @@ class CriarMesaTests(CriarMesaTestCase):
         self.criar(titulo='  ' + 'a' * 30 + ' ')  # os espaços das pontas não contam
         self.assertTrue(Mesa.objects.filter(titulo='a' * 30).exists())
 
+    def test_palavra_impropria_no_titulo_ou_na_descricao_e_recusada(self):
+        antes = Mesa.objects.count()
+        for campo in ('titulo', 'descricao'):
+            with self.subTest(campo):
+                form = self.criar(**{campo: 'Mesa de m3rda'}).context['form']
+                self.assertFormError(form, campo, 'Palavras impróprias são proibidas.')
+        self.assertEqual(Mesa.objects.count(), antes)
+
     def test_conflito_de_horario_da_erro_no_horario_uma_vez_so(self):
         Mesa.objects.create(loja=self.loja, jogo=self.catan, organizador=self.caio, vagas=3, titulo='Catan do Caio',
                             inicio=amanha_as(19) + timedelta(days=1), fim=amanha_as(22) + timedelta(days=1))

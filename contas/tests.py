@@ -183,6 +183,13 @@ class PerfilTests(TestCase):
         self.assertEqual(self.ana.nome_publico, 'Ana S.')
         self.assertEqual(self.ana.first_name, 'Ana Clara')
 
+    def test_nome_improprio_e_recusado(self):
+        for campo in ('first_name', 'last_name'):
+            with self.subTest(campo):
+                dados = {'first_name': 'Ana', 'last_name': 'Souza', campo: 'Merda'}
+                resposta = self.client.post(reverse('contas:perfil'), dados)
+                self.assertFormError(resposta.context['form'], campo, 'Palavras impróprias são proibidas.')
+
     def test_nome_e_obrigatorio(self):
         resposta = self.client.post(reverse('contas:perfil'), {'first_name': '', 'last_name': 'Souza'})
         self.assertContains(resposta, 'is-invalid')

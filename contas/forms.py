@@ -3,6 +3,8 @@
 from django import forms
 from django.contrib.auth import get_user_model
 
+from config.palavras import sem_palavra_impropria
+
 
 class CadastroForm(forms.Form):
     """Campos a mais no cadastro por e-mail do allauth (ACCOUNT_SIGNUP_FORM_CLASS).
@@ -11,8 +13,10 @@ class CadastroForm(forms.Form):
     não passa por aqui; o nome vem do Google.
     """
 
-    first_name = forms.CharField(label='Nome', max_length=150, widget=forms.TextInput(attrs={'autocomplete': 'given-name'}))
-    last_name = forms.CharField(label='Sobrenome', max_length=150, widget=forms.TextInput(attrs={'autocomplete': 'family-name'}))
+    first_name = forms.CharField(label='Nome', max_length=150, validators=[sem_palavra_impropria],
+                                 widget=forms.TextInput(attrs={'autocomplete': 'given-name'}))
+    last_name = forms.CharField(label='Sobrenome', max_length=150, validators=[sem_palavra_impropria],
+                                widget=forms.TextInput(attrs={'autocomplete': 'family-name'}))
 
     def signup(self, request, user):
         user.first_name = self.cleaned_data['first_name'].strip()
@@ -30,3 +34,5 @@ class PerfilForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['first_name'].required = True
+        for campo in self.fields.values():
+            campo.validators.append(sem_palavra_impropria)

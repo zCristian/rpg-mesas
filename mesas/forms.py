@@ -16,6 +16,8 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
+from config.palavras import sem_palavra_impropria
+
 from .formatos import data_completa
 from .formatos import duracao as formatar_duracao
 from .models import Jogo, Loja, Mesa
@@ -57,7 +59,8 @@ class MesaForm(forms.Form):
         help_text='Não achou o jogo? Peça para a loja incluir.', error_messages={'required': 'Escolha o jogo.'},
     )
     titulo = forms.CharField(
-        label='Título', max_length=TITULO_MAXIMO, help_text=f'Até {TITULO_MAXIMO} caracteres.',
+        label='Título', max_length=TITULO_MAXIMO, validators=[sem_palavra_impropria],
+        help_text=f'Até {TITULO_MAXIMO} caracteres.',
         error_messages={
             'required': 'Dê um título para a mesa.',
             'max_length': 'Use até %(limit_value)d caracteres (agora são %(show_value)d).',
@@ -84,7 +87,7 @@ class MesaForm(forms.Form):
         choices=[(nivel, 'Todos' if nivel == Mesa.Nivel.TODOS else nivel.label) for nivel in Mesa.Nivel],
     )
     descricao = forms.CharField(
-        label='Descrição', required=False,
+        label='Descrição', required=False, validators=[sem_palavra_impropria],
         widget=forms.Textarea(attrs={'rows': 4, 'placeholder': 'O que vão jogar, se precisa trazer algo, se tem ficha pronta...'}),
     )
 
