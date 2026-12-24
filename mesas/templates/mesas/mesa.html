@@ -103,8 +103,8 @@
     Os botões são formulários comuns, com o HTMX por cima (componente c-botao): entrar
     e sair trocam o #mesa-corpo pela resposta; cancelar recarrega a página toda.
     Ordem: o lugar da pessoa, o botão principal, compartilhar e, por último, sair ou cancelar.
-    Para quem organiza, o principal antes do dia é chamar gente (com vaga); com o
-    check-in aberto, é o QR.
+    Para quem organiza, o principal é chamar gente (com vaga); para a equipe da
+    loja, com o check-in aberto, é o QR.
   {% endcomment %}
   <div class="acoes">
     {# Só na resposta do HTMX. O "+" fica longe daqui: com o autofocus, o HTMX leva o foco (e a tela) até a recusa. #}
@@ -113,7 +113,7 @@
     {% if aconteceu %}<p class="lugar lugar-texto" role="status">{{ aconteceu }}</p>{% endif %}
 
     {% if participacao.papel == "organizador" %}
-      <p class="lugar lugar-texto">{% if estado.situacao == "encerrada" %}Você organizou esta mesa.{% else %}Você organiza esta mesa.{% endif %}</p>
+      <p class="lugar lugar-texto">{% if estado.situacao == "encerrada" %}Você organizou esta mesa.{% else %}Você organiza esta mesa.{% endif %}{% if participacao.checkin_aberto and not participacao.pode_mostrar_qr %} O <span class="text-nowrap">check-in</span> está aberto: a equipe da loja mostra o QR code aos jogadores.{% endif %}</p>
     {% elif estado.situacao == "cancelada" %}
       {# As inscrições continuam no banco, mas ninguém mais tem lugar: o aviso no alto já diz tudo. #}
     {% elif participacao.papel == "confirmado" %}
@@ -124,7 +124,7 @@
       {% elif participacao.checkin_aberto %}
         <p class="lugar lugar-dentro" role="status">
           Você está na mesa! O <span class="text-nowrap">check-in</span> está aberto.
-          <span class="nota">Leia o QR code da mesa com a câmera do celular.</span>
+          <span class="nota">Peça o QR code da mesa à equipe da loja e leia com a câmera do celular.</span>
         </p>
       {% else %}
         <p class="lugar lugar-texto" role="status"><strong>Você está na mesa!</strong> No dia, faça <span class="text-nowrap">check-in</span> na loja a partir das {{ mesa.checkin_abre_em|hora }}.</p>
@@ -148,7 +148,7 @@
     {% endif %}
 
     {% if participacao.pode_mostrar_qr %}
-      {# Quem organiza e a equipe da loja. Com o check-in aberto, é o botão principal. #}
+      {# Só a equipe da loja. Com o check-in aberto, é o botão principal. #}
       <a class="btn {% if participacao.checkin_aberto %}btn-primary btn-lg{% else %}btn-light{% endif %}" href="{% url 'mesas:qr_da_mesa' mesa.pk %}">Mostrar QR do check-in</a>
     {% endif %}
 

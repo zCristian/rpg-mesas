@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% load formatos %}
 {% comment %}
-  QR do check-in (views.qr_da_mesa): quem organiza mostra no celular; a loja
-  mostra no computador ou imprime (o CSS de impressão deixa só o cartão do QR).
+  QR do check-in (views.qr_da_mesa): só a equipe da loja, que mostra na
+  tela, no computador ou no celular. Também dá para imprimir (o CSS de impressão
+  deixa só o cartão do QR).
   Quem já chegou aparece sem rolar a tela: embaixo do código no celular, ao
   lado dele no computador.
 {% endcomment %}

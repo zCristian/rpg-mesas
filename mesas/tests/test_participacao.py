@@ -365,8 +365,7 @@ class ParticipacaoNaPaginaTests(ParticipacaoTestCase):
     def test_quem_organiza_cancela_ate_o_inicio(self):
         mesa = self.criar_mesa(as_(19), as_(23))
         self.assertEqual(self.ver(mesa, self.mestre, agora=as_(18, 59)),
-                         services.Participacao(papel='organizador', pode_cancelar=True, checkin_aberto=True,
-                                               pode_mostrar_qr=True))
+                         services.Participacao(papel='organizador', pode_cancelar=True, checkin_aberto=True))
         self.assertFalse(self.ver(mesa, self.mestre, agora=as_(19)).pode_cancelar)
 
     def test_a_equipe_da_loja_cancela_ate_o_inicio_e_entra_na_mesa_como_qualquer_um(self):

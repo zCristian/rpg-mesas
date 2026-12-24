@@ -565,7 +565,16 @@ class TextosDaMesaTests(PaginasTestCase):
         self.assertNotContains(resposta, 'class="jogadores"')
         self.assertNotContains(resposta, 'class="assentos"')
 
-    def test_quem_organiza_chama_gente_antes_de_mostrar_o_qr(self):
+    def test_quem_organiza_chama_gente_mesmo_com_o_checkin_aberto(self):
+        agora = timezone.now()
+        Mesa.objects.filter(pk=self.mesa.pk).update(inicio=agora + timedelta(hours=1), fim=agora + timedelta(hours=5))
+        self.client.force_login(self.mestre)
+        resposta = self.pagina()
+        self.assertContains(resposta, 'Chamar amigos no WhatsApp', count=1)
+        self.assertRegex(resposta.content.decode(), r'btn-primary btn-lg"[^>]*>Chamar amigos no WhatsApp')
+
+    def test_a_loja_que_organiza_chama_gente_antes_de_mostrar_o_qr(self):
+        LojaMembro.objects.create(loja=self.loja, usuario=self.mestre)
         self.client.force_login(self.mestre)
         resposta = self.pagina()
         html = resposta.content.decode()
@@ -575,6 +584,7 @@ class TextosDaMesaTests(PaginasTestCase):
     def test_com_o_checkin_aberto_o_qr_vem_primeiro(self):
         agora = timezone.now()
         Mesa.objects.filter(pk=self.mesa.pk).update(inicio=agora + timedelta(hours=1), fim=agora + timedelta(hours=5))
+        LojaMembro.objects.create(loja=self.loja, usuario=self.mestre)
         self.client.force_login(self.mestre)
         resposta = self.pagina()
         html = resposta.content.decode()
@@ -693,12 +703,17 @@ class CheckinPelaPaginaTests(MesaComCheckinAberto):
 class QrDoCheckinPaginaTests(MesaComCheckinAberto):
     """A tela /m/<id>/qr/ e o pedaço de quem já chegou (o HTMX pede a cada 5 s)."""
 
+    def setUp(self):
+        super().setUp()
+        self.equipe = get_user_model().objects.create(username='equipe', first_name='Equipe')
+        LojaMembro.objects.create(loja=self.loja, usuario=self.equipe)
+
     def url_qr(self, nome='qr_da_mesa'):
         return reverse(f'mesas:{nome}', kwargs={'pk': self.agora.pk})
 
-    def test_quem_organiza_ve_o_qr_com_o_endereco_do_checkin(self):
+    def test_a_equipe_ve_o_qr_com_o_endereco_do_checkin(self):
         from mesas import qr
-        self.client.force_login(self.mestre)
+        self.client.force_login(self.equipe)
         with mock.patch('mesas.views.qr.svg', wraps=qr.svg) as gerar:
             resposta = self.client.get(self.url_qr())
         # O QR leva ao check-in desta mesa, com o endereço completo (o celular abre direto).
@@ -707,25 +722,32 @@ class QrDoCheckinPaginaTests(MesaComCheckinAberto):
         self.assertContains(resposta, 'Check-in aberto até as')
         self.assertContains(resposta, 'Imprimir')
 
-    def test_a_pagina_da_mesa_tem_o_botao_so_para_quem_organiza(self):
-        self.client.force_login(self.mestre)
+    def test_a_pagina_da_mesa_tem_o_botao_so_para_a_equipe(self):
+        self.client.force_login(self.equipe)
         self.assertContains(self.client.get(self.agora.get_absolute_url()), 'Mostrar QR do check-in')
-        self.client.force_login(self.ana)
-        self.assertNotContains(self.client.get(self.agora.get_absolute_url()), 'Mostrar QR do check-in')
+        for pessoa, orientacao in ((self.ana, 'Peça o QR code da mesa à equipe da loja'),
+                                   (self.mestre, 'a equipe da loja mostra o QR code aos jogadores')):
+            with self.subTest(pessoa.username):
+                self.client.force_login(pessoa)
+                resposta = self.client.get(self.agora.get_absolute_url())
+                self.assertNotContains(resposta, 'Mostrar QR do check-in')
+                self.assertNotIn(self.agora.checkin_token, resposta.content.decode())
+                self.assertContains(resposta, orientacao)
 
-    def test_jogador_nao_ve_o_qr(self):
-        self.client.force_login(self.ana)
-        resposta = self.client.get(self.url_qr())
-        self.assertEqual(resposta.status_code, 403)
-        self.assertContains(resposta, 'Só quem organiza a mesa e a equipe da loja', status_code=403)
-        self.assertNotIn(self.agora.checkin_token, resposta.content.decode())
+    def test_jogador_e_quem_organiza_nao_veem_o_qr(self):
+        for pessoa in (self.ana, self.mestre):
+            with self.subTest(pessoa.username):
+                self.client.force_login(pessoa)
+                resposta = self.client.get(self.url_qr())
+                self.assertContains(resposta, 'Só a equipe da loja mostra o QR code', status_code=403)
+                self.assertNotIn(self.agora.checkin_token, resposta.content.decode())
 
     def test_sem_login_vai_entrar(self):
         self.assertRedirects(self.client.get(self.url_qr()), f"{reverse('account_login')}?next={self.url_qr()}",
                              fetch_redirect_response=False)
 
     def test_quem_ja_chegou_atualiza_ate_o_fim_da_mesa(self):
-        self.client.force_login(self.mestre)
+        self.client.force_login(self.equipe)
         resposta = self.client.get(self.url_qr('presenca_da_mesa'), headers=HTMX)
         assert_pedaco(self, resposta, '<section id="presenca"')
         self.assertContains(resposta, '0 de 1')
@@ -739,7 +761,7 @@ class QrDoCheckinPaginaTests(MesaComCheckinAberto):
 
     def test_so_muda_a_peca_de_quem_acabou_de_chegar(self):
         # O HTMX troca a lista a cada 5 s e anima quem mantém o id e muda de classe (chegadas.css).
-        self.client.force_login(self.mestre)
+        self.client.force_login(self.equipe)
         ana = Inscricao.objects.get(mesa=self.agora, usuario=self.ana)
         espera = f'<li class="assento assento-aguarda" id="chegada-{ana.pk}">'
         for nome in ('qr_da_mesa', 'presenca_da_mesa'):  # na página e no pedaço
@@ -756,7 +778,7 @@ class QrDoCheckinPaginaTests(MesaComCheckinAberto):
 
     def test_o_prazo_do_checkin_acompanha_o_relogio(self):
         # Vai no pedaço que se atualiza: quem abre a tela antes da hora vê o check-in abrir.
-        self.client.force_login(self.mestre)
+        self.client.force_login(self.equipe)
         agora = timezone.now()
         for inicio, prazo in ((agora + timedelta(hours=3), '</span> abre às'),
                               (agora + timedelta(hours=1), 'Check-in aberto até as'),
@@ -766,7 +788,7 @@ class QrDoCheckinPaginaTests(MesaComCheckinAberto):
                 self.assertContains(self.client.get(self.url_qr('presenca_da_mesa'), headers=HTMX), prazo)
 
     def test_mesa_cancelada_com_a_tela_aberta_recarrega_e_diz_que_o_codigo_nao_vale(self):
-        self.client.force_login(self.mestre)
+        self.client.force_login(self.equipe)
         Mesa.objects.filter(pk=self.agora.pk).update(status=Mesa.Status.CANCELADA)
         resposta = self.client.get(self.url_qr('presenca_da_mesa'), headers=HTMX)
         self.assertEqual(resposta['HX-Redirect'], self.url_qr())
@@ -776,7 +798,7 @@ class QrDoCheckinPaginaTests(MesaComCheckinAberto):
 
     def test_sem_ninguem_na_mesa_nao_ha_conta(self):
         Inscricao.objects.filter(mesa=self.agora).delete()
-        self.client.force_login(self.mestre)
+        self.client.force_login(self.equipe)
         resposta = self.client.get(self.url_qr())
         self.assertContains(resposta, 'Ninguém tem lugar na mesa ainda.')
         self.assertNotContains(resposta, '0 de 0')
@@ -787,15 +809,16 @@ class QrDoCheckinPaginaTests(MesaComCheckinAberto):
             pessoa = get_user_model().objects.create(username=f'extra{n}', first_name=f'Pessoa{n}')
             Inscricao.objects.create(mesa=self.agora, usuario=pessoa, status=Inscricao.Status.CONFIRMADO,
                                      checkin_em=timezone.now() if n == 0 else None)
-        self.client.force_login(self.mestre)
+        self.client.force_login(self.equipe)
         resposta = self.client.get(self.url_qr())
         self.assertContains(resposta, '1 de 11')
         self.assertContains(resposta, 'class="jogador-chegou"', count=1)
         self.assertNotContains(resposta, 'assento-aguarda')
 
     def test_sem_acesso_o_htmx_para_de_perguntar(self):
-        self.client.force_login(self.ana)
-        self.assertEqual(self.client.get(self.url_qr('presenca_da_mesa'), headers=HTMX).status_code, 286)
+        for pessoa in (self.ana, self.mestre):
+            self.client.force_login(pessoa)
+            self.assertEqual(self.client.get(self.url_qr('presenca_da_mesa'), headers=HTMX).status_code, 286)
 
 
 class PainelDaLojaPaginaTests(PaginasTestCase):

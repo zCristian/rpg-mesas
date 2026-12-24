@@ -177,13 +177,12 @@ def painel(request, slug):
 def qr_da_mesa(request, pk):
     """O QR do check-in, para mostrar no celular ou imprimir, com a lista de quem já chegou.
 
-    Só quem organiza e a equipe da loja: se os jogadores vissem o QR, poderiam
-    fazer check-in de casa.
+    Só a equipe da loja: quem mais visse o QR poderia mandar uma foto dele, e
+    os jogadores fariam check-in de casa.
     """
     mesa = get_object_or_404(Mesa.objects.select_related('loja', 'jogo', 'organizador'), pk=pk)
-    if not mesa.e_cuidada_por(request.user):
-        return _sem_acesso(request, 'Só quem organiza a mesa e a equipe da loja veem o QR code do check-in.',
-                           mesa.get_absolute_url())
+    if not mesa.loja.e_da_equipe(request.user):
+        return _sem_acesso(request, 'Só a equipe da loja mostra o QR code do check-in.', mesa.get_absolute_url())
     endereco = request.build_absolute_uri(
         reverse('mesas:checkin', kwargs={'pk': mesa.pk, 'token': mesa.checkin_token})
     )
@@ -194,7 +193,7 @@ def qr_da_mesa(request, pk):
 def presenca_da_mesa(request, pk):
     """Quem já chegou (HTMX): a tela do QR pede a cada 5 s, até a mesa acabar."""
     mesa = get_object_or_404(Mesa.objects.select_related('loja'), pk=pk)
-    if not mesa.e_cuidada_por(request.user):
+    if not mesa.loja.e_da_equipe(request.user):
         # Sessão vencida ou sem acesso: 286 é o código que manda o HTMX parar de perguntar.
         return HttpResponse(status=286)
     if mesa.status == Mesa.Status.CANCELADA:
@@ -344,8 +343,10 @@ def _contexto_da_mesa(request, pk):
         'estado': estado,
         'participacao': participacao,
         'custo': mesa.custo_por_pessoa(entrando=participacao.pode_entrar),
-        # Quem organiza, com vaga e antes do check-in: chamar gente é o botão principal.
-        'chamar_primeiro': (participacao.papel == 'organizador' and not participacao.checkin_aberto
+        # Quem organiza, com vaga: chamar gente é o botão principal. Se também é da
+        # equipe da loja, com o check-in aberto o principal é o QR.
+        'chamar_primeiro': (participacao.papel == 'organizador'
+                            and not (participacao.checkin_aberto and participacao.pode_mostrar_qr)
                             and estado.situacao == services.Situacao.VAGAS),
         # A loja cancelou a mesa de outra pessoa: a equipe lê quem precisa avisar.
         'avisar_quem_organiza': (mesa.cancelada_pela_loja and participacao.papel != 'organizador'

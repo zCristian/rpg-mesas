@@ -133,8 +133,8 @@ class Loja(models.Model):
     def e_da_equipe(self, usuario):
         """A pessoa é da equipe da loja (LojaMembro) ou administra o site?
 
-        A equipe vê o painel da loja, e o QR do check-in de todas as mesas dela,
-        e pode cancelar qualquer uma.
+        A equipe vê o painel da loja, pode cancelar qualquer mesa dela e é a
+        única que vê o QR do check-in: assim a presença é confirmada na loja.
         """
         if not usuario.is_authenticated:
             return False
@@ -269,8 +269,8 @@ class Mesa(models.Model):
     def e_cuidada_por(self, usuario):
         """A pessoa organiza a mesa ou é da equipe da loja?
 
-        São elas que podem cancelar a mesa e que veem o QR do check-in. Se os
-        jogadores vissem o QR, poderiam fazer check-in sem ir à loja.
+        São elas que podem cancelar a mesa. O QR do check-in é só da equipe
+        (Loja.e_da_equipe, decisão de 2026-12-23).
         """
         if not usuario.is_authenticated:
             return False

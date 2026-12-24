@@ -130,28 +130,35 @@ class CheckinNaPaginaTests(CheckinTestCase):
 
 
 class QuemVeOQrTests(CheckinTestCase):
-    """Quem organiza e a equipe da loja veem o QR; os jogadores, não (decisão de 2026-12-22)."""
+    """Só a equipe da loja vê o QR; quem organiza e os jogadores, não (decisão de 2026-12-23)."""
 
-    def test_quem_organiza_e_a_equipe_veem_e_os_jogadores_nao(self):
+    def ve_o_qr(self, pessoa, agora=as_(19)):
+        return CheckinNaPaginaTests.ver(self, pessoa, agora).pode_mostrar_qr
+
+    def test_a_equipe_ve_e_quem_organiza_e_os_jogadores_nao(self):
         equipe, dono = self.pessoa('equipe'), self.pessoa('dono')
         LojaMembro.objects.create(loja=self.loja, usuario=equipe, papel=LojaMembro.Papel.EQUIPE)
         LojaMembro.objects.create(loja=self.loja, usuario=dono, papel=LojaMembro.Papel.DONO)
         admin = get_user_model().objects.create(username='admin', is_superuser=True)
-        for pessoa in (self.mestre, equipe, dono, admin):
-            self.assertTrue(self.mesa.e_cuidada_por(pessoa), pessoa)
-        for pessoa in (self.ana, self.pessoa('zeca'), AnonymousUser()):
-            self.assertFalse(self.mesa.e_cuidada_por(pessoa), pessoa)
+        for pessoa in (equipe, dono, admin):
+            self.assertTrue(self.ve_o_qr(pessoa), pessoa)
+        for pessoa in (self.mestre, self.ana, self.pessoa('zeca'), AnonymousUser()):
+            self.assertFalse(self.ve_o_qr(pessoa), pessoa)
+
+    def test_quem_organiza_e_e_da_equipe_ve(self):
+        LojaMembro.objects.create(loja=self.loja, usuario=self.mestre)
+        self.assertTrue(self.ve_o_qr(self.mestre))
 
     def test_equipe_de_outra_loja_nao_ve(self):
         outra = Loja.objects.create(nome='Outra', slug='outra', endereco='Rua', cidade='Joinville', lugares=10,
                                     modelo_cobranca=Loja.ModeloCobranca.CONSUMO)
         de_fora = self.pessoa('de.fora')
         LojaMembro.objects.create(loja=outra, usuario=de_fora)
-        self.assertFalse(self.mesa.e_cuidada_por(de_fora))
+        self.assertFalse(self.ve_o_qr(de_fora))
 
     def test_o_botao_aparece_ate_o_fim_da_mesa(self):
-        ver = CheckinNaPaginaTests.ver
-        self.assertTrue(ver(self, self.mestre, ANTES).pode_mostrar_qr)  # dá para imprimir antes
-        self.assertTrue(ver(self, self.mestre, as_(22, 59)).pode_mostrar_qr)
-        self.assertFalse(ver(self, self.mestre, as_(23)).pode_mostrar_qr)
-        self.assertFalse(ver(self, self.ana, as_(19)).pode_mostrar_qr)
+        equipe = self.pessoa('equipe')
+        LojaMembro.objects.create(loja=self.loja, usuario=equipe)
+        self.assertTrue(self.ve_o_qr(equipe, ANTES))  # dá para imprimir antes
+        self.assertTrue(self.ve_o_qr(equipe, as_(22, 59)))
+        self.assertFalse(self.ve_o_qr(equipe, as_(23)))

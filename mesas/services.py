@@ -620,7 +620,7 @@ def fazer_checkin(mesa, usuario, token, agora=None):
 
     - O token precisa ser o do QR desta mesa: o de outra mesa não serve.
     - Só inscrição confirmada. Quem está na lista de espera não faz (a espera
-      congelou 30 min antes), e quem organiza também não: é quem mostra o QR.
+      congelou 30 min antes), e quem organiza também não: o check-in é dos jogadores.
     - Do check-in aberto (1h30 antes do início) até o fim. Mesa das 19h às
       23h: às 17h29 ainda não abriu; das 17h30 às 22h59, confirma; às 23h, fechou.
     - Ler o QR de novo não muda nada: devolve o check-in que já existe, mesmo
@@ -684,7 +684,7 @@ class Participacao:
     pode_cancelar: bool = False  # quem organiza e a equipe da loja, até o início
     checkin_em: datetime | None = None  # confirmada e com a presença confirmada
     checkin_aberto: bool = False        # a janela do check-in está aberta agora
-    pode_mostrar_qr: bool = False       # quem organiza e a equipe da loja, até o fim da mesa
+    pode_mostrar_qr: bool = False       # só a equipe da loja, até o fim da mesa
 
     @property
     def tem_lugar(self):
@@ -708,18 +708,19 @@ def participacao_na_mesa(mesa, usuario, estado, agora=None):
     - na espera: sair a qualquer momento antes do início (depois da trava ela já
       não anda, mas ainda prende a pessoa neste horário);
     - depois do check-in, a pessoa já está na loja: o "Sair" some;
-    - quem organiza e a equipe da loja: cancelar até o início, e o botão do QR
-      até o fim da mesa.
+    - quem organiza e a equipe da loja: cancelar até o início;
+    - só a equipe da loja: o botão do QR, até o fim da mesa.
     """
     agora = agora or timezone.now()
     participacao = _participacao(mesa, usuario, estado, agora)
     if mesa.status != Mesa.Status.ABERTA or mesa.encerrada(agora):
         return participacao
-    cuida = mesa.e_cuidada_por(usuario)
+    equipe = mesa.loja.e_da_equipe(usuario)
+    cuida = equipe or participacao.papel == 'organizador'
     return replace(
         participacao,
         checkin_aberto=mesa.checkin_aberto(agora),
-        pode_mostrar_qr=cuida,
+        pode_mostrar_qr=equipe,
         pode_cancelar=cuida and estado.aceita_inscricao,  # aberta e ainda não começou
     )
 
