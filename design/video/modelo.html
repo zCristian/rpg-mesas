@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<!--
+  O modelo dos vídeos: abertura, celular com a filmagem e a legenda em cima, fechamento com o logo.
+  design/filmar.py troca os {{CAMPOS}} e entrega ao HyperFrames, que lê os data-start e data-duration.
+  As cores são as de static/css/base/tokens.css.
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>{{TITULO}}</title>
+<style>
+  @font-face { font-family: 'Rubik'; src: url('assets/rubik.woff2') format('woff2'); font-weight: 300 900; }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1080px; height: 1920px; overflow: hidden; font-family: 'Rubik', sans-serif; color: #1c1b2e; }
+  #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+  #fundo { position: absolute; inset: 0; background: #f3f4f7; }
+  em { font-style: normal; color: #6a3fd6; }
+
+  .cartela { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; z-index: 3; }
+  .cartela p { font-size: 104px; line-height: 1.16; font-weight: 700; letter-spacing: -0.02em; }
+  #fechamento p { font-size: 68px; font-weight: 500; margin-top: 72px; }
+  #logo { width: 660px; display: block; }
+
+  .legenda { position: absolute; left: 0; top: 76px; width: 1080px; height: 220px; z-index: 3; }
+  .legenda p { height: 220px; display: flex; flex-direction: column; justify-content: center; text-align: center; font-size: 70px; line-height: 1.18; font-weight: 700; letter-spacing: -0.01em; }
+  .legenda p span { display: block; }
+
+  /* O celular: a tela tem 780 x 1440, o tamanho exato da filmagem. */
+  #celular { position: absolute; left: 128px; top: 350px; width: 824px; height: 1484px; border-radius: 76px; background: #1c1b2e; box-shadow: 0 18px 0 #c9cad6; z-index: 2; }
+  #tela { position: absolute; left: 22px; top: 22px; width: 780px; height: 1440px; border-radius: 56px; overflow: hidden; background: #f3f4f7; }
+  #filme { position: absolute; left: 0; top: 0; width: 780px; height: 1440px; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="{{TOTAL}}" data-width="1080" data-height="1920" data-fps="30">
+  <div id="fundo"></div>
+
+  <div id="abertura" class="clip cartela" data-start="0" data-duration="{{COMECA}}" data-track-index="1"><p>{{ABERTURA}}</p></div>
+
+  <div id="celular"><div id="tela">
+    <video id="filme" class="clip" src="assets/filme.mp4" muted playsinline data-start="{{COMECA}}" data-duration="{{DURA}}" data-track-index="0"></video>
+  </div></div>
+
+  {{LEGENDAS}}
+  <div id="fechamento" class="clip cartela" data-start="{{ACABA}}" data-duration="{{FIM}}" data-track-index="1">
+    <img id="logo" src="assets/vai-rolar-palavra.svg" alt="Vai Rolar">
+    <p>{{FECHAMENTO}}</p>
+  </div>
+</div>
+<script src="assets/gsap.min.js"></script>
+<script>
+  const comeca = {{COMECA}}, acaba = {{ACABA}};
+  const tl = gsap.timeline({ paused: true });
+  // A abertura já está escrita no primeiro quadro, que é a miniatura no WhatsApp.
+  tl.fromTo('#abertura p', { opacity: 1, y: 0 }, { opacity: 0, y: -60, duration: 0.3, ease: 'power2.in' }, comeca - 0.35);
+  tl.fromTo('#celular', { y: 1640 }, { y: 0, duration: 0.6, ease: 'power3.out' }, comeca - 0.3);
+  document.querySelectorAll('.legenda').forEach((legenda) => {
+    tl.fromTo(legenda.querySelector('p'), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.3, ease: 'power3.out' }, Number(legenda.dataset.start) + 0.05);
+  });
+  tl.to('#celular', { y: 1640, duration: 0.45, ease: 'power2.in' }, acaba - 0.45);
+  tl.fromTo('#logo', { opacity: 0, scale: 0.86 }, { opacity: 1, scale: 1, duration: 0.45, ease: 'back.out(1.6)' }, acaba + 0.05);
+  tl.fromTo('#fechamento p', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.35, ease: 'power3.out' }, acaba + 0.35);
+  window.__timelines = window.__timelines || {};
+  window.__timelines['main'] = tl;
+</script>
+</body>
+</html>

@@ -22,3 +22,7 @@ staticfiles/
 
 # Bibliotecas de ícones para consulta do agente designer (ver design/BIBLIOTECAS.md)
 design/bibliotecas/
+
+# Vídeos: o que design/filmar.py gera e o HyperFrames instalado (npm install em design/video/)
+design/video/node_modules/
+design/video/saida/

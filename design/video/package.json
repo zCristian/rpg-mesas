@@ -1,0 +1,9 @@
+{
+  "name": "vai-rolar-videos",
+  "private": true,
+  "description": "Só para montar os vídeos (design/filmar.py). O site não usa nada daqui.",
+  "dependencies": {
+    "gsap": "3.15.1",
+    "hyperframes": "0.10.67"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "titulo": "Vai Rolar: achar uma mesa e entrar",
+  "pessoa": "Marina Souza",
+  "abertura": {"texto": "Quer jogar RPG\ne *não tem grupo?*", "segundos": 2.6},
+  "cenas": [
+    {
+      "legenda": "Escolha o que\nvocê quer jogar",
+      "acoes": [{"abrir": "/"}, {"espera": 1.6}, {"tocar": "a.dado[href*='tipo=rpg']"}]
+    },
+    {
+      "legenda": "Veja as mesas da loja,\ncom *vagas e preço*",
+      "acoes": [
+        {"espera": 1.5},
+        {"rolar": "a.cartao-mesa:has-text('Tormenta20')"},
+        {"espera": 1.6},
+        {"tocar": "a.cartao-mesa:has-text('Tormenta20')"}
+      ]
+    },
+    {
+      "legenda": "Confira quem vai,\no dia e o custo",
+      "acoes": [{"espera": 3.4}]
+    },
+    {
+      "legenda": "Um toque\ne *o lugar é seu*",
+      "acoes": [{"tocar": "#form-entrar button"}, {"espera": 3.6}]
+    }
+  ],
+  "fechamento": {"texto": "Sua próxima mesa\nestá na loja.", "segundos": 3.4}
+}
