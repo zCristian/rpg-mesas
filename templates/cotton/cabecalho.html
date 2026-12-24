@@ -2,11 +2,17 @@
   Cabeçalho de uma página: o título (h1) e uma linha de detalhe embaixo.
   Recebe: titulo; detalhe (opcional). O slot "acima" vai antes do título (o jogo
   da mesa); o que vier entre as tags, depois do detalhe (outras linhas, botões).
+  O slot "peca" põe o hexágono de uma pessoa à esquerda disso tudo: quem
+  organiza a mesa. É maior que os lugares e não leva nome embaixo, para não
+  parecer mais uma vaga: o nome vai no texto ao lado.
 {% endcomment %}
 <c-vars titulo detalhe />
-<header class="cabecalho">
+<header class="cabecalho{% if peca %} cabecalho-com-peca{% endif %}">
+  {% if peca %}<div class="cabecalho-peca">{{ peca }}</div>
+  <div class="cabecalho-texto">{% endif %}
   {{ acima }}
   <h1>{{ titulo }}</h1>
   {% if detalhe %}<p class="cabecalho-detalhe">{{ detalhe }}</p>{% endif %}
   {{ slot }}
+  {% if peca %}</div>{% endif %}
 </header>

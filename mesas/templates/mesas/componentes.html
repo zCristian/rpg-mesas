@@ -36,19 +36,23 @@
 
     <article class="catalogo-item" id="c-cabecalho">
       <h3><code>&lt;c-cabecalho&gt;</code></h3>
-      <p class="catalogo-descricao">O título da página (h1), com uma linha de detalhe. O slot <code>acima</code> vai antes do título.</p>
+      <p class="catalogo-descricao">O título da página (h1), com uma linha de detalhe. O slot <code>acima</code> vai antes do título, e o slot <code>peca</code> põe à esquerda o hexágono de quem organiza a mesa.</p>
       <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
         <c-cabecalho titulo="Minhas mesas" />
-        <c-cabecalho :titulo="mesa.titulo" detalhe="Organizada por {{ mesa.organizador.nome_publico }}">
+        <c-cabecalho :titulo="mesa.titulo">
+          <c-slot name="peca"><c-assentos.peca>{{ mesa.organizador.inicial }}</c-assentos.peca></c-slot>
           <c-slot name="acima">o jogo, antes do título</c-slot>
           outras linhas e botões, depois do detalhe
         </c-cabecalho>
       {% endverbatim %}{% endfilter %}</code></pre>
       <div class="catalogo-exemplo">
-        <c-cabecalho titulo="Tormenta20: one-shot" detalhe="Organizada por Bruno A.">
+        <c-cabecalho titulo="Minhas mesas" />
+        <c-cabecalho titulo="Tormenta20: one-shot">
+          <c-slot name="peca"><c-assentos.peca>B</c-assentos.peca></c-slot>
           <c-slot name="acima">
             <span class="linha-jogo"><c-tipo-de-jogo :jogo="jogos.tormenta" /> Tormenta20</span>
           </c-slot>
+          <p class="cabecalho-detalhe"><strong>Bruno A.</strong> organiza · Iniciante</p>
         </c-cabecalho>
       </div>
     </article>

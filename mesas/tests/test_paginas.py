@@ -241,7 +241,9 @@ class PaginaDaMesaTests(PaginasTestCase):
         self.assertContains(resposta, '<span class="preco">R$\u00a020</span>', html=True)  # R$ 80 ÷ 4 (ver test_preco.py)
         self.assertContains(resposta, '<span class="nota">se você entrar</span>', html=True)
         self.assertNotContains(resposta, 'pela mesa')  # sem a conta (decisão de 2026-12-22)
-        self.assertContains(resposta, 'Organizada por Bruno A.')
+        # Quem organiza abre o título, com a peça e o nome.
+        self.assertContains(resposta, 'class="cabecalho-peca"')
+        self.assertContains(resposta, '<strong>Bruno A.</strong> organiza')
         self.assertContains(resposta, 'Ana S.')
         self.assertNotContains(resposta, 'Almeida')  # nome completo não aparece (LGPD)
 
@@ -265,6 +267,16 @@ class PaginaDaMesaTests(PaginasTestCase):
         self.assertTrue(descricao.endswith('Dalaran Games · 2 vagas · R$\u00a020 por pessoa'))
         self.assertContains(resposta, f'<meta property="og:description" content="{descricao}">', html=True)
         self.assertContains(resposta, '<meta property="og:title" content="Tormenta20: one-shot para iniciantes">', html=True)
+
+    def test_quem_organizou_depois_da_mesa_e_na_cancelada(self):
+        self.mesa.status = Mesa.Status.CANCELADA
+        self.mesa.save()
+        self.assertContains(self.get(), '<strong>Bruno A.</strong> organizava')
+        self.mesa.status = Mesa.Status.ABERTA
+        self.mesa.inicio -= timedelta(days=30)
+        self.mesa.fim -= timedelta(days=30)
+        self.mesa.save()
+        self.assertContains(self.get(), '<strong>Bruno A.</strong> organizou')
 
     def test_mesa_cancelada_abre_com_aviso_e_sem_compartilhar(self):
         Mesa.objects.filter(pk=self.mesa.pk).update(status=Mesa.Status.CANCELADA)
@@ -450,7 +462,8 @@ class CancelarPelaPaginaTests(PaginasTestCase):
     def test_quem_organiza_ve_o_botao_e_cancela(self):
         self.client.force_login(self.mestre)
         resposta = self.client.get(self.mesa.get_absolute_url())
-        self.assertContains(resposta, 'Você organiza esta mesa.')
+        self.assertContains(resposta, '<strong>Você</strong> organiza', count=1)
+        self.assertNotContains(resposta, 'organiza esta mesa')  # o título já disse
         self.assertContains(resposta, 'Cancelar a mesa')
         resposta = self.client.post(reverse('mesas:cancelar', kwargs={'pk': self.mesa.pk}), headers=HTMX)
         self.assertEqual(resposta['HX-Redirect'], self.mesa.get_absolute_url())

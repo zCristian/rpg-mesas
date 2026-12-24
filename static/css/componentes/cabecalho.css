@@ -17,6 +17,49 @@
   margin-top: 0;
 }
 
+/* Com a peça de uma pessoa (o <c-assentos.peca>, de assentos.css) abrindo o título. */
+.cabecalho-com-peca {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.cabecalho-peca {
+  --peca: min(4.25rem, 17.5vw); /* com a letra aumentada, a largura fica para o título */
+  --assento-face: var(--rm-principal);
+  --assento-lado: var(--rm-principal-lado);
+  flex: none;
+  width: var(--peca);
+}
+
+.cabecalho-peca .assento-peca {
+  width: 100%;
+}
+
+.cabecalho-texto {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* Num celular estreito (360px), a peça tira largura do título: um pouco menor,
+   ele continua em duas linhas e "Entrar na mesa" aparece sem rolar. */
+@media (max-width: 24rem) {
+  .cabecalho-texto h1 {
+    font-size: 1.55rem;
+  }
+}
+
+.cabecalho-texto .cabecalho-detalhe {
+  margin-bottom: 0;
+  font-size: 0.9375rem;
+}
+
+.cabecalho-detalhe strong {
+  color: var(--rm-tinta);
+  font-weight: 600;
+}
+
 .cabecalho-detalhe {
   margin-bottom: 0.5rem;
   color: var(--bs-secondary-color);

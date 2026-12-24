@@ -27,13 +27,15 @@
     </div>
   {% endif %}
 
-  <c-cabecalho :titulo="mesa.titulo" detalhe="Organizada por {{ mesa.organizador.nome_publico }} · {{ mesa.get_nivel_display }}">
+  <c-cabecalho :titulo="mesa.titulo">
+    <c-slot name="peca"><c-assentos.peca>{{ mesa.organizador.inicial }}</c-assentos.peca></c-slot>
     <c-slot name="acima">
       <span class="linha-jogo">
         <c-tipo-de-jogo :jogo="mesa.jogo" />
         {{ mesa.jogo.nome }}
       </span>
     </c-slot>
+    <p class="cabecalho-detalhe"><strong>{% if participacao.papel == "organizador" %}Você{% else %}{{ mesa.organizador.nome_publico }}{% endif %}</strong> {% if estado.situacao == "encerrada" %}organizou{% elif estado.situacao == "cancelada" %}organizava{% else %}organiza{% endif %} · <span class="text-nowrap">{{ mesa.get_nivel_display }}</span></p>
   </c-cabecalho>
 
   {# O miolo: o que muda quando alguém entra ou sai. Com HTMX, a view devolve "mesas/mesa.html#corpo". #}
@@ -118,7 +120,8 @@
     {% if aconteceu %}<p class="lugar lugar-texto" role="status">{{ aconteceu }}</p>{% endif %}
 
     {% if participacao.papel == "organizador" %}
-      <p class="lugar lugar-texto">{% if estado.situacao == "encerrada" %}Você organizou esta mesa.{% else %}Você organiza esta mesa.{% endif %}{% if participacao.checkin_aberto and not participacao.pode_mostrar_qr %} O <span class="text-nowrap">check-in</span> está aberto: a equipe da loja mostra o QR code aos jogadores.{% endif %}</p>
+      {# O cabeçalho já diz "Você organiza": aqui, só o que muda na hora do jogo. #}
+      {% if participacao.checkin_aberto and not participacao.pode_mostrar_qr %}<p class="lugar lugar-texto">O <span class="text-nowrap">check-in</span> está aberto: a equipe da loja mostra o QR code aos jogadores.</p>{% endif %}
     {% elif estado.situacao == "cancelada" %}
       {# As inscrições continuam no banco, mas ninguém mais tem lugar: o aviso no alto já diz tudo. #}
     {% elif participacao.papel == "confirmado" %}
