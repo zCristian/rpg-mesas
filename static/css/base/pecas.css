@@ -10,6 +10,7 @@
 
 .btn,
 .filtro,
+.barra-criar,
 .escolha > label,
 .cartao-link {
   --peca-altura: 4px;
@@ -28,6 +29,7 @@
 
 .btn:active,
 .filtro:active,
+.barra-criar:active,
 .escolha > :active + label,
 .cartao-link:active {
   box-shadow: none;
@@ -37,6 +39,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .btn,
   .filtro,
+  .barra-criar,
   .escolha > label,
   .cartao-link {
     transition: transform 0.08s, box-shadow 0.08s, background-color 0.15s;
@@ -47,6 +50,7 @@
 @media (forced-colors: active) {
   .btn,
   .filtro,
+  .barra-criar,
   .escolha > label,
   .cartao-link,
   .form-control,

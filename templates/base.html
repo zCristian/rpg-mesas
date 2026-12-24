@@ -57,11 +57,13 @@
 
   <header class="barra">
     <nav class="container barra-conteudo" aria-label="Principal">
-      <a class="barra-marca" href="{% url 'mesas:home' %}"><c-icone nome="marca" /><span class="barra-marca-nome">Vai Rolar</span></a>
+      {# No celular, quem entrou vê só o dado: a barra precisa do espaço. O nome continua para o leitor de tela. #}
+      <a class="barra-marca{% if user.is_authenticated %} barra-marca-curta{% endif %}" href="{% url 'mesas:home' %}"><c-icone nome="marca" /><span class="barra-marca-nome">Vai Rolar</span></a>
       <div class="barra-links">
         {% if user.is_authenticated %}
           <a class="barra-link" href="{% url 'mesas:minhas_mesas' %}">Minhas mesas</a>
-          <a class="barra-link barra-link-destaque" href="{% url 'mesas:criar_mesa' %}">Criar mesa</a>
+          {% url 'mesas:criar_mesa' as criar_mesa %}
+          <a class="barra-criar" href="{{ criar_mesa }}"{% if request.path == criar_mesa %} aria-current="page"{% endif %}>Criar mesa</a>
           <a class="barra-perfil" href="{% url 'contas:perfil' %}" title="Seu perfil">
             {% with eu=user|vestida %}<c-avatar :pessoa="eu" />{% endwith %}
             <span class="visually-hidden">Seu perfil</span>

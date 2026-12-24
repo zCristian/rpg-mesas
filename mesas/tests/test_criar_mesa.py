@@ -50,7 +50,21 @@ class CriarMesaTests(CriarMesaTestCase):
     def test_atalhos_no_topo_e_na_agenda_da_loja(self):
         resposta = self.client.get(self.url_loja())
         self.assertContains(resposta, '<a class="btn btn-primary btn-sm" href="/criar-mesa/?loja=dalaran">Criar mesa aqui</a>', html=True)
-        self.assertContains(resposta, '<a class="barra-link barra-link-destaque" href="/criar-mesa/">Criar mesa</a>', html=True)
+        self.assertContains(resposta, '<a class="barra-criar" href="/criar-mesa/">Criar mesa</a>', html=True)
+
+    def test_a_barra_mostra_que_ja_esta_em_criar_mesa(self):
+        resposta = self.client.get(reverse('mesas:criar_mesa'))
+        self.assertContains(resposta, '<a class="barra-criar" href="/criar-mesa/" aria-current="page">Criar mesa</a>', html=True)
+
+    def test_a_marca_encolhe_so_para_quem_entrou_e_guarda_o_nome(self):
+        nome = '<span class="barra-marca-nome">Vai Rolar</span>'
+        resposta = self.client.get(self.url_loja())
+        self.assertContains(resposta, 'barra-marca-curta')
+        self.assertContains(resposta, nome, html=True)
+        self.client.logout()
+        resposta = self.client.get(self.url_loja())
+        self.assertNotContains(resposta, 'barra-marca-curta')
+        self.assertContains(resposta, nome, html=True)
 
     def test_formulario_ja_mostra_o_custo_com_os_valores_iniciais(self):
         resposta = self.client.get(reverse('mesas:criar_mesa') + '?loja=dalaran')
