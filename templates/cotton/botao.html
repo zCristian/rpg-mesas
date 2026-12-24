@@ -3,16 +3,17 @@
   HTMX por cima, que envia sem recarregar. hx-disabled-elt evita o clique duplo.
   Recebe: url; classe (a do botão); alvo (o pedaço que a resposta troca; sem ele,
   a resposta decide, como o HX-Redirect do cancelar); confirmar (a pergunta antes
-  de enviar); acao (o que o botão oferecia, para a view notar se mudou no caminho);
+  de enviar, numa janela: <c-confirmacao>), com detalhe (a consequência, embaixo da
+  pergunta) e perigo (o botão que confirma fica vermelho: não dá para desfazer); acao (o que o botão oferecia, para a view notar se mudou no caminho);
   id (do formulário, para outro botão da página enviar o mesmo, como
   os lugares livres da mesa). O texto do botão vai entre as tags:
     <c-botao url="..." alvo="#mesa-corpo" classe="btn btn-primary">Entrar na mesa</c-botao>
   Links que só levam a outra página continuam <a class="btn ...">.
 {% endcomment %}
-<c-vars url classe alvo confirmar acao id />
+<c-vars url classe alvo confirmar detalhe perigo acao id />
 <form{% if id %} id="{{ id }}"{% endif %} method="post" action="{{ url }}"
       hx-post="{{ url }}"{% if alvo %} hx-target="{{ alvo }}" hx-swap="outerHTML"{% endif %} hx-disabled-elt="find button"
-      {% if confirmar %}hx-confirm="{{ confirmar }}"{% endif %}>
+      {% if confirmar %}hx-confirm="{{ confirmar }}{% if detalhe %} {{ detalhe }}{% endif %}" data-pergunta="{{ confirmar }}" data-detalhe="{{ detalhe }}"{% if perigo %} data-perigo{% endif %}{% endif %}>
   {% csrf_token %}
   {% if acao %}<input type="hidden" name="acao" value="{{ acao }}">{% endif %}
   <button type="submit" class="{{ classe }}">{{ slot }}</button>

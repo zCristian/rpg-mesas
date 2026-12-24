@@ -1,0 +1,29 @@
+{% comment %}
+  A pergunta antes de sair ou cancelar, no lugar da janela do navegador: no
+  celular sobe do pé da tela, no computador fica no meio. Uma por página
+  (base.html), vazia até o static/js/confirmacao.js pôr o texto do botão tocado
+  (confirmar, detalhe e perigo do <c-botao>). O botão que confirma repete o nome
+  da ação, e "Voltar" nunca é "Cancelar", que aqui é cancelar a mesa.
+  O destaque (roxo) é do "Voltar"; com perigo, é do botão vermelho.
+  Recebe: exemplo (só o catálogo usa: a janela à vista, dentro da página).
+{% endcomment %}
+<c-vars exemplo />
+{% if exemplo %}
+  <div class="confirmacao confirmacao-exemplo">
+    <p class="confirmacao-titulo">Sair da mesa?</p>
+    <p class="confirmacao-detalhe">Outra pessoa pode ficar com a sua vaga.</p>
+    <div class="confirmacao-botoes">
+      <button type="button" class="btn btn-light btn-lg">Sair da mesa</button>
+      <button type="button" class="btn btn-primary btn-lg">Voltar</button>
+    </div>
+  </div>
+{% else %}
+  <dialog class="confirmacao" data-confirmacao aria-labelledby="confirmacao-titulo" aria-describedby="confirmacao-detalhe">
+    <h2 class="confirmacao-titulo" id="confirmacao-titulo"></h2>
+    <p class="confirmacao-detalhe" id="confirmacao-detalhe"></p>
+    <div class="confirmacao-botoes">
+      <button type="button" class="btn btn-lg" data-sim></button>
+      <button type="button" class="btn btn-lg" data-nao autofocus>Voltar</button>
+    </div>
+  </dialog>
+{% endif %}

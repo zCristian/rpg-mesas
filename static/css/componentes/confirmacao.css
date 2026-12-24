@@ -1,0 +1,82 @@
+/*
+ * A janela que pergunta antes de sair ou cancelar. No celular, uma folha no pé
+ * da tela, perto do dedo; no computador, um cartão no meio.
+ *
+ * Template: templates/cotton/confirmacao.html: <c-confirmacao />
+ */
+
+.confirmacao {
+  width: 100%;
+  max-width: none;
+  margin: auto 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 1.5rem 1.5rem 0 0;
+  background: var(--rm-superficie);
+  color: var(--rm-tinta);
+  text-align: center;
+}
+
+/* O respiro fica nos filhos, e não na janela: assim, um toque na própria janela é um toque no fundo. */
+.confirmacao-titulo {
+  margin: 0;
+  padding: 1.75rem 1.25rem 0;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.confirmacao-detalhe {
+  margin: 0;
+  padding: 0.5rem 1.25rem 0;
+  color: var(--rm-tinta-suave);
+  text-wrap: balance;
+}
+
+.confirmacao-botoes {
+  display: grid;
+  gap: 0.875rem;
+  padding: 1.5rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom));
+}
+
+.confirmacao::backdrop {
+  background: var(--rm-fundo-escuro);
+}
+
+.confirmacao-exemplo {
+  max-width: 26rem;
+  margin: 0 auto;
+  border-radius: 1.5rem;
+}
+
+@media (min-width: 576px) {
+  .confirmacao {
+    max-width: 26rem;
+    margin: auto;
+    border-radius: 1.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .confirmacao[open] {
+    animation: confirmacao-sobe 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+
+  .confirmacao[open]::backdrop {
+    animation: confirmacao-escurece 0.22s;
+  }
+}
+
+@keyframes confirmacao-sobe {
+  from {
+    opacity: 0;
+    transform: translateY(2.5rem);
+  }
+}
+
+@keyframes confirmacao-escurece {
+  from {
+    opacity: 0;
+  }
+}

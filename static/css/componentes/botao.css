@@ -1,7 +1,8 @@
 /*
  * Botões: as cores do Bootstrap trocadas pelas do site, com a espessura de
  * base/pecas.css. btn-primary é a peça roxa (a ação principal), btn-light a
- * branca (as outras) e btn-sair o texto sublinhado de sair e cancelar.
+ * branca (as outras), btn-perigo a vermelha (só para confirmar o que não tem
+ * volta, na janela de confirmação) e btn-sair o texto sublinhado de sair e cancelar.
  *
  * Template: templates/cotton/botao.html: <c-botao url="..." classe="btn btn-primary">Entrar</c-botao>
  */
@@ -30,8 +31,22 @@
   --bs-btn-active-border-color: var(--bs-btn-bg);
 }
 
+.btn-perigo {
+  --peca-lado: var(--rm-vermelho-lado);
+  --bs-btn-color: var(--rm-sobre-cor);
+  --bs-btn-bg: var(--rm-vermelho);
+  --bs-btn-border-color: var(--rm-vermelho);
+  --bs-btn-hover-color: var(--rm-sobre-cor);
+  --bs-btn-hover-bg: var(--rm-vermelho-texto);
+  --bs-btn-hover-border-color: var(--rm-vermelho-texto);
+  --bs-btn-active-color: var(--rm-sobre-cor);
+  --bs-btn-active-bg: var(--rm-vermelho-texto);
+  --bs-btn-active-border-color: var(--rm-vermelho-texto);
+}
+
 /* Dentro de um cartão branco, a peça branca sumiria: fica da cor da página. */
 .checkin .btn-light,
+.confirmacao .btn-light,
 .linha-painel .btn-light {
   --bs-btn-bg: var(--rm-papel);
 }

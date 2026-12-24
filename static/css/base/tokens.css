@@ -17,6 +17,7 @@
   --rm-superficie: #fff;        /* cartões, caixas e o topo */
   --rm-sobre-cor: #fff;         /* texto sobre fundo escuro ou colorido */
   --rm-impressao: #fff;         /* a folha impressa (o QR do check-in) */
+  --rm-fundo-escuro: rgba(28, 27, 46, 0.55); /* a página atrás de uma janela aberta */
   --rm-borda: #e4e5ec;
   --rm-borda-campo: #8a8a9a;    /* a linha embaixo dos campos de formulário (3:1 com o papel) */
 
@@ -40,6 +41,7 @@
   --rm-ambar-numero: #7a4900;   /* o número grande de um destaque de atenção */
 
   --rm-vermelho: #b4233a;       /* cancelar a mesa */
+  --rm-vermelho-lado: #7a1326;  /* a lateral da peça vermelha (confirmar o cancelamento) */
   --rm-vermelho-texto: #95182c; /* texto sobre o fundo vermelho */
   --rm-vermelho-fundo: #fbe3e6; /* mesa cancelada */
 

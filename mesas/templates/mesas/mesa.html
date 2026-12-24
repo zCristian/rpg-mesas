@@ -173,14 +173,16 @@
 
       {% if acao == "sair" or acao == "sair_da_espera" %}
         <c-botao url="{% url 'mesas:sair' mesa.pk %}" alvo="#mesa-corpo" classe="btn btn-sair w-100"
-                 confirmar="{% if acao == 'sair' %}Sair da mesa? Outra pessoa pode ficar com a sua vaga.{% else %}Sair da lista de espera? Se voltar, você vai para o fim da fila.{% endif %}">{% if acao == "sair" %}Sair da mesa{% else %}Sair da lista de espera{% endif %}</c-botao>
+                 confirmar="{% if acao == 'sair' %}Sair da mesa?{% else %}Sair da lista de espera?{% endif %}"
+                 detalhe="{% if acao == 'sair' %}Outra pessoa pode ficar com a sua vaga.{% else %}Se voltar, você vai para o fim da fila.{% endif %}">{% if acao == "sair" %}Sair da mesa{% else %}Sair da lista de espera{% endif %}</c-botao>
       {% endif %}
     {% endwith %}
 
     {% if participacao.pode_cancelar %}
       {# Quem organiza e a equipe da loja: para ela, a pergunta diz de quem é a mesa. #}
       <c-botao url="{% url 'mesas:cancelar' mesa.pk %}" classe="btn btn-sair btn-sair-perigo w-100"
-               confirmar="Cancelar a mesa{% if participacao.papel != 'organizador' %} de {{ mesa.organizador.nome_publico }}{% endif %}? Ela fica marcada como cancelada para quem abrir o link, e não dá para desfazer.">Cancelar a mesa</c-botao>
+               confirmar="Cancelar a mesa{% if participacao.papel != 'organizador' %} de {{ mesa.organizador.nome_publico }}{% endif %}?"
+               detalhe="Ela fica marcada como cancelada para quem abrir o link, e não dá para desfazer." perigo>Cancelar a mesa</c-botao>
     {% endif %}
   </div>
   {% endpartialdef %}

@@ -558,6 +558,14 @@ class TextosDaMesaTests(PaginasTestCase):
         self.assertContains(resposta, 'Para ficar na fila, entre no site; é rapidinho.')
         self.assertNotContains(resposta, 'garantir o lugar')
 
+    def test_a_pergunta_do_cancelar_vai_para_a_janela_do_site(self):
+        self.client.force_login(self.mestre)
+        resposta = self.pagina()
+        self.assertContains(resposta, '<dialog class="confirmacao" data-confirmacao', count=1)
+        self.assertContains(resposta, 'js/confirmacao')
+        self.assertContains(resposta, 'data-pergunta="Cancelar a mesa?" data-detalhe="Ela fica marcada como cancelada '
+                                      'para quem abrir o link, e não dá para desfazer." data-perigo')
+
     def test_cancelada_nao_lista_jogadores(self):
         Mesa.objects.filter(pk=self.mesa.pk).update(status=Mesa.Status.CANCELADA)
         resposta = self.pagina()
