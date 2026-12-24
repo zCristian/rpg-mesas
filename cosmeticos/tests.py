@@ -102,6 +102,7 @@ class NasPaginasTests(LojaTestCase):
             with self.subTest(caminho=caminho):
                 self.assertContains(self.abrir(caminho, self.mestre), 'peca-cor-cobre', count=1)
 
+    @override_settings(COSMETICOS=False)
     def test_desligado_ninguem_tem_cor(self):
         for caminho in ('', 'qr/'):
             with self.subTest(caminho=caminho):
@@ -186,6 +187,7 @@ class VestirDemoTests(TestCase):
     def rodar(self):
         call_command('vestir_demo', stdout=StringIO())
 
+    @override_settings(COSMETICOS=False)
     def test_desligado_recusa(self):
         with self.assertRaises(CommandError):
             self.rodar()
