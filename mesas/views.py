@@ -112,7 +112,7 @@ def sair(request, pk):
 
 @require_POST
 def cancelar(request, pk):
-    """Quem organiza cancela a mesa. Muda a página toda, então recarrega em vez de trocar um pedaço."""
+    """Quem organiza ou a loja cancela a mesa. Muda a página toda, então recarrega em vez de trocar um pedaço."""
     mesa = get_object_or_404(Mesa, pk=pk)
     if not request.user.is_authenticated:
         return _ir_para(request, _url_de_entrar(mesa))
@@ -178,7 +178,7 @@ def qr_da_mesa(request, pk):
     fazer check-in de casa.
     """
     mesa = get_object_or_404(Mesa.objects.select_related('loja', 'jogo', 'organizador'), pk=pk)
-    if not mesa.pode_mostrar_qr(request.user):
+    if not mesa.e_cuidada_por(request.user):
         return _sem_acesso(request, 'Só quem organiza a mesa e a equipe da loja veem o QR code do check-in.',
                            mesa.get_absolute_url())
     endereco = request.build_absolute_uri(
@@ -191,7 +191,7 @@ def qr_da_mesa(request, pk):
 def presenca_da_mesa(request, pk):
     """Quem já chegou (HTMX): a tela do QR pede a cada 5 s, até a mesa acabar."""
     mesa = get_object_or_404(Mesa.objects.select_related('loja'), pk=pk)
-    if not mesa.pode_mostrar_qr(request.user):
+    if not mesa.e_cuidada_por(request.user):
         # Sessão vencida ou sem acesso: 286 é o código que manda o HTMX parar de perguntar.
         return HttpResponse(status=286)
     if mesa.status == Mesa.Status.CANCELADA:
@@ -342,6 +342,9 @@ def _contexto_da_mesa(request, pk):
         # Quem organiza, com vaga e antes do check-in: chamar gente é o botão principal.
         'chamar_primeiro': (participacao.papel == 'organizador' and not participacao.checkin_aberto
                             and estado.situacao == services.Situacao.VAGAS),
+        # A loja cancelou a mesa de outra pessoa: a equipe lê quem precisa avisar.
+        'avisar_quem_organiza': (mesa.cancelada_pela_loja and participacao.papel != 'organizador'
+                                 and mesa.loja.e_da_equipe(request.user)),
         'jogadores': jogadores,
         'url_de_entrar': _url_de_entrar(mesa),
         'link_whatsapp': compartilhar.link_whatsapp(compartilhar.texto_da_mesa(mesa, estado, url)),

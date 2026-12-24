@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% comment %}
   Termos de uso (texto aprovado em 2026-12-23). Dizem só o que o site faz hoje:
-  ao mudar uma regra citada aqui (a trava de 30 min, a falta de avisos, a idade
-  mínima, os pagamentos...), atualize esta página e a data.
+  ao mudar uma regra citada aqui (a trava de 30 min, a falta de avisos, quem
+  cancela, a idade mínima, os pagamentos...), atualize esta página e a data.
 {% endcomment %}
 {% block title %}Termos de uso · Vai Rolar{% endblock %}
 {% block content %}
@@ -20,7 +20,7 @@
     <p><strong>O site ainda não envia avisos.</strong> Antes de sair de casa, confira em <a href="{% url 'mesas:minhas_mesas' %}">Minhas mesas</a> se a mesa continua marcada.</p>
 
     <h2>Organizar uma mesa</h2>
-    <p>Descreva a mesa como ela vai ser. Se não puder mais, cancele e avise quem se inscreveu. <strong>Se você cobra algo além do valor da loja, escreva na descrição.</strong></p>
+    <p>Descreva a mesa como ela vai ser. Se não puder mais, cancele e avise quem se inscreveu. A equipe da loja também pode cancelar uma mesa, até o início. <strong>Se você cobra algo além do valor da loja, escreva na descrição.</strong></p>
 
     <h2>Preços</h2>
     <p>O valor por pessoa é uma estimativa com a mesa cheia: se vier menos gente, a parte de cada um aumenta. O pagamento é feito direto na loja. O site não cobra nem recebe dinheiro.</p>

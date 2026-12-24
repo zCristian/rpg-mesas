@@ -11,7 +11,7 @@ from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import ValidationError
 
 from mesas import services
-from mesas.models import Inscricao, Mesa
+from mesas.models import Inscricao, Loja, LojaMembro, Mesa
 from mesas.services import Acao, OperacaoRecusada
 
 from .base import ANTES, LojaTestCase, as_
@@ -29,6 +29,11 @@ class ParticipacaoTestCase(LojaTestCase):
     def status(self, inscricao):
         inscricao.refresh_from_db()
         return inscricao.status
+
+    def da_equipe(self, nome, loja=None, papel=LojaMembro.Papel.EQUIPE):
+        pessoa = self.pessoa(nome)
+        LojaMembro.objects.create(loja=loja or self.loja, usuario=pessoa, papel=papel)
+        return pessoa
 
 
 class EntrarTests(ParticipacaoTestCase):
@@ -250,17 +255,48 @@ class CriarMesaTests(ParticipacaoTestCase):
 
 
 class CancelarMesaTests(ParticipacaoTestCase):
-    def test_so_quem_organiza_e_ate_o_inicio(self):
+    """Cancelam quem organiza e a equipe da loja (decisão de 2026-12-23), até o início."""
+
+    def test_quem_organiza_ate_o_inicio(self):
         mesa = self.criar_mesa(as_(19), as_(23))
-        with self.assertRaisesMessage(OperacaoRecusada, 'Só quem organiza'):
-            services.cancelar_mesa(mesa, self.pessoa('ana'), agora=ANTES)
         with self.assertRaisesMessage(OperacaoRecusada, 'A mesa já começou'):
             services.cancelar_mesa(mesa, self.mestre, agora=as_(19))
         services.cancelar_mesa(mesa, self.mestre, agora=as_(18, 59))
         mesa.refresh_from_db()
-        self.assertEqual(mesa.status, Mesa.Status.CANCELADA)
+        self.assertEqual((mesa.status, mesa.cancelada_pela_loja), (Mesa.Status.CANCELADA, False))
         with self.assertRaisesMessage(OperacaoRecusada, 'já foi cancelada'):
             services.cancelar_mesa(mesa, self.mestre, agora=as_(18, 59))
+
+    def test_a_equipe_da_loja_ate_o_inicio_e_a_mesa_guarda_que_foi_a_loja(self):
+        admin = get_user_model().objects.create(username='admin', is_superuser=True)
+        for pessoa in (self.da_equipe('runa'), self.da_equipe('dono', papel=LojaMembro.Papel.DONO), admin):
+            with self.subTest(pessoa=pessoa.username):
+                mesa = self.criar_mesa(as_(19), as_(23))
+                with self.assertRaisesMessage(OperacaoRecusada, 'A mesa já começou'):
+                    services.cancelar_mesa(mesa, pessoa, agora=as_(19))
+                services.cancelar_mesa(mesa, pessoa, agora=as_(18, 59))
+                mesa.refresh_from_db()
+                self.assertEqual((mesa.status, mesa.cancelada_pela_loja), (Mesa.Status.CANCELADA, True))
+
+    def test_mais_ninguem_cancela(self):
+        mesa = self.criar_mesa(as_(19), as_(23))
+        self.entrar(mesa, 'ana')
+        outra_loja = Loja.objects.create(nome='Outra', slug='outra', endereco='Rua', cidade='Joinville', lugares=10,
+                                         modelo_cobranca=Loja.ModeloCobranca.CONSUMO)
+        # Quem joga, quem está de fora, e a equipe de outra loja.
+        for pessoa in (self.pessoa('ana'), self.pessoa('zeca'), self.da_equipe('vizinha', loja=outra_loja)):
+            with self.subTest(pessoa=pessoa.username), \
+                 self.assertRaisesMessage(OperacaoRecusada, 'Só quem organiza e a equipe da loja podem cancelar a mesa.'):
+                services.cancelar_mesa(mesa, pessoa, agora=ANTES)
+        mesa.refresh_from_db()
+        self.assertEqual(mesa.status, Mesa.Status.ABERTA)
+
+    def test_quem_e_da_equipe_e_cancela_a_propria_mesa_cancela_como_quem_organiza(self):
+        runa = self.da_equipe('runa')
+        mesa = self.criar_mesa(as_(19), as_(23), organizador=runa)
+        services.cancelar_mesa(mesa, runa, agora=ANTES)
+        mesa.refresh_from_db()
+        self.assertFalse(mesa.cancelada_pela_loja)
 
     def test_inscricoes_ficam_e_a_espera_das_outras_mesas_sobe(self):
         self.criar_evento(as_(18), as_(23), lugares=8)
@@ -332,6 +368,18 @@ class ParticipacaoNaPaginaTests(ParticipacaoTestCase):
                          services.Participacao(papel='organizador', pode_cancelar=True, checkin_aberto=True,
                                                pode_mostrar_qr=True))
         self.assertFalse(self.ver(mesa, self.mestre, agora=as_(19)).pode_cancelar)
+
+    def test_a_equipe_da_loja_cancela_ate_o_inicio_e_entra_na_mesa_como_qualquer_um(self):
+        mesa = self.criar_mesa(as_(19), as_(23))
+        runa = self.da_equipe('runa')
+        self.assertEqual(self.ver(mesa, runa, agora=as_(18)),
+                         services.Participacao(acao=Acao.ENTRAR, pode_cancelar=True, checkin_aberto=True,
+                                               pode_mostrar_qr=True))
+        self.entrar(mesa, 'runa')
+        jogando = self.ver(mesa, runa)
+        self.assertEqual((jogando.papel, jogando.acao, jogando.pode_cancelar), ('confirmado', Acao.SAIR, True))
+        comecou = self.ver(mesa, runa, agora=as_(19))
+        self.assertEqual((comecou.pode_cancelar, comecou.pode_mostrar_qr), (False, True))
 
     def test_depois_do_inicio_nao_ha_botao(self):
         mesa = self.criar_mesa(as_(19), as_(23))

@@ -15,8 +15,11 @@
   {# O link pode ter circulado no WhatsApp: a página abre, mas avisa. #}
   {% if estado.situacao == "cancelada" %}
     <div class="alert alert-danger" role="status">
-      Esta mesa foi cancelada.
-      {% if participacao.papel == "organizador" %}Avise quem estava inscrito.{% else %}<a href="{{ mesa.loja.get_absolute_url }}">Veja as outras mesas da {{ mesa.loja.nome }}</a>.{% endif %}
+      Esta mesa foi cancelada{% if mesa.cancelada_pela_loja %} pela loja{% endif %}.
+      {% if avisar_quem_organiza %}Avise {{ mesa.organizador.nome_publico }} e quem estava inscrito.
+      {% elif participacao.papel == "organizador" and mesa.cancelada_pela_loja %}Fale com a equipe para saber o motivo.
+      {% elif participacao.papel == "organizador" %}Avise quem estava inscrito.
+      {% else %}<a href="{{ mesa.loja.get_absolute_url }}">Veja as outras mesas da {{ mesa.loja.nome }}</a>.{% endif %}
     </div>
   {% elif estado.situacao == "encerrada" %}
     <div class="alert alert-secondary" role="status">
@@ -170,8 +173,9 @@
     {% endwith %}
 
     {% if participacao.pode_cancelar %}
+      {# Quem organiza e a equipe da loja: para ela, a pergunta diz de quem é a mesa. #}
       <c-botao url="{% url 'mesas:cancelar' mesa.pk %}" classe="btn btn-sair btn-sair-perigo w-100"
-               confirmar="Cancelar a mesa? Ela fica marcada como cancelada para quem abrir o link, e não dá para desfazer.">Cancelar a mesa</c-botao>
+               confirmar="Cancelar a mesa{% if participacao.papel != 'organizador' %} de {{ mesa.organizador.nome_publico }}{% endif %}? Ela fica marcada como cancelada para quem abrir o link, e não dá para desfazer.">Cancelar a mesa</c-botao>
     {% endif %}
   </div>
   {% endpartialdef %}

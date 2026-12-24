@@ -138,16 +138,16 @@ class QuemVeOQrTests(CheckinTestCase):
         LojaMembro.objects.create(loja=self.loja, usuario=dono, papel=LojaMembro.Papel.DONO)
         admin = get_user_model().objects.create(username='admin', is_superuser=True)
         for pessoa in (self.mestre, equipe, dono, admin):
-            self.assertTrue(self.mesa.pode_mostrar_qr(pessoa), pessoa)
+            self.assertTrue(self.mesa.e_cuidada_por(pessoa), pessoa)
         for pessoa in (self.ana, self.pessoa('zeca'), AnonymousUser()):
-            self.assertFalse(self.mesa.pode_mostrar_qr(pessoa), pessoa)
+            self.assertFalse(self.mesa.e_cuidada_por(pessoa), pessoa)
 
     def test_equipe_de_outra_loja_nao_ve(self):
         outra = Loja.objects.create(nome='Outra', slug='outra', endereco='Rua', cidade='Joinville', lugares=10,
                                     modelo_cobranca=Loja.ModeloCobranca.CONSUMO)
         de_fora = self.pessoa('de.fora')
         LojaMembro.objects.create(loja=outra, usuario=de_fora)
-        self.assertFalse(self.mesa.pode_mostrar_qr(de_fora))
+        self.assertFalse(self.mesa.e_cuidada_por(de_fora))
 
     def test_o_botao_aparece_ate_o_fim_da_mesa(self):
         ver = CheckinNaPaginaTests.ver

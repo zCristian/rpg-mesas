@@ -123,7 +123,7 @@ class MesaAdmin(admin.ModelAdmin):
     readonly_fields = ['checkin_token', 'criado_em']
     fieldsets = [
         (None, {'fields': ['loja', 'jogo', 'organizador', 'titulo', 'descricao', 'nivel']}),
-        ('Horário e vagas', {'fields': ['inicio', 'fim', 'vagas', 'status']}),
+        ('Horário e vagas', {'fields': ['inicio', 'fim', 'vagas', 'status', 'cancelada_pela_loja']}),
         ('Check-in', {'fields': ['checkin_token', 'criado_em'], 'classes': ['collapse']}),
     ]
     inlines = [InscricaoInline]

@@ -435,22 +435,24 @@ def criar_mesa(*, organizador, loja, jogo, titulo, inicio, fim, vagas,
 
 @transaction.atomic
 def cancelar_mesa(mesa, usuario, agora=None):
-    """Quem organiza cancela a mesa, até o início.
+    """Quem organiza ou a equipe da loja cancela a mesa, até o início.
 
     As inscrições ficam como histórico. Os lugares liberados na loja sobem a
-    lista de espera das outras mesas do horário.
+    lista de espera das outras mesas do horário. O site não manda avisos: a
+    mesa guarda se foi a loja, para quem organiza saber ao abrir a página.
     """
     agora = agora or timezone.now()
     _travar_loja(mesa.loja)
-    mesa = Mesa.objects.get(pk=mesa.pk)
-    if mesa.organizador_id != usuario.pk:
-        raise OperacaoRecusada('Só quem organiza pode cancelar a mesa.', code='sem_permissao')
+    mesa = Mesa.objects.select_related('loja').get(pk=mesa.pk)
+    if not mesa.e_cuidada_por(usuario):
+        raise OperacaoRecusada('Só quem organiza e a equipe da loja podem cancelar a mesa.', code='sem_permissao')
     if mesa.status == Mesa.Status.CANCELADA:
         raise OperacaoRecusada('Esta mesa já foi cancelada.', code='cancelada')
     if agora >= mesa.inicio:
         raise OperacaoRecusada('A mesa já começou: não dá mais para cancelar.', code='comecou')
     mesa.status = Mesa.Status.CANCELADA
-    mesa.save(update_fields=['status'])
+    mesa.cancelada_pela_loja = mesa.organizador_id != usuario.pk
+    mesa.save(update_fields=['status', 'cancelada_pela_loja'])
     promover_espera(mesa.loja, mesa.inicio, mesa.fim, agora=agora)
     return mesa
 
@@ -658,7 +660,7 @@ class Participacao:
     espera_fechada: bool = False # na lista de espera, depois da trava: ninguém mais entra por ela
     acao: Acao | None = None     # o botão; None = nenhum
     aviso: str = ''              # por que não há botão, quando falta um
-    pode_cancelar: bool = False  # quem organiza, até o início
+    pode_cancelar: bool = False  # quem organiza e a equipe da loja, até o início
     checkin_em: datetime | None = None  # confirmada e com a presença confirmada
     checkin_aberto: bool = False        # a janela do check-in está aberta agora
     pode_mostrar_qr: bool = False       # quem organiza e a equipe da loja, até o fim da mesa
@@ -674,18 +676,20 @@ def participacao_na_mesa(mesa, usuario, estado, agora=None):
     - confirmada: "Sair" até a trava; depois, o aviso de que a saída fechou;
     - na espera: sair a qualquer momento antes do início (depois da trava ela já
       não anda, mas ainda prende a pessoa neste horário);
-    - quem organiza: cancelar até o início;
     - depois do check-in, a pessoa já está na loja: o "Sair" some;
-    - quem organiza e a equipe da loja veem o botão do QR até o fim da mesa.
+    - quem organiza e a equipe da loja: cancelar até o início, e o botão do QR
+      até o fim da mesa.
     """
     agora = agora or timezone.now()
     participacao = _participacao(mesa, usuario, estado, agora)
     if mesa.status != Mesa.Status.ABERTA or mesa.encerrada(agora):
         return participacao
+    cuida = mesa.e_cuidada_por(usuario)
     return replace(
         participacao,
         checkin_aberto=mesa.checkin_aberto(agora),
-        pode_mostrar_qr=mesa.pode_mostrar_qr(usuario),
+        pode_mostrar_qr=cuida,
+        pode_cancelar=cuida and estado.aceita_inscricao,  # aberta e ainda não começou
     )
 
 
@@ -694,7 +698,7 @@ def _participacao(mesa, usuario, estado, agora):
     travada = mesa.travada(agora)
 
     if usuario.is_authenticated and mesa.organizador_id == usuario.pk:
-        return Participacao(papel='organizador', pode_cancelar=antes_do_inicio)
+        return Participacao(papel='organizador')
 
     inscricao = None
     if usuario.is_authenticated:

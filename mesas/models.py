@@ -129,7 +129,8 @@ class Loja(models.Model):
     def e_da_equipe(self, usuario):
         """A pessoa é da equipe da loja (LojaMembro) ou administra o site?
 
-        A equipe vê o painel da loja e o QR do check-in de todas as mesas dela.
+        A equipe vê o painel da loja, e o QR do check-in de todas as mesas dela,
+        e pode cancelar qualquer uma.
         """
         if not usuario.is_authenticated:
             return False
@@ -137,7 +138,7 @@ class Loja(models.Model):
 
 
 class LojaMembro(models.Model):
-    """Pessoa da equipe da loja. Dá acesso ao painel (M4).
+    """Pessoa da equipe da loja: o que ela pode fazer está em Loja.e_da_equipe.
 
     Não é preciso ser membro para criar mesa: qualquer usuário pode organizar.
     """
@@ -233,6 +234,10 @@ class Mesa(models.Model):
     )
     nivel = models.CharField('nível', max_length=10, choices=Nivel, default=Nivel.TODOS)
     status = models.CharField(max_length=10, choices=Status, default=Status.ABERTA)
+    cancelada_pela_loja = models.BooleanField(
+        default=False,
+        help_text='Quem cancelou foi a equipe da loja, e não quem organiza. A página da mesa conta isso.',
+    )
     checkin_token = models.CharField(
         max_length=32, unique=True, default=gerar_checkin_token, editable=False
     )
@@ -257,10 +262,11 @@ class Mesa(models.Model):
     def get_absolute_url(self):
         return reverse('mesas:mesa', kwargs={'pk': self.pk})
 
-    def pode_mostrar_qr(self, usuario):
-        """Quem organiza e a equipe da loja veem o QR do check-in; os jogadores, não.
+    def e_cuidada_por(self, usuario):
+        """A pessoa organiza a mesa ou é da equipe da loja?
 
-        Se os jogadores vissem, poderiam fazer check-in sem ir à loja.
+        São elas que podem cancelar a mesa e que veem o QR do check-in. Se os
+        jogadores vissem o QR, poderiam fazer check-in sem ir à loja.
         """
         if not usuario.is_authenticated:
             return False

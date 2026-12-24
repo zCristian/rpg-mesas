@@ -201,6 +201,7 @@ class TermosTests(TestCase):
         self.assertContains(resposta, 'Termos de uso')
         self.assertContains(resposta, '18 anos ou mais')
         self.assertContains(resposta, 'Se você cobra algo além do valor da loja, escreva na descrição.')
+        self.assertContains(resposta, 'A equipe da loja também pode cancelar uma mesa, até o início.')
         self.assertContains(self.client.get(reverse('mesas:home')), 'href="/termos/">Termos</a>')
 
     def test_a_trava_de_saida_e_a_do_site(self):

@@ -457,13 +457,39 @@ class CancelarPelaPaginaTests(PaginasTestCase):
         self.assertEqual(self.mesa.status, Mesa.Status.CANCELADA)
         resposta = self.client.get(self.mesa.get_absolute_url())
         self.assertContains(resposta, 'Avise quem estava inscrito.', count=1)
+        self.assertNotContains(resposta, 'pela loja')
         self.assertContains(resposta, 'class="alert', count=1)  # um aviso só, sem a mensagem repetida
 
-    def test_quem_nao_organiza_nao_ve_nem_cancela(self):
+    def test_a_equipe_da_loja_cancela_e_a_pagina_conta_a_cada_um(self):
+        runa = get_user_model().objects.create(username='runa', first_name='Runa')
+        LojaMembro.objects.create(loja=self.loja, usuario=runa)
+        self.client.force_login(runa)
+        # A pergunta diz de quem é a mesa: a pessoa está cancelando a de outra.
+        self.assertContains(self.client.get(self.mesa.get_absolute_url()), 'hx-confirm="Cancelar a mesa de Bruno A.?')
+        self.client.post(reverse('mesas:cancelar', kwargs={'pk': self.mesa.pk}), headers=HTMX)
+        ana = get_user_model().objects.get(username='j0')
+        for pessoa, texto in (
+            (runa, 'Avise Bruno A. e quem estava inscrito.'),
+            (self.mestre, 'Fale com a equipe para saber o motivo.'),
+            (ana, 'Veja as outras mesas da Dalaran Games'),
+            (None, 'Veja as outras mesas da Dalaran Games'),
+        ):
+            with self.subTest(pessoa=pessoa and pessoa.username):
+                self.client.force_login(pessoa) if pessoa else self.client.logout()
+                resposta = self.client.get(self.mesa.get_absolute_url())
+                self.assertContains(resposta, 'Esta mesa foi cancelada pela loja.')
+                self.assertContains(resposta, texto)
+                self.assertContains(resposta, 'class="alert', count=1)
+                self.assertContains(resposta, 'Avise', count=1 if pessoa == runa else 0)
+        for pessoa in (self.mestre, ana):
+            self.client.force_login(pessoa)
+            self.assertContains(self.client.get(reverse('mesas:minhas_mesas')), 'Cancelada pela loja')
+
+    def test_quem_so_joga_nao_ve_nem_cancela(self):
         self.client.force_login(get_user_model().objects.get(username='j0'))
         self.assertNotContains(self.client.get(self.mesa.get_absolute_url()), 'Cancelar a mesa')
         resposta = self.client.post(reverse('mesas:cancelar', kwargs={'pk': self.mesa.pk}), follow=True)
-        self.assertContains(resposta, 'Só quem organiza pode cancelar a mesa.')
+        self.assertContains(resposta, 'Só quem organiza e a equipe da loja podem cancelar a mesa.')
         self.mesa.refresh_from_db()
         self.assertEqual(self.mesa.status, Mesa.Status.ABERTA)
 
