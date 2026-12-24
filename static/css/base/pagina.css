@@ -184,6 +184,11 @@ p {
 }
 
 .rodape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 0.75rem;
   padding-bottom: 1.25rem;
   color: var(--bs-secondary-color);
   font-size: 0.875rem;
@@ -194,15 +199,17 @@ p {
   padding: 0.75rem 0; /* 44px para o dedo */
 }
 
-/* A linha fica dentro das margens do container, na largura do conteúdo. */
-/* Linha própria: diz qual site está aberto (config/versao.py). */
-.rodape-versao {
-  display: block;
+/* O commit publicado (config/versao.py) só no computador: no celular, a linha é curta. */
+@media (max-width: 767.98px) {
+  .rodape-commit {
+    display: none;
+  }
 }
 
+/* A linha fica dentro das margens do container, na largura do conteúdo. */
 .rodape::before {
   content: "";
-  display: block;
+  flex: 0 0 100%;
   margin-bottom: 0.5rem;
   border-top: 1px solid var(--rm-borda);
 }
