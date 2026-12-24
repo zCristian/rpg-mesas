@@ -791,7 +791,7 @@ class QrDoCheckinPaginaTests(MesaComCheckinAberto):
         self.client.force_login(self.equipe)
         Mesa.objects.filter(pk=self.agora.pk).update(status=Mesa.Status.CANCELADA)
         resposta = self.client.get(self.url_qr('presenca_da_mesa'), headers=HTMX)
-        self.assertEqual(resposta['HX-Redirect'], self.url_qr())
+        self.assertEqual(resposta['HX-Refresh'], 'true')  # serve à tela do QR e à página da mesa
         pagina = self.client.get(self.url_qr())
         self.assertContains(pagina, 'Esta mesa foi cancelada')
         self.assertNotContains(pagina, 'hx-trigger')  # e não pergunta mais
@@ -816,9 +816,37 @@ class QrDoCheckinPaginaTests(MesaComCheckinAberto):
         self.assertNotContains(resposta, 'assento-aguarda')
 
     def test_sem_acesso_o_htmx_para_de_perguntar(self):
-        for pessoa in (self.ana, self.mestre):
-            self.client.force_login(pessoa)
-            self.assertEqual(self.client.get(self.url_qr('presenca_da_mesa'), headers=HTMX).status_code, 286)
+        self.assertEqual(self.client.get(self.url_qr('presenca_da_mesa'), headers=HTMX).status_code, 286)  # sem login
+        self.client.force_login(get_user_model().objects.create(username='zeca'))
+        self.assertEqual(self.client.get(self.url_qr('presenca_da_mesa'), headers=HTMX).status_code, 286)
+
+    def test_quem_esta_na_mesa_ve_quem_ja_chegou_sem_o_codigo(self):
+        for pessoa in (self.ana, self.mestre, self.equipe):
+            with self.subTest(pessoa.username):
+                self.client.force_login(pessoa)
+                for resposta in (self.client.get(self.agora.get_absolute_url()),
+                                 self.client.get(self.url_qr('presenca_da_mesa'), headers=HTMX)):
+                    self.assertContains(resposta, 'Quem já chegou')
+                    self.assertContains(resposta, '0 de 1')
+                    self.assertContains(resposta, f'hx-get="{self.url_qr("presenca_da_mesa")}"')
+                    self.assertNotIn(self.agora.checkin_token, resposta.content.decode())
+
+    def test_quem_esta_de_fora_ou_na_espera_nao_ve_quem_ja_chegou(self):
+        espera = get_user_model().objects.create(username='espera')
+        Inscricao.objects.create(mesa=self.agora, usuario=espera, status=Inscricao.Status.ESPERA)
+        for pessoa in (None, get_user_model().objects.create(username='zeca'), espera):
+            with self.subTest(pessoa):
+                self.client.logout()
+                if pessoa:
+                    self.client.force_login(pessoa)
+                self.assertNotContains(self.client.get(self.agora.get_absolute_url()), 'Quem já chegou')
+                self.assertEqual(self.client.get(self.url_qr('presenca_da_mesa'), headers=HTMX).status_code, 286)
+
+    def test_antes_do_checkin_e_depois_da_mesa_a_pagina_mostra_os_lugares_de_sempre(self):
+        self.client.force_login(self.ana)
+        for inicio in (timezone.now() + timedelta(hours=3), timezone.now() - timedelta(hours=5)):
+            Mesa.objects.filter(pk=self.agora.pk).update(inicio=inicio, fim=inicio + timedelta(hours=3))
+            self.assertNotContains(self.client.get(self.agora.get_absolute_url()), 'Quem já chegou')
 
 
 class PainelDaLojaPaginaTests(PaginasTestCase):

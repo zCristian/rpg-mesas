@@ -42,7 +42,11 @@
     {# Os lugares. Na encerrada, "tinha lugar" e não "jogou": quem veio é o check-in que diz. Na cancelada, ninguém vai. #}
     {% if estado.situacao != "cancelada" %}
       {% with a_vista=mesa|lugares:estado %}
-        <section class="mesa-lugares" aria-labelledby="titulo-jogadores">
+        <section class="mesa-lugares" aria-labelledby="{% if participacao.ve_chegadas %}presenca-titulo{% else %}titulo-jogadores{% endif %}">
+          {% if participacao.ve_chegadas %}
+          {# Com o check-in aberto, para quem está na mesa: os lugares acendem ao vivo, como na tela do QR. #}
+          {% include "mesas/qr.html#presenca" %}
+          {% else %}
           {# Com os lugares livres à vista, o título e a contagem ficam só para os leitores de tela. #}
           <h2 id="titulo-jogadores"{% if a_vista %} class="visually-hidden"{% endif %}>{% if estado.situacao == "encerrada" %}Quem tinha lugar{% elif estado.situacao == "andamento" %}Quem está na mesa{% else %}Quem vai jogar{% endif %}</h2>
           <c-assentos :mesa="mesa" :estado="estado" :jogadores="jogadores" :voce="user"
@@ -51,10 +55,11 @@
           {% if not jogadores and not a_vista %}
             <p class="nota">{% if estado.aceita_inscricao %}Ninguém confirmado ainda.{% else %}Ninguém se inscreveu.{% endif %}</p>
           {% endif %}
+          {% endif %}
           {% if estado.situacao != "encerrada" %}
-            <div class="mesa-situacao{% if a_vista and estado.situacao == 'vagas' %} visually-hidden{% endif %}">
+            <div class="mesa-situacao{% if a_vista and estado.situacao == 'vagas' and not participacao.ve_chegadas %} visually-hidden{% endif %}">
               <c-situacao :estado="estado" />
-              {% if estado.aceita_inscricao and estado.situacao != "lotada" %}<span class="{% if a_vista %}visually-hidden{% else %}nota{% endif %}">{{ mesa.confirmados }} de {{ mesa.vagas }} jogador{{ mesa.vagas|pluralize:"es" }} confirmado{{ mesa.confirmados|pluralize }}</span>{% endif %}
+              {% if estado.aceita_inscricao and estado.situacao != "lotada" %}<span class="{% if a_vista or participacao.ve_chegadas %}visually-hidden{% else %}nota{% endif %}">{{ mesa.confirmados }} de {{ mesa.vagas }} jogador{{ mesa.vagas|pluralize:"es" }} confirmado{{ mesa.confirmados|pluralize }}</span>{% endif %}
             </div>
             {% if estado.espera and estado.aceita_inscricao and estado.situacao != "lotada" %}
               <p class="nota text-center mt-2">{{ estado.espera }} {% if estado.espera == 1 %}pessoa{% else %}pessoas{% endif %} na lista de espera.</p>

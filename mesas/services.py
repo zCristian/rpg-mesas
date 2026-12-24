@@ -685,6 +685,7 @@ class Participacao:
     checkin_em: datetime | None = None  # confirmada e com a presença confirmada
     checkin_aberto: bool = False        # a janela do check-in está aberta agora
     pode_mostrar_qr: bool = False       # só a equipe da loja, até o fim da mesa
+    ve_chegadas: bool = False           # quem já chegou, ao vivo, com o check-in aberto (Mesa.acompanhada_por)
 
     @property
     def tem_lugar(self):
@@ -709,7 +710,9 @@ def participacao_na_mesa(mesa, usuario, estado, agora=None):
       não anda, mas ainda prende a pessoa neste horário);
     - depois do check-in, a pessoa já está na loja: o "Sair" some;
     - quem organiza e a equipe da loja: cancelar até o início;
-    - só a equipe da loja: o botão do QR, até o fim da mesa.
+    - só a equipe da loja: o botão do QR, até o fim da mesa;
+    - quem tem lugar, quem organiza e a equipe da loja: quem já chegou, com o
+      check-in aberto.
     """
     agora = agora or timezone.now()
     participacao = _participacao(mesa, usuario, estado, agora)
@@ -717,10 +720,12 @@ def participacao_na_mesa(mesa, usuario, estado, agora=None):
         return participacao
     equipe = mesa.loja.e_da_equipe(usuario)
     cuida = equipe or participacao.papel == 'organizador'
+    checkin_aberto = mesa.checkin_aberto(agora)
     return replace(
         participacao,
-        checkin_aberto=mesa.checkin_aberto(agora),
+        checkin_aberto=checkin_aberto,
         pode_mostrar_qr=equipe,
+        ve_chegadas=checkin_aberto and (equipe or participacao.tem_lugar),
         pode_cancelar=cuida and estado.aceita_inscricao,  # aberta e ainda não começou
     )
 

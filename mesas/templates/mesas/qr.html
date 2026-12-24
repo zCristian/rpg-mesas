@@ -26,7 +26,7 @@
         <p class="nota so-impresso">Para quem tem lugar na mesa, das {{ mesa.checkin_abre_em|hora }} às {{ mesa.fim|hora }}.</p>
       </section>
 
-      {# Com HTMX, a view presenca_da_mesa devolve só este pedaço: "mesas/qr.html#presenca". #}
+      {# Com HTMX, a view presenca_da_mesa devolve só este pedaço: "mesas/qr.html#presenca". A página da mesa também o inclui. #}
       {% partialdef presenca inline %}
       {% comment %}
         Quem já chegou e o prazo do check-in. Até a mesa acabar, o HTMX pede este
@@ -37,7 +37,7 @@
                {% if not encerrada %}hx-get="{% url 'mesas:presenca_da_mesa' mesa.pk %}" hx-trigger="every 5s [!document.hidden]" hx-swap="outerHTML"{% endif %}>
         <h2 id="presenca-titulo" class="presenca-titulo">Quem já chegou{% if inscricoes %} <span class="presenca-conta">{{ chegaram }} de {{ inscricoes|length }}</span>{% endif %}</h2>
         {% if inscricoes %}
-          <c-chegadas :inscricoes="inscricoes" />
+          <c-chegadas :inscricoes="inscricoes" :voce="user" />
         {% else %}
           <p class="vazio">Ninguém tem lugar na mesa ainda.</p>
         {% endif %}

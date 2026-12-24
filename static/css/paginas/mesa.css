@@ -28,8 +28,18 @@
   margin-top: 0.875rem;
 }
 
-.assentos ~ .mesa-situacao {
+.assentos ~ .mesa-situacao,
+.presenca ~ .mesa-situacao {
   justify-content: center;
+}
+
+/* Quem já chegou (qr.css), aqui sem o código ao lado: as peças ficam juntas, no meio. */
+.mesa-lugares .chegadas {
+  max-width: calc(var(--colunas) * 8.5rem);
+}
+
+.mesa-lugares .presenca-prazo {
+  margin-top: 0.75rem;
 }
 
 .ficha {

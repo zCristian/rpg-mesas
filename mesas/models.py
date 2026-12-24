@@ -276,6 +276,16 @@ class Mesa(models.Model):
             return False
         return self.organizador_id == usuario.pk or self.loja.e_da_equipe(usuario)
 
+    def acompanhada_por(self, usuario):
+        """A pessoa vê quem já chegou? Quem organiza, quem tem lugar e a equipe da loja.
+
+        É só a lista, sem o QR. Quem está de fora ou na lista de espera não vê.
+        """
+        return self.e_cuidada_por(usuario) or (
+            usuario.is_authenticated
+            and self.inscricoes.filter(usuario=usuario, status=Inscricao.Status.CONFIRMADO).exists()
+        )
+
     def clean(self):
         # Regra que só olha esta mesa e a sua loja: sozinha, ela precisa caber.
         # (Caber junto com as outras mesas do horário é com o services.py.)

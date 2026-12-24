@@ -191,14 +191,14 @@ def qr_da_mesa(request, pk):
 
 @never_cache
 def presenca_da_mesa(request, pk):
-    """Quem já chegou (HTMX): a tela do QR pede a cada 5 s, até a mesa acabar."""
+    """Quem já chegou (HTMX): a tela do QR e a página da mesa pedem a cada 5 s, até a mesa acabar."""
     mesa = get_object_or_404(Mesa.objects.select_related('loja'), pk=pk)
-    if not mesa.loja.e_da_equipe(request.user):
+    if not mesa.acompanhada_por(request.user):
         # Sessão vencida ou sem acesso: 286 é o código que manda o HTMX parar de perguntar.
         return HttpResponse(status=286)
     if mesa.status == Mesa.Status.CANCELADA:
-        # Cancelada com a tela aberta: o código não vale mais, e a página inteira muda.
-        return _ir_para(request, reverse('mesas:qr_da_mesa', kwargs={'pk': pk}))
+        # Cancelada com a tela aberta: recarrega a página em que a pessoa está, que muda inteira.
+        return HttpResponse(headers={'HX-Refresh': 'true'})
     resposta = render(request, 'mesas/qr.html#presenca', {'mesa': mesa, **_presenca(mesa)})
     patch_vary_headers(resposta, ['HX-Request'])
     return resposta
@@ -339,6 +339,7 @@ def _contexto_da_mesa(request, pk):
     url = request.build_absolute_uri(mesa.get_absolute_url())
     participacao = services.participacao_na_mesa(mesa, request.user, estado, agora=agora)
     return {
+        **(_presenca(mesa, agora) if participacao.ve_chegadas else {}),
         'mesa': mesa,
         'estado': estado,
         'participacao': participacao,
@@ -363,7 +364,7 @@ def _contexto_da_mesa(request, pk):
 
 
 def _presenca(mesa, agora=None):
-    """Quem tem lugar na mesa e quem já fez check-in, para a tela do QR."""
+    """Quem tem lugar na mesa e quem já fez check-in, para a tela do QR e a página da mesa."""
     agora = agora or timezone.now()
     inscricoes = list(
         mesa.inscricoes.filter(status=Inscricao.Status.CONFIRMADO).select_related('usuario').order_by('entrou_em')
