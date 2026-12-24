@@ -195,6 +195,11 @@ p {
 }
 
 /* A linha fica dentro das margens do container, na largura do conteúdo. */
+/* Linha própria: diz qual site está aberto (config/versao.py). */
+.rodape-versao {
+  display: block;
+}
+
 .rodape::before {
   content: "";
   display: block;

@@ -135,6 +135,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'contas.contexto.login',
+                'config.versao.versao',
             ],
             # Quem lê os templates: o do cotton primeiro (troca as tags <c-...> por
             # template tags ao ler o arquivo), depois os de sempre (templates/ e os
