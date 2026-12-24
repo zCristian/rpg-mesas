@@ -59,21 +59,30 @@
 
   /* As cores que a pessoa escolhe para a peça dela (cosmeticos/catalogo.py), e a
      lateral de cada uma: a mesma cor, mais escura. O roxo é o --rm-principal.
+     O fundo, ainda mais escuro, é a lateral quando a peça tem a moldura simples.
      A letra branca se lê em todas (5:1 ou mais). */
+  --rm-cor-roxo-fundo: #2d0072;
   --rm-cor-cobalto: #2558c9;
   --rm-cor-cobalto-lado: #072e89;
+  --rm-cor-cobalto-fundo: #000f6d;
   --rm-cor-abissal: #0d6b7a;
   --rm-cor-abissal-lado: #00404b;
+  --rm-cor-abissal-fundo: #002933;
   --rm-cor-musgo: #4f6b17;
   --rm-cor-musgo-lado: #2a4000;
+  --rm-cor-musgo-fundo: #142800;
   --rm-cor-cobre: #a8461a;
   --rm-cor-cobre-lado: #702100;
+  --rm-cor-cobre-fundo: #540100;
   --rm-cor-vinho: #94204a;
   --rm-cor-vinho-lado: #5c0025;
+  --rm-cor-vinho-fundo: #400010;
   --rm-cor-feerico: #b52c93;
   --rm-cor-feerico-lado: #7b0061;
+  --rm-cor-feerico-fundo: #5e0048;
   --rm-cor-obsidiana: #34324c;
   --rm-cor-obsidiana-lado: #110f22;
+  --rm-cor-obsidiana-fundo: #03010d;
 
   --rm-fonte: 'Rubik', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 

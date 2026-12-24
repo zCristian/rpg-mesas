@@ -49,6 +49,10 @@
 {# O token CSRF vai em toda requisição do HTMX (ex.: entrar/sair da mesa, no M3); sem ele, o Django recusa o POST com 403. #}
 {# O ontouchstart vazio faz o iPhone aplicar o :active do CSS: é ele que afunda as peças (pecas.css). #}
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' ontouchstart="">
+  {% if cosmeticos_ligados %}
+    {# O recorte do anel das peças (<c-assentos.peca>): um só, para todas as da página. #}
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true"><clipPath id="face-da-peca"><path d="M28.07.9A4 4 0 0 1 31.93.9L57.93 15.2A4 4 0 0 1 60 18.7V47.3A4 4 0 0 1 57.93 50.8L31.93 65.1A4 4 0 0 1 28.07 65.1L2.07 50.8A4 4 0 0 1 0 47.3V18.7A4 4 0 0 1 2.07 15.2Z"/></clipPath></svg>
+  {% endif %}
   <a class="visually-hidden-focusable" href="#conteudo">Pular para o conteúdo</a>
 
   <header class="barra">

@@ -13,5 +13,6 @@ urlpatterns = [
     path('sw.js', pwa.service_worker, name='service_worker'),
     path('contas/', include('allauth.urls')),  # entrar, sair, código por e-mail, Google
     path('', include('contas.urls')),
+    path('', include('cosmeticos.urls')),  # a peça da pessoa; 404 com COSMETICOS desligado
     path('', include('mesas.urls')),
 ]

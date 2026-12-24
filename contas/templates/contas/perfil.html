@@ -1,31 +1,34 @@
 {% extends "base.html" %}
-{% load static %}
+{% load cosmeticos %}
 {% block title %}Seu perfil · Vai Rolar{% endblock %}
-{% block head %}<meta name="robots" content="noindex">{% if peca %}<script src="{% static 'js/peca.js' %}" defer></script>{% endif %}{% endblock %}
-{% partialdef email %}<div class="campo">
-  <span class="form-label">E-mail</span>
-  <div>{{ user.email }}</div>
-  <div class="form-text">Só você vê o seu e-mail.</div>
-</div>{% endpartialdef %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
 {% block content %}
   <section class="conta">
-    <div class="perfil-topo"{% if peca %} data-minha-peca{% endif %}>
+    <div class="perfil-topo">
       <c-avatar :pessoa="user" tamanho="grande" />
       <div>
         <h1 class="conta-titulo mb-0">{{ user.get_full_name|default:user.nome_publico }}</h1>
         <div class="nota">Nas mesas: {{ user.nome_publico }}</div>
+        {% with titulo=user.aparencia.titulo %}{% if titulo %}<span class="placa mt-1" style="background: {{ titulo.placa }}">{{ titulo.nome }}</span>{% endif %}{% endwith %}
       </div>
     </div>
+    {% if cosmeticos_ligados %}
+      <div class="perfil-peca">
+        <a class="btn btn-light w-100" href="{% url 'cosmeticos:peca' %}">Mudar a peça</a>
+        {% if falta %}<p class="nota mb-0">{{ falta }}</p>{% endif %}
+      </div>
+    {% endif %}
 
     <form class="formulario" method="post">
       {% csrf_token %}
-      {% if peca %}<c-escolher-cor :campo="peca.cor" />{% endif %}
       {% for campo in form %}<c-campo :campo="campo" />{% endfor %}
-      {% if not peca %}{% partial email %}{% endif %}
+      <div class="campo">
+        <span class="form-label">E-mail</span>
+        <div>{{ user.email }}</div>
+        <div class="form-text">Só você vê o seu e-mail.</div>
+      </div>
       <button type="submit" class="btn btn-primary w-100">Salvar</button>
     </form>
-    {# Com as cores, o e-mail desce: ao tocar numa delas, o "Salvar" continua à vista num celular baixo. #}
-    {% if peca %}<div class="mt-4">{% partial email %}</div>{% endif %}
 
     <form class="mt-4" method="post" action="{% url 'account_logout' %}">
       {% csrf_token %}
@@ -34,4 +37,5 @@
 
     <c-instalar />
   </section>
+  {% borda_evoluiu %}
 {% endblock %}

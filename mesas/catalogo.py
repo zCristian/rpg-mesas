@@ -16,8 +16,8 @@ from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone
 
-from cosmeticos.aparencia import Aparencia
-from cosmeticos.catalogo import CORES
+from cosmeticos.aparencia import montar
+from cosmeticos.catalogo import CORES, TITULOS
 from cosmeticos.forms import PecaForm
 
 from .models import EventoLoja, Inscricao, Jogo, Loja, Mesa
@@ -50,7 +50,13 @@ def _pessoa(nome, sobrenome, foto=''):
 
 def _com_cor(cor):
     pessoa = _pessoa(cor.nome, '')
-    pessoa.aparencia = Aparencia(cor=cor.slug)
+    pessoa.aparencia = montar(cor=cor.slug)
+    return pessoa
+
+
+def _com_titulo(titulo, mesas=10):
+    pessoa = _pessoa(titulo.nome if titulo else 'Sem título', '')
+    pessoa.aparencia = montar(cor='cobalto', titulo=titulo.slug if titulo else '', mesas=mesas)
     return pessoa
 
 
@@ -113,7 +119,9 @@ def exemplos(filtro=None, agora=None):
                     # Uma foto toda branca: sem o anel, ela some no topo do site.
                     'foto_branca': _pessoa('Diego', 'Lima', foto="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3Cpath fill='white' d='M0 0h1v1H0z'/%3E%3C/svg%3E")},
         'pessoas_com_cor': [_com_cor(cor) for cor in CORES.values()],
-        'peca': PecaForm(atual='cobalto'),
+        'pessoas_com_borda': [_com_titulo(TITULOS['pirata'], mesas) for mesas in (0, 1, 4, 10)],
+        'pessoas_com_titulo': [_com_titulo(titulo) for titulo in (None, *TITULOS.values())],
+        'peca': PecaForm(mesas=10, letra='B'),
         'formulario': formulario,
         'filtros': [
             {'rotulo': rotulo, 'url': f'{url}?filtro={valor}#c-filtros' if valor else f'{url}#c-filtros',

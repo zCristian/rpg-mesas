@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.db import models
 
-from .catalogo import opcoes_de_cor
+from .catalogo import opcoes_de_adereco, opcoes_de_cor, opcoes_de_moldura, opcoes_de_titulo
 
 
 class Escolha(models.Model):
@@ -16,6 +16,12 @@ class Escolha(models.Model):
         related_name='escolha', verbose_name='pessoa',
     )
     cor = models.CharField('cor', max_length=30, blank=True, choices=opcoes_de_cor)
+    titulo = models.CharField('título', max_length=30, blank=True, choices=opcoes_de_titulo)
+    # Vazio é "do título". A etapa que libera cada uma está em etapas.py: guardar não basta para aparecer.
+    moldura = models.CharField('moldura', max_length=30, blank=True, choices=opcoes_de_moldura)
+    adereco = models.CharField('adereço', max_length=30, blank=True, choices=opcoes_de_adereco)
+    # A última etapa da borda que a pessoa já viu anunciada (o aviso "Sua borda evoluiu").
+    etapa_avisada = models.PositiveSmallIntegerField('etapa avisada', default=0)
 
     class Meta:
         verbose_name = 'escolha'

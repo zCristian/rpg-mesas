@@ -17,8 +17,9 @@ from django.utils import timezone
 from mesas.models import Inscricao, LojaMembro
 from mesas.tests.base import LojaTestCase
 
-from .aparencia import PADRAO, vestir
-from .catalogo import CORES
+from . import etapas
+from .aparencia import MOLDURA_SIMPLES, PADRAO, montar, vestir
+from .catalogo import CORES, TITULOS
 from .models import Escolha
 
 
@@ -30,8 +31,8 @@ class CatalogoTests(SimpleTestCase):
             with self.subTest(cor=slug):
                 regra = re.search(rf'\.peca-cor-{slug} {{(.*?)}}', css, re.S)
                 self.assertIsNotNone(regra)
-                usados = re.findall(r'--assento-(?:face|lado): var\((--[\w-]+)\)', regra[1])
-                self.assertEqual(len(usados), 2)
+                usados = re.findall(r'--assento-(?:face|lado|fundo): var\((--[\w-]+)\)', regra[1])
+                self.assertEqual(len(usados), 3)
                 for token in usados:
                     self.assertIn(f'  {token}: #', tokens)
 
@@ -44,8 +45,8 @@ class VestirTests(TestCase):
         cls.ana, cls.bia, cls.caio = [User.objects.create(username=nome) for nome in ('ana', 'bia', 'caio')]
         Escolha.objects.create(usuario=cls.ana, cor='vinho')
 
-    def test_cada_pessoa_com_a_sua_cor_numa_consulta_so(self):
-        with self.assertNumQueries(1):
+    def test_cada_pessoa_com_a_sua_cor_e_tres_consultas(self):
+        with self.assertNumQueries(3):  # as escolhas, as mesas jogadas e as organizadas
             vestir([self.ana, self.bia, self.caio])
         self.assertEqual([p.aparencia.cor for p in (self.ana, self.bia, self.caio)], ['vinho', '', ''])
 
@@ -121,51 +122,152 @@ class NasPaginasTests(LojaTestCase):
         self.assertEqual(consultas(), 1)
 
 
+class EtapasTests(SimpleTestCase):
+    """Linha na 1ª mesa, moldura na 4ª, adereço na 10ª."""
+
+    def test_a_mesa_em_que_cada_etapa_chega(self):
+        for mesas, etapa in [(0, etapas.SEM_BORDA), (1, etapas.LINHA), (3, etapas.LINHA), (4, etapas.MOLDURA),
+                             (9, etapas.MOLDURA), (10, etapas.ADERECO), (40, etapas.ADERECO)]:
+            with self.subTest(mesas=mesas):
+                self.assertEqual(etapas.etapa_com(mesas), etapa)
+
+    def test_o_que_falta(self):
+        self.assertEqual(etapas.o_que_falta(0), 'A primeira borda chega com a primeira mesa.')
+        self.assertEqual(etapas.o_que_falta(1), 'Faltam 3 mesas para a moldura.')
+        self.assertEqual(etapas.o_que_falta(3), 'Falta 1 mesa para a moldura.')
+        self.assertEqual(etapas.o_que_falta(4), 'Faltam 6 mesas para o adereço.')
+        self.assertEqual(etapas.o_que_falta(10), '')
+
+    def test_o_titulo_veste_o_conjunto_aos_poucos(self):
+        kraken = TITULOS['kraken']
+        nada, linha, moldura, tudo = [montar(titulo='kraken', mesas=n) for n in (0, 1, 4, 10)]
+        self.assertEqual((nada.linha, nada.moldura, nada.adereco), ('', None, None))
+        self.assertEqual((linha.linha, linha.moldura, linha.adereco), (kraken.linha, None, None))
+        self.assertEqual((moldura.linha, moldura.moldura, moldura.adereco), ('', kraken.moldura, None))
+        self.assertEqual((tudo.moldura, tudo.adereco), (kraken.moldura, kraken.adereco))
+
+    def test_sem_titulo_e_a_linha_branca_e_depois_a_moldura_simples(self):
+        self.assertTrue(montar(mesas=1).linha.startswith('#ffffff'))
+        self.assertIs(montar(mesas=10).moldura, MOLDURA_SIMPLES)
+        self.assertIsNone(montar(mesas=10).adereco)
+
+    def test_trocar_uma_parte(self):
+        a = montar(titulo='kraken', moldura='linha', adereco='pirata', mesas=10)
+        self.assertEqual((a.linha, a.moldura, a.adereco), (TITULOS['kraken'].linha, None, TITULOS['pirata'].adereco))
+        self.assertIsNone(montar(titulo='kraken', adereco='nenhum', mesas=10).adereco)
+        # A escolha guardada não passa na frente da etapa.
+        self.assertIsNone(montar(titulo='kraken', moldura='pirata', mesas=3).moldura)
+
+    def test_o_que_saiu_do_catalogo_volta_ao_do_titulo(self):
+        self.assertEqual(montar(titulo='saiu', moldura='saiu', adereco='saiu', mesas=10), montar(mesas=10))
+
+    def test_todo_titulo_tem_o_desenho(self):
+        for titulo in TITULOS.values():
+            with self.subTest(titulo=titulo.slug):
+                self.assertIn('<path', titulo.moldura.textura)
+                self.assertIn('<path', titulo.adereco.atras + titulo.adereco.frente)
+
+
 @override_settings(COSMETICOS=True)
-class PerfilTests(TestCase):
-    url = '/perfil/'
+class ContarMesasTests(LojaTestCase):
+    """Vale a mesa que acabou, jogada com check-in ou organizada (com alguém presente)."""
 
-    @classmethod
-    def setUpTestData(cls):
-        cls.ana = get_user_model().objects.create(username='ana', first_name='Ana', last_name='Souza')
+    def mesa(self, dias=1, checkin=True, **extra):
+        inicio = timezone.now() - timedelta(days=dias)
+        mesa = self.criar_mesa(inicio, inicio + timedelta(hours=3), confirmados=2, **extra)
+        if checkin:
+            mesa.inscricoes.filter(usuario=self.jogadores[0]).update(checkin_em=inicio)
+        return mesa
 
+    def contar(self):
+        return [etapas.mesas_de([p.pk])[p.pk] for p in (self.mestre, *self.jogadores[:2])]
+
+    def test_conta_quem_jogou_e_quem_organizou(self):
+        self.mesa(dias=2)
+        self.mesa(dias=9)
+        self.assertEqual(self.contar(), [2, 2, 0])  # o segundo jogador faltou
+
+    def test_quem_organiza_uma_e_joga_outra_soma(self):
+        self.mesa(dias=2)
+        self.mesa(dias=9, organizador=self.jogadores[11])
+        outra = self.mesa(dias=16, organizador=self.jogadores[0], checkin=False)
+        outra.inscricoes.filter(usuario=self.jogadores[0]).delete()
+        outra.inscricoes.update(checkin_em=outra.inicio)
+        self.assertEqual(self.contar(), [1, 3, 1])
+
+    def test_o_que_nao_conta(self):
+        self.mesa(checkin=False)  # ninguém apareceu
+        self.mesa(dias=0.01)  # ainda não acabou
+        self.mesa(dias=5, status='cancelada')
+        self.assertEqual(self.contar(), [0, 0, 0])
+
+
+class TelaTestCase(LojaTestCase):
     def setUp(self):
+        self.ana = self.jogadores[0]
         self.client.force_login(self.ana)
 
+    def jogar(self, quantas):
+        for n in range(quantas):
+            inicio = timezone.now() - timedelta(days=n + 1)
+            mesa = self.criar_mesa(inicio, inicio + timedelta(hours=3), confirmados=1)
+            mesa.inscricoes.update(checkin_em=inicio)
+
     def salvar(self, **dados):
-        return self.client.post(self.url, {'first_name': 'Ana', 'last_name': 'Souza', **dados}, follow=True)
+        return self.client.post('/perfil/peca/', dados, follow=True)
 
-    def test_escolher_uma_cor_muda_a_peca_no_perfil_e_no_topo(self):
-        resposta = self.salvar(cor='musgo')
-        self.assertContains(resposta, 'Perfil atualizado.')
-        self.assertEqual(Escolha.objects.get().cor, 'musgo')
+
+@override_settings(COSMETICOS=True)
+class SuaPecaTests(TelaTestCase):
+    def test_salvar_a_cor_e_o_titulo(self):
+        resposta = self.salvar(cor='musgo', titulo='pirata')
+        self.assertContains(resposta, 'Peça atualizada.')
+        self.assertContains(resposta, '>Pirata</span>')
         self.assertRegex(resposta.content.decode(), r'<span class="avatar-peca">\s*<span class="assento-peca peca-cor-musgo"')
-        self.assertRegex(resposta.content.decode(), r'<span class="avatar-peca avatar-peca-grande">\s*<span class="assento-peca peca-cor-musgo"')
-        self.assertRegex(resposta.content.decode(), r'<input[^>]*value="musgo"[^>]*checked')
-        self.salvar(cor='cobre')  # e muda de novo, na mesma linha
-        self.assertEqual(Escolha.objects.get().cor, 'cobre')
+        escolha = Escolha.objects.get()
+        self.assertEqual((escolha.cor, escolha.titulo), ('musgo', 'pirata'))
+        self.salvar(cor='roxo', titulo='')
+        escolha.refresh_from_db()
+        self.assertEqual((escolha.cor, escolha.titulo), ('roxo', ''))
 
-    def test_salvar_so_o_nome_nao_conta_como_escolher(self):
-        self.assertRegex(self.client.get(self.url).content.decode(), r'<input[^>]*value="roxo"[^>]*checked')
-        self.salvar(cor='roxo', first_name='Aninha')
-        self.salvar()  # uma página aberta antes de as cores existirem
+    def test_salvar_sem_mexer_nao_conta_como_escolher(self):
+        self.assertRegex(self.client.get('/perfil/peca/').content.decode(), r'<input[^>]*value="roxo"[^>]*checked')
+        self.salvar(cor='roxo', titulo='')
         self.assertFalse(Escolha.objects.exists())
-        self.ana.refresh_from_db()
-        self.assertEqual(self.ana.first_name, 'Ana')
 
-    def test_voltar_para_o_roxo(self):
-        self.salvar(cor='vinho')
-        self.salvar(cor='roxo')
-        self.assertEqual(Escolha.objects.get().cor, 'roxo')
-
-    def test_uma_cor_que_nao_existe_nao_salva_nada(self):
-        self.assertNotContains(self.salvar(cor='branco', first_name='Bia'), 'Perfil atualizado.')
+    def test_o_que_nao_existe_nao_salva_nada(self):
+        for dados in ({'cor': 'branco'}, {'cor': 'cobre', 'titulo': 'Rei do Mundo'}):
+            with self.subTest(dados=dados):
+                self.assertNotContains(self.salvar(**dados), 'Peça atualizada.')
         self.assertFalse(Escolha.objects.exists())
-        self.ana.refresh_from_db()
-        self.assertEqual(self.ana.first_name, 'Ana')
+
+    def test_moldura_e_adereco_so_aparecem_quando_chegam(self):
+        for jogar, moldura, adereco in ((3, False, False), (1, True, False), (6, True, True)):
+            self.jogar(jogar)
+            resposta = self.client.get('/perfil/peca/')
+            with self.subTest(mesas=etapas.mesas_de([self.ana.pk])[self.ana.pk]):
+                self.assertEqual(b'name="moldura"' in resposta.content, moldura)
+                self.assertEqual(b'name="adereco"' in resposta.content, adereco)
+
+    def test_antes_da_etapa_a_moldura_enviada_e_ignorada(self):
+        self.salvar(cor='cobre', titulo='pirata', moldura='kraken')
+        self.assertEqual(Escolha.objects.get().moldura, '')
+
+    def test_a_previa_mostra_o_marcado_e_nao_salva(self):
+        resposta = self.client.get('/perfil/peca/previa/?cor=vinho&titulo=druida')
+        self.assertContains(resposta, 'peca-cor-vinho')
+        self.assertContains(resposta, '>Druida</span>')
+        self.assertNotContains(resposta, '<html')
+        self.assertFalse(Escolha.objects.exists())
+
+    def test_o_titulo_nao_aparece_na_mesa(self):
+        self.salvar(cor='cobre', titulo='pirata')
+        agora = timezone.now()
+        mesa = self.criar_mesa(agora + timedelta(days=1), agora + timedelta(days=1, hours=3), confirmados=1)
+        self.assertNotContains(self.client.get(mesa.get_absolute_url()), 'Pirata')
 
     def test_o_topo_custa_uma_consulta_e_o_perfil_nao_repete(self):
-        for pagina in ('/', self.url):
+        for pagina in ('/', '/perfil/'):
             with self.subTest(pagina=pagina), CaptureQueriesContext(connection) as lidas:
                 self.client.get(pagina)
             self.assertEqual(sum('cosmeticos_escolha' in c['sql'] for c in lidas), 1)
@@ -176,11 +278,47 @@ class PerfilTests(TestCase):
             self.assertNotContains(self.client.get('/privacidade/'), 'peça')
 
     @override_settings(COSMETICOS=False)
-    def test_desligado_o_perfil_e_o_de_antes_e_nao_guarda_cor(self):
-        resposta = self.salvar(cor='musgo')
-        self.assertContains(resposta, 'avatar-inicial')
-        self.assertNotContains(resposta, 'escolher-cor')
-        self.assertFalse(Escolha.objects.exists())
+    def test_desligado_a_tela_nao_existe_e_nada_muda(self):
+        self.jogar(1)
+        for caminho in ('', 'previa/', 'borda/'):
+            self.assertEqual(self.client.post(f'/perfil/peca/{caminho}').status_code, 404)
+        for pagina in ('/', '/perfil/', '/minhas-mesas/'):
+            with self.subTest(pagina=pagina), CaptureQueriesContext(connection) as lidas:
+                resposta = self.client.get(pagina)
+            self.assertFalse(any('cosmeticos_' in c['sql'] for c in lidas))
+            for coisa in ('perfil/peca', 'face-da-peca', 'data-borda'):
+                self.assertNotContains(resposta, coisa)
+
+
+@override_settings(COSMETICOS=True)
+class BordaEvoluiuTests(TelaTestCase):
+    def aviso(self, pagina='/'):
+        achado = re.search(r'id="borda-titulo">(.*?)</h2>.*?id="borda-texto">(.*?)</p>',
+                           self.client.get(pagina).content.decode(), re.S)
+        return achado and achado.groups()
+
+    def test_avisa_uma_vez_em_cada_etapa(self):
+        self.assertIsNone(self.aviso())
+        self.jogar(1)
+        for pagina in ('/', '/perfil/', '/minhas-mesas/'):
+            self.assertEqual(self.aviso(pagina), ('Sua primeira borda', 'Ela evolui na 4ª mesa.'))
+        self.assertRedirects(self.client.post('/perfil/peca/borda/', {'etapa': 1, 'aba': 'titulo'}), '/perfil/peca/?aba=titulo')
+        self.assertIsNone(self.aviso())
+        self.jogar(3)
+        self.assertEqual(self.aviso(), ('Sua borda evoluiu', '4 mesas jogadas. Agora dá para escolher a moldura.'))
+
+    def test_quem_ja_tem_dez_mesas_ve_so_o_ultimo(self):
+        self.jogar(10)
+        self.assertEqual(self.aviso()[1], '10 mesas jogadas. Agora dá para escolher o adereço.')
+        self.client.post('/perfil/peca/borda/', {'etapa': 3})
+        self.assertIsNone(self.aviso())
+
+    def test_ver_o_aviso_nao_muda_a_peca(self):
+        self.salvar(cor='cobre', titulo='pirata')
+        self.jogar(1)
+        self.client.post('/perfil/peca/borda/', {'etapa': 1, 'aba': 'https://example.com'})
+        escolha = Escolha.objects.get()
+        self.assertEqual((escolha.cor, escolha.titulo, escolha.etapa_avisada), ('cobre', 'pirata', 1))
 
 
 class VestirDemoTests(TestCase):

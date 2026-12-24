@@ -1,14 +1,20 @@
 {% comment %}
   A peça de um lugar: o hexágono com a espessura e, na face, o que vai entre as
   tags (o "+" do lugar livre) ou a inicial da pessoa.
-  Recebe: pessoa (opcional). A cor que ela escolheu vem em pessoa.aparencia, que a
+  Recebe: pessoa (opcional). A cor e a borda dela vêm em pessoa.aparencia, que a
   view preenche com cosmeticos.aparencia.vestir(); sem isso, a peça é a roxa.
-  Ou cor: o slug de uma cor do catálogo (a tela de escolher).
+  Ou aparencia, sem pessoa (a tela de escolher).
   As outras cores vêm do <li class="assento assento-..."> em
   volta (assentos.css); o nome fica fora, porque a peça é só um desenho.
+  A borda (aparencia.css) vai por camadas: o que sai por trás, a peça, a linha ou
+  o anel com a face menor dentro, e o que sai pela frente. O recorte
+  #face-da-peca está no base.html.
 {% endcomment %}
-<c-vars pessoa cor />
-<span class="assento-peca{% if cor %} peca-cor-{{ cor }}{% elif pessoa.aparencia.cor %} peca-cor-{{ pessoa.aparencia.cor }}{% endif %}" aria-hidden="true">
-  <svg viewBox="0 0 60 71"><path class="assento-lado" d="M30 4.4 56 18.7V52.3L30 66.6 4 52.3V18.7Z"/><path class="assento-face" d="M30 4.4 56 18.7V47.3L30 61.6 4 47.3V18.7Z"/></svg>
+{% load cosmeticos %}
+<c-vars pessoa="" aparencia="" />
+{% with a=pessoa|aparencia_ou:aparencia %}
+<span class="assento-peca{% if a.cor %} peca-cor-{{ a.cor }}{% endif %}{% if a.moldura %} peca-com-moldura{% endif %}{% if a.adereco %} peca-com-adereco{% endif %}"{% if a.moldura %} style="--peca-anel: {{ a.moldura.anel }}; --peca-lado-do-anel: {{ a.moldura.lado }}"{% endif %} aria-hidden="true">
+  <svg viewBox="0 0 60 71">{% if a.moldura.atras or a.adereco.atras %}<g class="peca-borda">{{ a.moldura.atras }}{{ a.adereco.atras }}</g>{% endif %}<path class="assento-lado" d="M30 4.4 56 18.7V52.3L30 66.6 4 52.3V18.7Z"/><path class="assento-face" d="M30 4.4 56 18.7V47.3L30 61.6 4 47.3V18.7Z"/>{% if a.linha or a.moldura or a.adereco %}<g class="peca-borda">{% if a.linha %}<path d="M30 4.4 56 18.7V47.3L30 61.6 4 47.3V18.7Z" fill="none" stroke="{{ a.linha }}" stroke-width="1.6"/>{% endif %}{% if a.moldura %}<g clip-path="url(#face-da-peca)">{{ a.moldura.textura }}{% if a.filete %}<path d="M30 2.7 57.9 17.7V48.3L30 63.3 2.1 48.3V17.7Z" fill="none" stroke="{{ a.filete }}" stroke-width="1.3"/>{% endif %}</g><path class="peca-vao" d="M30 4.4 56 18.7V47.3L30 61.6 4 47.3V18.7Z" transform="translate(4.2 4.62) scale(.86)"/><path class="peca-miolo" d="M30 4.4 56 18.7V47.3L30 61.6 4 47.3V18.7Z" transform="translate(4.2 5.52) scale(.86)"/>{{ a.moldura.frente }}{% endif %}{{ a.adereco.frente }}</g>{% endif %}</svg>
   <span class="assento-face">{% if pessoa %}{{ pessoa.inicial }}{% else %}{{ slot }}{% endif %}</span>
 </span>
+{% endwith %}

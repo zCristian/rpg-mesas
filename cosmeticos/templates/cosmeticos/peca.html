@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Sua peça · Vai Rolar{% endblock %}
+{% block head %}<meta name="robots" content="noindex"><script src="{% static 'js/peca.js' %}" defer></script>{% endblock %}
+{% block content %}
+  <section class="conta">
+    <a class="voltar" href="{% url 'contas:perfil' %}">← Seu perfil</a>
+    <h1 class="visually-hidden">Sua peça</h1>
+    <div id="previa" class="peca-previa" hx-get="{% url 'cosmeticos:previa' %}" hx-trigger="change from:#form-peca, atualizar"
+         hx-include="#form-peca" hx-params="cor,titulo,moldura,adereco" hx-sync="this:replace">
+      {% partialdef previa inline %}
+        {% with a=form.aparencia %}
+          <span class="avatar-peca avatar-peca-grande"><c-assentos.peca :aparencia="a">{{ form.letra }}</c-assentos.peca></span>
+          {% if a.titulo %}<span class="placa" style="background: {{ a.titulo.placa }}">{{ a.titulo.nome }}</span>{% endif %}
+        {% endwith %}
+        {# As opções que seguem o título (a moldura "Do título", a simples) mudam junto com ele. #}
+        {% if parcial %}{% for aba in form.abas %}{% for opcao in aba.opcoes %}{% if opcao.segue_o_titulo %}
+          <span class="opcao-de-peca-desenho" id="opcao-{{ opcao.radio.id_for_label }}" hx-swap-oob="true"><c-assentos.peca :aparencia="opcao.aparencia">{{ form.letra }}</c-assentos.peca></span>
+        {% endif %}{% endfor %}{% endfor %}{% endif %}
+        {% if form.as_etapas %}
+          <ol class="peca-etapas">
+            {% for etapa in form.as_etapas %}
+              <li{% if not etapa.chegou %} class="falta"{% endif %}><span class="avatar-peca"><c-assentos.peca :aparencia="etapa.aparencia">{{ form.letra }}</c-assentos.peca></span>{{ etapa.na_mesa }}ª mesa</li>
+            {% endfor %}
+          </ol>
+        {% endif %}
+      {% endpartialdef %}
+    </div>
+
+    <form id="form-peca" class="peca-form peca-cor-{{ form.marcado.cor }}" method="post">
+      {% csrf_token %}
+      <div class="filtros peca-abas" role="group" aria-label="O que mudar" hidden>
+        {% for aba in form.abas %}<button type="button" class="filtro" data-aba="{{ aba.campo.name }}">{{ aba.campo.label }}</button>{% endfor %}
+      </div>
+      {% for aba in form.abas %}<c-escolher-peca :aba="aba" letra="{{ form.letra }}" />{% endfor %}
+      <div class="peca-salvar"><button type="submit" class="btn btn-primary w-100">Salvar</button></div>
+    </form>
+  </section>
+{% endblock %}

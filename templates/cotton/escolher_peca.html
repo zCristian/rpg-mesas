@@ -1,0 +1,20 @@
+{% comment %}
+  As opções de uma escolha da peça (cor, título, moldura ou adereço), cada uma já
+  desenhada, com o nome embaixo. A cor escolhida leva um ✓; as outras, um fundo.
+  Recebe: aba (um item de PecaForm.abas(), cosmeticos/forms.py); letra (a inicial
+  que vai nas peças).
+{% endcomment %}
+<c-vars aba letra />
+<fieldset class="escolher-peca escolher-{{ aba.campo.name }}">
+  <legend class="form-label">{{ aba.campo.label }}</legend>
+  <div class="escolher-peca-opcoes">
+    {% for opcao in aba.opcoes %}
+      <label class="opcao-de-peca">
+        {{ opcao.radio.tag }}
+        <span class="opcao-de-peca-desenho"{% if opcao.segue_o_titulo %} id="opcao-{{ opcao.radio.id_for_label }}"{% endif %}><c-assentos.peca :aparencia="opcao.aparencia">{% if aba.campo.name == "cor" %}<span class="opcao-de-peca-marca">✓</span>{% else %}{{ letra }}{% endif %}</c-assentos.peca></span>
+        <span class="opcao-de-peca-nome">{{ opcao.radio.choice_label }}</span>
+      </label>
+    {% endfor %}
+  </div>
+  {% if aba.campo.errors %}<div class="invalid-feedback d-block" id="{{ aba.campo.auto_id }}_error">{% for erro in aba.campo.errors %}<div>{{ erro }}</div>{% endfor %}</div>{% endif %}
+</fieldset>

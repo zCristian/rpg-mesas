@@ -64,8 +64,9 @@
   width: 100%;
 }
 
-/* O traço da mesma cor arredonda os cantos do hexágono. */
-.assento-peca path {
+/* O traço da mesma cor arredonda os cantos do hexágono, e engrossa o "+". A borda
+   (aparencia.css) tem os traços do desenho dela. */
+.assento-peca path:not(.peca-borda *) {
   stroke-linejoin: round;
   stroke-width: 8;
 }

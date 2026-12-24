@@ -1,46 +1,160 @@
 /*
- * Aparência: a cor que a pessoa escolheu para a peça dela.
+ * Aparência: a cor que a pessoa escolheu para a peça dela e a borda, que evolui
+ * com as mesas (linha, moldura e adereço).
  *
- * Quem põe a classe é o <c-assentos.peca :pessoa="pessoa" />; a lista das cores
- * está em cosmeticos/catalogo.py, e os valores, em base/tokens.css.
+ * Quem põe as classes é o <c-assentos.peca :pessoa="pessoa" />; o que existe para
+ * escolher está em cosmeticos/catalogo.py. Os valores das cores ficam em
+ * base/tokens.css; os das molduras e adereços são do desenho deles, em
+ * cosmeticos/desenhos/.
  */
 
 .peca-cor-roxo {
   --assento-face: var(--rm-principal);
   --assento-lado: var(--rm-principal-lado);
+  --assento-fundo: var(--rm-cor-roxo-fundo);
 }
 
 .peca-cor-cobalto {
   --assento-face: var(--rm-cor-cobalto);
   --assento-lado: var(--rm-cor-cobalto-lado);
+  --assento-fundo: var(--rm-cor-cobalto-fundo);
 }
 
 .peca-cor-abissal {
   --assento-face: var(--rm-cor-abissal);
   --assento-lado: var(--rm-cor-abissal-lado);
+  --assento-fundo: var(--rm-cor-abissal-fundo);
 }
 
 .peca-cor-musgo {
   --assento-face: var(--rm-cor-musgo);
   --assento-lado: var(--rm-cor-musgo-lado);
+  --assento-fundo: var(--rm-cor-musgo-fundo);
 }
 
 .peca-cor-cobre {
   --assento-face: var(--rm-cor-cobre);
   --assento-lado: var(--rm-cor-cobre-lado);
+  --assento-fundo: var(--rm-cor-cobre-fundo);
 }
 
 .peca-cor-vinho {
   --assento-face: var(--rm-cor-vinho);
   --assento-lado: var(--rm-cor-vinho-lado);
+  --assento-fundo: var(--rm-cor-vinho-fundo);
 }
 
 .peca-cor-feerico {
   --assento-face: var(--rm-cor-feerico);
   --assento-lado: var(--rm-cor-feerico-lado);
+  --assento-fundo: var(--rm-cor-feerico-fundo);
 }
 
 .peca-cor-obsidiana {
   --assento-face: var(--rm-cor-obsidiana);
   --assento-lado: var(--rm-cor-obsidiana-lado);
+  --assento-fundo: var(--rm-cor-obsidiana-fundo);
+}
+
+/* O adereço sai da peça. Só nas que têm borda: nas outras, mudaria a ponta do hexágono. */
+.assento-peca > svg:has(> .peca-borda) {
+  overflow: visible;
+}
+
+.peca-borda path {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Com a moldura, a peça vira o anel, e a face, um pouco menor, vai por cima dele. */
+.peca-com-moldura path.assento-face {
+  fill: var(--peca-anel);
+  stroke: var(--peca-anel);
+}
+
+.peca-com-moldura path.assento-lado {
+  fill: var(--peca-lado-do-anel);
+  stroke: var(--peca-lado-do-anel);
+}
+
+.peca-borda path.peca-vao,
+.peca-borda path.peca-miolo {
+  stroke-width: 8;
+}
+
+.peca-vao {
+  fill: var(--peca-lado-do-anel);
+  stroke: var(--peca-lado-do-anel);
+}
+
+.peca-miolo {
+  fill: var(--assento-face);
+  stroke: var(--assento-face);
+}
+
+.peca-com-moldura span.assento-face {
+  font-size: calc(var(--peca) / 2.8);
+}
+
+/* Antes do check-in, a peça é só cinza: a cor e a borda aparecem na chegada. */
+.assento-aguarda .peca-borda {
+  opacity: 0;
+}
+
+.assento-aguarda .peca-com-moldura path.assento-face,
+.assento-aguarda .peca-com-moldura path.assento-lado {
+  fill: var(--rm-borda);
+  stroke: var(--rm-borda);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chegadas .peca-borda {
+    transition: opacity 0.3s 0.15s;
+  }
+}
+
+/* O aviso "Sua borda evoluiu": a peça de antes some, e a nova aparece no lugar. */
+.borda-pecas {
+  display: grid;
+  justify-content: center;
+  padding-top: 2.75rem; /* o adereço sai por cima */
+}
+
+.borda-pecas > .avatar-peca-grande {
+  --peca: 6rem;
+  grid-area: 1 / 1;
+}
+
+.borda-antes {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .borda-antes {
+    animation: borda-some 0.4s 0.6s backwards;
+  }
+
+  .borda-agora {
+    animation: borda-surge 0.5s 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.3) backwards;
+  }
+}
+
+@keyframes borda-some {
+  from {
+    opacity: 1;
+  }
+}
+
+@keyframes borda-surge {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+/* Quando alguém tem adereço, os lugares descem um pouco, para ele não encostar na
+   linha de cima. Só o desenho desce: o botão de entrar continua no mesmo lugar. */
+.assentos:has(.peca-com-adereco) {
+  position: relative;
+  top: 0.375rem;
 }
