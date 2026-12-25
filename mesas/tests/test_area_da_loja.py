@@ -6,6 +6,7 @@ Janeiro de 2027: 12/1 é terça, 15/1 é sexta, 16/1 é sábado, 17/1 é domingo
 
 from datetime import date, datetime, time, timedelta
 from unittest import mock
+from urllib.parse import unquote
 
 from django.contrib.auth import get_user_model
 from django.urls import reverse
@@ -234,7 +235,7 @@ class SemanaTests(AreaTestCase):
         self.assertEqual(self.loja.horarios.count(), 7)
 
 
-class PaginasDaLojaTests(AreaTestCase):
+class PaginaTestCase(AreaTestCase):
     def setUp(self):
         relogio = mock.patch('django.utils.timezone.now', return_value=AGORA)
         relogio.start()
@@ -249,6 +250,8 @@ class PaginasDaLojaTests(AreaTestCase):
         return {'de': '2027-01-15', 'ate': '', 'tipo': 'fechada', 'motivo': 'Falta de luz',
                 'mesas': [self.noite.pk], 'vistas': [self.noite.pk]} | mudar
 
+
+class PaginasDaLojaTests(PaginaTestCase):
     def test_so_a_equipe_entra(self):
         paginas = [self.url('dias'), self.url('dia', data=SEXTA), self.url('fechar'), self.url('ajustes'), self.url('semana')]
         for pagina in paginas[:-1]:
@@ -302,7 +305,7 @@ class PaginasDaLojaTests(AreaTestCase):
     def test_cancelar_as_marcadas(self):
         url = self.url('dia', data=SEXTA)
         resposta = self.client.post(url, {'mesas': [self.noite.pk]}, headers=HTMX)
-        self.assertEqual(resposta['HX-Redirect'], url)
+        self.assertEqual(resposta['HX-Redirect'], self.url('avisar') + '?dia=2027-01-15')
         self.assertTrue(self.cancelada(self.noite))
         self.assertContains(self.client.get(url), 'Canceladas pela loja')
 
@@ -314,7 +317,8 @@ class PaginasDaLojaTests(AreaTestCase):
 
     def test_fechar_pela_tela(self):
         resposta = self.client.post(self.url('fechar'), self.dados(), follow=True)
-        self.assertContains(resposta, 'Loja fechada na sexta, 15/01. 1 mesa cancelada. Avise quem ia jogar.')
+        self.assertContains(resposta, 'Loja fechada na sexta, 15/01. 1 mesa cancelada.')
+        self.assertContains(resposta, 'Avise quem ia jogar')
         self.assertContains(self.client.get(self.loja.get_absolute_url()),
                             '<p class="aviso-da-loja"><strong>Loja fechada</strong> · Falta de luz</p>', html=True)
         self.assertContains(self.client.get(self.noite.get_absolute_url()), 'cancelada pela loja: Falta de luz.')
@@ -380,3 +384,129 @@ class PaginasDaLojaTests(AreaTestCase):
         resposta = self.client.get(reverse('mesas:estimativa_da_mesa'), {
             'loja': self.loja.pk, 'vagas': 4, 'duracao': 180, 'dia': '2027-01-17', 'horario': '18:00'}, headers=HTMX)
         self.assertContains(resposta, 'A loja fecha às 20h no domingo.')
+
+
+class AvisarTests(PaginaTestCase):
+    """A mesa da noite tem 3 confirmados e 1 na espera; dois deles deixaram o celular."""
+
+    def setUp(self):
+        super().setUp()
+        self.com, self.sem, self.outro = self.jogadores[:3]
+        self.espera = self.jogadores[4]
+        Inscricao.objects.create(mesa=self.noite, usuario=self.espera, status=Inscricao.Status.ESPERA)
+        for pessoa in (self.com, self.espera):
+            type(pessoa).objects.filter(pk=pessoa.pk).update(first_name='Bia', celular='5547999998888')
+
+    def fechar(self):
+        self.client.post(self.url('fechar'), self.dados())
+
+    def avisar(self, pessoa, mesa=None):
+        return self.client.get(self.url('avisar_pessoa', mesa=(mesa or self.noite).pk, pessoa=pessoa.pk))
+
+    def test_a_lista_tem_todo_mundo_e_nao_mostra_o_numero(self):
+        self.fechar()
+        resposta = self.client.get(self.url('avisar'))
+        self.assertContains(resposta, '0 de 2 avisados · 3 sem celular')  # quem organiza, 3 confirmados e 1 na espera
+        self.assertContains(resposta, 'Sem celular', count=3)
+        self.assertContains(resposta, 'na espera')
+        self.assertNotContains(resposta, '99999')
+        self.assertContains(self.client.get(self.url('painel')), 'Avisar 2 pessoas de mesa cancelada')
+
+    def test_um_toque_abre_a_conversa_com_o_texto_e_marca(self):
+        self.fechar()
+        for _ in range(2):  # tocar de novo não conta duas vezes
+            resposta = self.avisar(self.com)
+        self.assertTrue(resposta['Location'].startswith('https://wa.me/5547999998888?text='))
+        self.assertIn('Oi, Bia! Aqui é da Dalaran. A mesa *Tormenta20: Noite*, de sexta, 15/01, às 19h, foi cancelada: Falta de luz.',
+                      unquote(resposta['Location']))
+        lista = self.client.get(self.url('avisar'), headers=HTMX)
+        assert_pedaco(self, lista, '<div id="lista"')
+        self.assertContains(lista, '1 de 2 avisados')
+        self.assertContains(lista, '✓ Avisado', count=1)
+
+    def test_a_loja_so_chega_ao_celular_de_quem_perdeu_a_mesa(self):
+        self.assertEqual(self.avisar(self.com).status_code, 404)  # a mesa não foi cancelada
+        self.fechar()
+        self.assertEqual(self.avisar(self.sem).status_code, 404)  # não deixou o celular
+        de_fora = self.jogadores[8]
+        type(de_fora).objects.filter(pk=de_fora.pk).update(celular='5547911112222')
+        self.assertEqual(self.avisar(de_fora).status_code, 404)
+        self.client.force_login(self.mestre)
+        self.assertEqual(self.avisar(self.com).status_code, 403)
+
+    def test_sem_nenhum_celular_sobra_o_grupo(self):
+        type(self.com).objects.update(celular='')
+        self.fechar()
+        resposta = self.client.get(self.url('avisar'))
+        self.assertContains(resposta, 'Ninguém deixou o celular.')
+        self.assertIn('• Sex 15/01, 19h, *Tormenta20: Noite*: Falta de luz', unquote(resposta.context['link_do_grupo']))
+
+    def test_passado_o_horario_some(self):
+        self.fechar()
+        self.assertEqual(len(services.mesas_para_avisar(self.loja, agora=em(15, 21))), 1)
+        self.assertEqual(services.mesas_para_avisar(self.loja, agora=em(15, 22)), [])
+
+    def test_quem_cancelou_foi_quem_organiza_a_loja_nao_ve_o_celular(self):
+        services.cancelar_mesa(self.noite, self.mestre, agora=AGORA)
+        self.assertEqual(services.mesas_para_avisar(self.loja, agora=AGORA), [])
+
+    def test_a_lista_em_poucas_consultas(self):
+        self.criar_mesa(em(15, 14), em(15, 17), confirmados=2)
+        self.client.post(self.url('dia', data=SEXTA), {'mesas': [m.pk for m in Mesa.objects.all()]})
+        with self.assertNumQueries(3):  # mesas, avisos e inscrições, com as pessoas
+            services.mesas_para_avisar(self.loja, agora=AGORA)
+
+
+class PedirCelularTests(AreaTestCase):
+    PERGUNTA = 'Quer um aviso se a loja cancelar?'
+
+    def setUp(self):
+        relogio = mock.patch('django.utils.timezone.now', return_value=AGORA)
+        relogio.start()
+        self.addCleanup(relogio.stop)
+        self.mesa = self.criar_mesa(em(15, 19), em(15, 22))
+        self.outra = self.criar_mesa(em(16, 14), em(16, 17))
+        self.ana = self.jogadores[0]
+        self.client.force_login(self.ana)
+
+    def entrar(self, mesa):
+        return self.client.post(reverse('mesas:entrar', args=[mesa.pk]), headers=HTMX)
+
+    def responder(self, **dados):
+        return self.client.post(reverse('mesas:celular', args=[self.mesa.pk]), dados, headers=HTMX)
+
+    def test_so_pergunta_depois_de_entrar(self):
+        self.assertNotContains(self.client.get(self.mesa.get_absolute_url()), self.PERGUNTA)
+        self.assertContains(self.entrar(self.mesa), self.PERGUNTA)
+
+    def test_quem_cria_tambem(self):
+        self.client.force_login(self.mestre)
+        self.assertContains(self.client.get(self.mesa.get_absolute_url()), self.PERGUNTA)
+
+    def test_guarda_e_nao_pergunta_mais(self):
+        self.entrar(self.mesa)
+        resposta = self.responder(celular='(47) 99999-8888')
+        assert_pedaco(self, resposta, '<div id="mesa-corpo">')
+        self.assertContains(resposta, 'ela avisa você no WhatsApp')
+        self.assertNotContains(self.entrar(self.outra), self.PERGUNTA)
+        self.ana.refresh_from_db()
+        self.assertEqual(self.ana.celular, '5547999998888')
+
+    def test_agora_nao_vale_para_as_proximas(self):
+        self.entrar(self.mesa)
+        self.assertNotContains(self.responder(acao='agora_nao'), self.PERGUNTA)
+        self.assertNotContains(self.entrar(self.outra), self.PERGUNTA)
+        self.ana.refresh_from_db()
+        self.assertEqual(self.ana.celular, '')
+
+    def test_numero_errado_diz_como_escrever(self):
+        self.entrar(self.mesa)
+        resposta = self.responder(celular='99999-8888')
+        self.assertContains(resposta, 'Escreva o DDD e o número, como (47) 99999-9999.')
+        self.assertContains(resposta, 'value="99999-8888"')
+
+    def test_ninguem_ve_o_celular_na_pagina_da_mesa(self):
+        self.entrar(self.mesa)
+        self.responder(celular='(47) 99999-8888')
+        self.client.logout()
+        self.assertNotContains(self.client.get(self.mesa.get_absolute_url()), '8888')

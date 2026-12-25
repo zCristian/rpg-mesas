@@ -190,6 +190,33 @@ class PerfilTests(TestCase):
                 resposta = self.client.post(reverse('contas:perfil'), dados)
                 self.assertFormError(resposta.context['form'], campo, 'Palavras impróprias são proibidas.')
 
+    def salvar_celular(self, celular):
+        resposta = self.client.post(reverse('contas:perfil'), {'first_name': 'Ana', 'last_name': 'Souza', 'celular': celular})
+        self.ana.refresh_from_db()
+        return resposta
+
+    def test_celular_de_varias_formas_vira_um_numero_so(self):
+        for escrito, guardado in {
+            '(47) 99999-8888': '5547999998888', '47999998888': '5547999998888', '047 99999 8888': '5547999998888',
+            '+55 47 99999-8888': '5547999998888', '5547999998888': '5547999998888',
+            '+351 912 345 678': '351912345678', '': '',
+        }.items():
+            with self.subTest(escrito):
+                self.salvar_celular(escrito)
+                self.assertEqual(self.ana.celular, guardado)
+
+    def test_celular_que_nao_da_para_avisar_e_recusado(self):
+        for escrito in ('99999-8888', '(47) 3333-4444', '(00) 99999-8888', 'abc', '+12'):
+            with self.subTest(escrito):
+                self.assertTrue(self.salvar_celular(escrito).context['form'].has_error('celular'))
+                self.assertEqual(self.ana.celular, '')
+
+    def test_o_perfil_mostra_o_celular_e_apagar_tira(self):
+        self.salvar_celular('47999998888')
+        self.assertContains(self.client.get(reverse('contas:perfil')), 'value="(47) 99999-8888"')
+        self.salvar_celular('')
+        self.assertEqual((self.ana.celular, self.ana.celular_respondido), ('', True))
+
     def test_nome_e_obrigatorio(self):
         resposta = self.client.post(reverse('contas:perfil'), {'first_name': '', 'last_name': 'Souza'})
         self.assertContains(resposta, 'is-invalid')
@@ -208,7 +235,7 @@ class TermosTests(TestCase):
         self.assertContains(resposta, 'Termos de uso')
         self.assertContains(resposta, '18 anos ou mais')
         self.assertContains(resposta, 'Se você cobra algo além do valor da loja, escreva na descrição.')
-        self.assertContains(resposta, 'A equipe da loja também pode cancelar uma mesa, até o início.')
+        self.assertContains(resposta, 'A equipe da loja também pode cancelar uma mesa, até o início ou, se ninguém fez check-in, depois dele.')
         self.assertContains(self.client.get(reverse('mesas:home')), 'href="/termos/">Termos</a>')
 
     def test_a_trava_de_saida_e_a_do_site(self):

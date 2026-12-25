@@ -30,6 +30,8 @@ urlpatterns = [
     path('l/<slug:slug>/dias/', views_da_loja.dias, name='dias'),
     path('l/<slug:slug>/dias/<data:data>/', views_da_loja.dia, name='dia'),
     path('l/<slug:slug>/fechar/', views_da_loja.fechar, name='fechar'),
+    path('l/<slug:slug>/avisar/', views_da_loja.avisar, name='avisar'),
+    path('l/<slug:slug>/avisar/<int:mesa>/<int:pessoa>/', views_da_loja.avisar_pessoa, name='avisar_pessoa'),
     path('l/<slug:slug>/ajustes/', views_da_loja.ajustes, name='ajustes'),
     path('l/<slug:slug>/ajustes/semana/', views_da_loja.semana, name='semana'),
     path('l/<slug:slug>/ajustes/datas/<int:pk>/remover/', views_da_loja.remover_data, name='remover_data'),
@@ -37,6 +39,7 @@ urlpatterns = [
     path('m/<int:pk>/entrar/', views.entrar, name='entrar'),
     path('m/<int:pk>/sair/', views.sair, name='sair'),
     path('m/<int:pk>/cancelar/', views.cancelar, name='cancelar'),
+    path('m/<int:pk>/celular/', views.celular, name='celular'),
     # O token (letras, números, - e _) vai no QR code da mesa.
     path('m/<int:pk>/checkin/<slug:token>/', views.checkin, name='checkin'),
     path('m/<int:pk>/qr/', views.qr_da_mesa, name='qr_da_mesa'),

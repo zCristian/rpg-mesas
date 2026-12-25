@@ -25,9 +25,9 @@ _SITUACAO_NA_PREVIA = {
 }
 
 
-def link_whatsapp(texto):
-    """Link que abre o WhatsApp (app ou web) com o texto pronto para enviar."""
-    return 'https://wa.me/?text=' + quote(texto, safe='')
+def link_whatsapp(texto, celular=''):
+    """Link que abre o WhatsApp (app ou web) com o texto pronto: numa conversa, ou para escolher com quem."""
+    return f'https://wa.me/{celular}?text=' + quote(texto, safe='')
 
 
 def texto_da_mesa(mesa, estado, url):
@@ -49,6 +49,32 @@ def texto_da_mesa(mesa, estado, url):
         linhas.append(f'{_SITUACAO_NO_WHATSAPP[estado.situacao]} · {custo_resumido(mesa)}')
     linhas.append(url)
     return '\n'.join(linhas)
+
+
+def texto_do_cancelamento(mesa, pessoa, url_da_loja):
+    """O aviso da loja para uma pessoa que ia jogar.
+
+        Oi, Bruno! Aqui é da Dalaran Games. A mesa *Tormenta20: A torre do mago*,
+        de quarta, 30/12, às 19h, foi cancelada: Falta de luz.
+        Outras mesas: https://.../l/dalaran/
+    """
+    nome = (pessoa.first_name.split() or [pessoa.nome_publico])[0]
+    return (
+        f'Oi, {nome}! Aqui é da {mesa.loja.nome}. A mesa *{mesa.titulo_com_jogo}*, de '
+        f'{dia_e_data(mesa.inicio).lower()}, às {hora(mesa.inicio)}, foi cancelada{_motivo(mesa)}.\n'
+        f'Outras mesas: {url_da_loja}'
+    )
+
+
+def texto_das_canceladas(mesas, url_da_loja):
+    """O mesmo aviso para um grupo, com todas as mesas: alcança quem não deixou o celular."""
+    linhas = ['Mesa cancelada:' if len(mesas) == 1 else 'Mesas canceladas:']
+    linhas += [f'• {dia_curto(m.inicio)}, {hora(m.inicio)}, *{m.titulo_com_jogo}*{_motivo(m)}' for m in mesas]
+    return '\n'.join([*linhas, f'Outras mesas: {url_da_loja}'])
+
+
+def _motivo(mesa):
+    return f': {mesa.motivo_do_cancelamento}' if mesa.motivo_do_cancelamento else ''
 
 
 def texto_da_loja(loja, url):

@@ -38,7 +38,7 @@ from django.utils import timezone
 from . import formatos
 from .horarios import Aviso, DiaDaLoja, Expediente
 from .models import (
-    JANELA_CHECKIN, TRAVA_SAIDA, DataDiferente, EventoLoja, HorarioDaSemana, Inscricao, Jogo, Loja, Mesa,
+    JANELA_CHECKIN, TRAVA_SAIDA, AvisoDeCancelamento, DataDiferente, EventoLoja, HorarioDaSemana, Inscricao, Jogo, Loja, Mesa,
 )
 
 DIAS_DA_AGENDA = 7  # a agenda mostra hoje e os 7 dias seguintes
@@ -1144,3 +1144,60 @@ def eventos_entre(loja, de, ate):
     """Os eventos da loja que passam por esses dias (inclusive)."""
     comeco, fim = (timezone.make_aware(datetime.combine(d, time.min)) for d in (de, ate + timedelta(days=1)))
     return EventoLoja.objects.filter(loja=loja).no_intervalo(comeco, fim).order_by('inicio')
+
+
+# --- Avisar quem ia jogar numa mesa que a loja cancelou (2026-12-25) ---
+
+@dataclass(frozen=True)
+class PessoaParaAvisar:
+    pessoa: object
+    papel: str          # "organiza", "na espera" ou "" (tinha lugar)
+    avisada: bool
+
+    @property
+    def falta(self):
+        return bool(self.pessoa.celular) and not self.avisada
+
+
+@dataclass(frozen=True)
+class MesaParaAvisar:
+    mesa: Mesa
+    pessoas: tuple[PessoaParaAvisar, ...]
+
+
+def mesas_para_avisar(loja, agora=None):
+    """As mesas que a loja cancelou e cujo horário ainda não passou, com quem ia jogar.
+
+    Passado o horário, somem: é também até quando a equipe chega ao celular das pessoas.
+    """
+    agora = agora or timezone.now()
+    mesas = (
+        Mesa.objects.filter(loja=loja, status=Mesa.Status.CANCELADA, cancelada_pela_loja=True, fim__gt=agora)
+        .select_related('jogo', 'organizador', 'loja')
+        .prefetch_related('avisos', Prefetch('inscricoes', to_attr='iam_jogar', queryset=(
+            Inscricao.objects.filter(status__in=ATIVAS).select_related('usuario').order_by('status', 'entrou_em'))))
+        .order_by('inicio', 'pk')
+    )
+    lista = []
+    for mesa in mesas:
+        avisadas = {aviso.usuario_id for aviso in mesa.avisos.all()}
+        gente = [(mesa.organizador, 'organiza')]
+        gente += [(i.usuario, 'na espera' if i.status == Inscricao.Status.ESPERA else '') for i in mesa.iam_jogar]
+        gente.sort(key=lambda item: not item[0].celular)  # quem dá para avisar vem antes
+        lista.append(MesaParaAvisar(mesa, tuple(PessoaParaAvisar(p, papel, p.pk in avisadas) for p, papel in gente)))
+    return lista
+
+
+def registrar_aviso(loja, mesa_pk, usuario_pk, equipe, agora=None):
+    """A equipe tocou em "Avisar". Devolve (mesa, pessoa), ou None se não há a quem avisar.
+
+    Só vale para quem está na lista de `mesas_para_avisar`: sem isso, a equipe
+    chegaria ao celular de qualquer jogador trocando o número no endereço.
+    """
+    _exigir_equipe(loja, equipe)
+    for item in mesas_para_avisar(loja, agora=agora):
+        for p in item.pessoas:
+            if (item.mesa.pk, p.pessoa.pk) == (mesa_pk, usuario_pk) and p.pessoa.celular:
+                AvisoDeCancelamento.objects.get_or_create(mesa=item.mesa, usuario=p.pessoa)
+                return item.mesa, p.pessoa
+    return None

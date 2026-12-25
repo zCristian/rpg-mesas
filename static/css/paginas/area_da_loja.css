@@ -254,3 +254,26 @@ body:has(.barra-marcadas:not([hidden])) {
 .linha-semana .invalid-feedback {
   flex-basis: 100%;
 }
+
+/* Avisar: uma pessoa por linha, com o botão que abre o WhatsApp. */
+ul.lista-avisar.cartao-painel {
+  margin: 0;
+  padding: 0 1rem;
+  list-style: none;
+}
+
+.lista-avisar > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 4rem;
+}
+
+.lista-avisar > li + li {
+  border-top: 1px solid var(--rm-borda);
+}
+
+.lista-avisar .btn {
+  flex: none;
+}

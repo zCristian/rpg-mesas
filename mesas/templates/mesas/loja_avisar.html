@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load formatos %}
+{% comment %}
+  Avisar quem ia jogar nas mesas que a loja cancelou (views_da_loja.avisar).
+  "Avisar" abre a conversa no WhatsApp e marca a pessoa. Quando a equipe volta
+  para esta tela, o HTMX atualiza a lista ("#lista").
+{% endcomment %}
+{% block title %}Avisar · {{ loja.nome }} · Vai Rolar{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+  <div class="area-da-loja">
+    {% if dia_de_origem %}<a class="voltar" href="{% url 'mesas:dia' loja.slug dia_de_origem %}">← {{ dia_de_origem|dia_e_data }}</a>{% else %}<a class="voltar" href="{% url 'mesas:painel' loja.slug %}">← Painel da loja</a>{% endif %}
+    <c-cabecalho titulo="Avise quem ia jogar" />
+    {% partialdef lista inline %}
+    <div id="lista" hx-get="{% url 'mesas:avisar' loja.slug %}" hx-swap="outerHTML"
+         hx-trigger="visibilitychange[document.visibilityState == 'visible'] from:document">
+      {% if mesas %}
+        <p class="cabecalho-detalhe" role="status">{% if total %}{{ avisadas }} de {{ total }} avisado{{ total|pluralize }}{% if sem_celular %} · {{ sem_celular }} sem celular{% endif %}{% else %}Ninguém deixou o celular. Avise pelo grupo da loja.{% endif %}</p>
+        {% for item in mesas %}
+          <section class="secao" aria-labelledby="mesa-{{ item.mesa.pk }}">
+            <h2 id="mesa-{{ item.mesa.pk }}">{{ item.mesa.titulo_com_jogo }}</h2>
+            <p class="nota">{{ item.mesa.inicio|dia_e_data }}, {{ item.mesa.inicio|hora }}</p>
+            <ul class="lista-avisar cartao-painel">
+              {% for p in item.pessoas %}
+                <li>
+                  <span>{{ p.pessoa.nome_publico }}{% if p.papel %} <span class="nota">· {{ p.papel }}</span>{% endif %}</span>
+                  {% if p.pessoa.celular %}
+                    <a class="btn btn-sm {% if p.avisada %}btn-sair{% else %}btn-light{% endif %}" target="_blank" rel="noopener"
+                       href="{% url 'mesas:avisar_pessoa' loja.slug item.mesa.pk p.pessoa.pk %}"
+                       aria-label="{% if p.avisada %}Avisado. Avisar de novo: {% else %}Avisar {% endif %}{{ p.pessoa.nome_publico }} no WhatsApp">{% if p.avisada %}✓ Avisado{% else %}Avisar{% endif %}</a>
+                  {% else %}
+                    <span class="nota">Sem celular</span>
+                  {% endif %}
+                </li>
+              {% endfor %}
+            </ul>
+          </section>
+        {% endfor %}
+        <div class="acoes mt-4">
+          <a class="btn btn-light" href="{{ link_do_grupo }}" target="_blank" rel="noopener">Avisar num grupo do WhatsApp</a>
+        </div>
+      {% else %}
+        <p class="vazio">Ninguém para avisar.</p>
+      {% endif %}
+    </div>
+    {% endpartialdef %}
+  </div>
+{% endblock %}

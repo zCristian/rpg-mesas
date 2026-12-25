@@ -17,7 +17,7 @@ from django.utils.cache import patch_vary_headers
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from . import demo, formatos, horarios, services
+from . import compartilhar, demo, formatos, horarios, services
 from .forms_da_loja import DIAS_A_FRENTE, DataDiferenteForm, SemanaForm
 from .models import DataDiferente, Loja
 from .views import _ir_para, _sem_acesso, pedido_parcial
@@ -60,7 +60,8 @@ def dia(request, loja, data):
             messages.error(request, ' '.join(recusa.messages))
         else:
             if canceladas:
-                messages.success(request, f'{_canceladas(canceladas)} Avise quem ia jogar.')
+                messages.success(request, _canceladas(canceladas))
+                return _ir_para(request, _url_de_avisar(loja, data))
         return _ir_para(request, _url_do_dia(loja, data))
     return render(request, 'mesas/loja_dia.html', {'loja': loja, 'dia': services.dia_da_equipe(loja, data)})
 
@@ -111,9 +112,10 @@ def _gravar_data(request, loja):
         else:
             frase = f'Loja {horarios.situacao(diferente).lower()} {horarios.periodo(diferente, com_no=True)}.'
             if canceladas:
-                frase += f' {_canceladas(canceladas)} Avise quem ia jogar.'
+                frase += f' {_canceladas(canceladas)}'
             messages.success(request, frase)
-            return _ir_para(request, _url_do_dia(loja, diferente.de))
+            para_onde = _url_de_avisar if canceladas else _url_do_dia
+            return _ir_para(request, para_onde(loja, diferente.de))
     # Volta com o que a pessoa desmarcou. A mesa que ela ainda não viu aparece marcada.
     mantidas = set(_numeros(request, 'vistas')) - set(marcadas)
     contexto = _contexto_de_fechar(loja, form, mantidas)
@@ -184,6 +186,52 @@ def semana(request, loja):
             messages.success(request, 'Semana normal salva.' + _ficaram_fora(fora))
             return redirect(url_dos_ajustes)
     return render(request, 'mesas/loja_semana.html', {'loja': loja, 'form': form})
+
+
+@da_equipe
+def avisar(request, loja):
+    """Quem ia jogar nas mesas que a loja cancelou, com um toque por pessoa.
+
+    Ao voltar do WhatsApp, o HTMX pede de novo só a lista: ela mostra quem já
+    foi avisado, também por outra pessoa da equipe.
+    """
+    mesas = services.mesas_para_avisar(loja)
+    pessoas = [p for item in mesas for p in item.pessoas]
+    com_celular = sum(bool(p.pessoa.celular) for p in pessoas)
+    try:
+        dia_de_origem = date.fromisoformat(request.GET.get('dia', ''))
+    except ValueError:
+        dia_de_origem = None
+    url_da_loja = request.build_absolute_uri(loja.get_absolute_url())
+    contexto = {
+        'loja': loja, 'mesas': mesas, 'dia_de_origem': dia_de_origem,
+        'avisadas': sum(p.avisada for p in pessoas if p.pessoa.celular), 'total': com_celular, 'sem_celular': len(pessoas) - com_celular,
+        'link_do_grupo': compartilhar.link_whatsapp(
+            compartilhar.texto_das_canceladas([item.mesa for item in mesas], url_da_loja)),
+    }
+    resposta = render(request, 'mesas/loja_avisar.html#lista' if pedido_parcial(request) else 'mesas/loja_avisar.html', contexto)
+    patch_vary_headers(resposta, ['HX-Request'])
+    return resposta
+
+
+@da_equipe
+def avisar_pessoa(request, loja, mesa, pessoa):
+    """Marca a pessoa como avisada e abre a conversa com ela no WhatsApp, com o texto pronto.
+
+    É um GET que grava, como o do check-in, e pelo mesmo motivo pode: repetir
+    não muda nada, e só a equipe passa. Assim o número não fica escrito na
+    página, e o celular abre o WhatsApp direto do toque.
+    """
+    achado = services.registrar_aviso(loja, mesa, pessoa, request.user)
+    if not achado:
+        raise Http404('Ninguém para avisar.')
+    mesa, pessoa = achado
+    texto = compartilhar.texto_do_cancelamento(mesa, pessoa, request.build_absolute_uri(loja.get_absolute_url()))
+    return redirect(compartilhar.link_whatsapp(texto, pessoa.celular))
+
+
+def _url_de_avisar(loja, dia):
+    return f"{reverse('mesas:avisar', kwargs={'slug': loja.slug})}?dia={dia.isoformat()}"
 
 
 def _numeros(request, campo):

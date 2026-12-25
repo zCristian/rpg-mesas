@@ -500,7 +500,7 @@ class CancelarPelaPaginaTests(PaginasTestCase):
         self.client.post(reverse('mesas:cancelar', kwargs={'pk': self.mesa.pk}), headers=HTMX)
         ana = get_user_model().objects.get(username='j0')
         for pessoa, texto in (
-            (runa, 'Avise Bruno A. e quem estava inscrito.'),
+            (runa, 'Avise quem ia jogar'),
             (self.mestre, 'Fale com a equipe para saber o motivo.'),
             (ana, 'Veja as outras mesas da Dalaran Games'),
             (None, 'Veja as outras mesas da Dalaran Games'),

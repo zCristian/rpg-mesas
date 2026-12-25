@@ -3,5 +3,9 @@ from django.contrib.auth.admin import UserAdmin
 
 from .models import User
 
-# O UserAdmin do Django já traz listas, filtros, busca e troca de senha.
-admin.site.register(User, UserAdmin)
+
+@admin.register(User)
+class UsuarioAdmin(UserAdmin):
+    """O UserAdmin do Django já traz listas, filtros, busca e troca de senha."""
+
+    fieldsets = [*UserAdmin.fieldsets, ('Avisos', {'fields': ['celular', 'celular_respondido']})]

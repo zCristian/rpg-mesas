@@ -585,6 +585,25 @@ class Inscricao(models.Model):
         return f'{self.usuario} em {self.mesa} ({self.get_status_display()})'
 
 
+class AvisoDeCancelamento(models.Model):
+    """A equipe abriu o WhatsApp para contar a esta pessoa que a mesa foi cancelada.
+
+    Fica à parte da inscrição porque quem organiza também é avisado, e não tem uma.
+    """
+
+    mesa = models.ForeignKey(Mesa, on_delete=models.CASCADE, related_name='avisos')
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='avisos', verbose_name='usuário')
+    avisado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'aviso de cancelamento'
+        verbose_name_plural = 'avisos de cancelamento'
+        constraints = [models.UniqueConstraint(fields=['mesa', 'usuario'], name='aviso_um_por_pessoa')]
+
+    def __str__(self):
+        return f'{self.usuario} · {self.mesa}'
+
+
 class EventoLoja(models.Model):
     """Evento organizado pela loja (torneio, lançamento...).
 

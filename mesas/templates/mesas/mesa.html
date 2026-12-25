@@ -16,7 +16,7 @@
   {% if estado.situacao == "cancelada" %}
     <div class="alert alert-danger" role="status">
       Esta mesa foi cancelada{% if mesa.cancelada_pela_loja %} pela loja{% endif %}{% if mesa.motivo_do_cancelamento %}: {{ mesa.motivo_do_cancelamento }}{% endif %}.
-      {% if avisar_quem_organiza %}Avise {{ mesa.organizador.nome_publico }} e quem estava inscrito.
+      {% if avisar_quem_organiza %}<a href="{% url 'mesas:avisar' mesa.loja.slug %}">Avise quem ia jogar</a>.
       {% elif participacao.papel == "organizador" and mesa.cancelada_pela_loja %}{% if mesa.motivo_do_cancelamento %}Avise quem estava inscrito.{% else %}Fale com a equipe para saber o motivo.{% endif %}
       {% elif participacao.papel == "organizador" %}Avise quem estava inscrito.
       {% else %}<a href="{{ mesa.loja.get_absolute_url }}">Veja as outras mesas da {{ mesa.loja.nome }}</a>.{% endif %}
@@ -158,6 +158,19 @@
     {% if participacao.pode_mostrar_qr %}
       {# Só a equipe da loja. Com o check-in aberto, é o botão principal. #}
       <a class="btn {% if participacao.checkin_aberto %}btn-primary btn-lg{% else %}btn-light{% endif %}" href="{% url 'mesas:qr_da_mesa' mesa.pk %}">Mostrar QR do check-in</a>
+    {% endif %}
+
+    {% if pedir_celular %}
+      <section class="pedir-celular" aria-labelledby="titulo-celular">
+        <h2 id="titulo-celular">Quer um aviso se a loja cancelar?</h2>
+        <form method="post" action="{% url 'mesas:celular' mesa.pk %}" hx-post="{% url 'mesas:celular' mesa.pk %}"
+              hx-target="#mesa-corpo" hx-swap="outerHTML" hx-disabled-elt="find button" novalidate>
+          {% csrf_token %}
+          <c-campo :campo="form_celular.celular" />
+          <button type="submit" class="btn btn-light w-100">Quero ser avisado</button>
+        </form>
+        <c-botao url="{% url 'mesas:celular' mesa.pk %}" alvo="#mesa-corpo" acao="agora_nao" classe="btn btn-sair w-100">Agora não</c-botao>
+      </section>
     {% endif %}
 
     {% with acao=participacao.acao %}

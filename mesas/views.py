@@ -23,11 +23,16 @@ from django.utils.cache import patch_vary_headers
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
+from contas.celular import CelularForm
+
 from . import catalogo, compartilhar, demo, qr, services
 from .forms import MesaForm
 from .horarios import Expediente
 from .models import Inscricao, Jogo, Loja, Mesa
 from .painel import PERIODO_PADRAO, PERIODOS, painel_da_loja, periodo_por_semanas
+
+
+CELULAR_GUARDADO = 'Pronto: se a loja cancelar a mesa, ela avisa você no WhatsApp.'
 
 
 def home(request):
@@ -129,6 +134,31 @@ def cancelar(request, pk):
     return _ir_para(request, mesa.get_absolute_url())
 
 
+@require_POST
+def celular(request, pk):
+    """A resposta à pergunta do celular, na página da mesa: o número, ou "Agora não"."""
+    mesa = get_object_or_404(Mesa, pk=pk)
+    if not request.user.is_authenticated:
+        return _ir_para(request, _url_de_entrar(mesa))
+    form = CelularForm(request.POST)
+    guardou = request.POST.get('acao') != 'agora_nao' and form.is_valid()
+    if guardou:
+        request.user.celular = form.cleaned_data['celular']
+    if guardou or request.POST.get('acao') == 'agora_nao':
+        request.user.celular_respondido = True
+        request.user.save(update_fields=['celular', 'celular_respondido'])
+    if not pedido_parcial(request):
+        if guardou:
+            messages.success(request, CELULAR_GUARDADO)
+        elif not request.user.celular_respondido:
+            messages.error(request, ' '.join(form.errors['celular']))
+        return redirect(mesa)
+    contexto = _contexto_da_mesa(request, pk) | {'form_celular': form, 'aconteceu': CELULAR_GUARDADO if guardou else ''}
+    resposta = render(request, 'mesas/mesa.html#corpo', contexto)
+    patch_vary_headers(resposta, ['HX-Request'])
+    return resposta
+
+
 @never_cache
 @login_required
 def checkin(request, pk, token):
@@ -164,6 +194,7 @@ def painel(request, slug):
     contexto = {
         'loja': loja,
         'painel': painel_da_loja(loja, periodo),
+        'falta_avisar': sum(p.falta for item in services.mesas_para_avisar(loja) for p in item.pessoas),
         'periodos': [
             {'rotulo': opcao.rotulo, 'ativo': opcao == periodo,
              'url': url if opcao == PERIODO_PADRAO else f'{url}?semanas={opcao.semanas}'}
@@ -361,6 +392,10 @@ def _contexto_da_mesa(request, pk):
         'mesa': mesa,
         'estado': estado,
         'participacao': participacao,
+        # Uma vez só, depois de ter lugar numa mesa: antes, atrapalharia a entrada (2026-12-25).
+        'pedir_celular': (participacao.papel and estado.aceita_inscricao
+                          and not request.user.celular and not request.user.celular_respondido),
+        'form_celular': CelularForm(),
         'custo': mesa.custo_por_pessoa(entrando=participacao.pode_entrar),
         # Quem organiza, com vaga: chamar gente é o botão principal. Se também é da
         # equipe da loja, com o check-in aberto o principal é o QR.

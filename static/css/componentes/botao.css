@@ -47,6 +47,8 @@
 /* Dentro de um cartão branco, a peça branca sumiria: fica da cor da página. */
 .checkin .btn-light,
 .confirmacao .btn-light,
+.lista-avisar .btn-light,
+.pedir-celular .btn-light,
 .linha-painel .btn-light {
   --bs-btn-bg: var(--rm-papel);
 }

@@ -68,6 +68,7 @@
 
     {% if dia.canceladas %}
       <c-secao titulo="Canceladas pela loja" nome="canceladas">
+        <a class="btn btn-light w-100 mb-3" href="{% url 'mesas:avisar' loja.slug %}?dia={{ dia.horario.data|date:'Y-m-d' }}">Avisar quem ia jogar</a>
         <ul class="lista-compacta cartao-painel">
           {% for mesa, pessoas in dia.canceladas %}
             <c-lista-compacta.item :mesa="mesa" quando="{{ mesa.inicio|hora }}–{{ mesa.fim|hora }} · {{ pessoas }}"></c-lista-compacta.item>

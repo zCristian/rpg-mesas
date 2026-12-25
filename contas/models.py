@@ -1,11 +1,12 @@
 from django.contrib.auth.models import AbstractUser
+from django.db import models
 from django.utils.functional import cached_property
 
 
 class User(AbstractUser):
     """Usuário do sistema (jogadores, organizadores e equipe das lojas).
 
-    Por enquanto é idêntico ao User padrão do Django. Ele existe desde o
+    É o User padrão do Django mais o celular para avisos. Ele existe desde o
     início porque trocar o modelo de usuário depois da primeira migração é
     muito trabalhoso; assim, dá para acrescentar campos no futuro com uma
     migração comum. Veja:
@@ -16,6 +17,11 @@ class User(AbstractUser):
     ForeignKey) ou `get_user_model()`, nunca importando `contas.models.User`
     direto de outros apps.
     """
+
+    # Para a loja avisar pelo WhatsApp que a mesa caiu. Opcional, só números, com o 55 (celular.py).
+    celular = models.CharField(max_length=15, blank=True, default='', db_default='')
+    # Já respondeu à pergunta do celular, com o número ou com "Agora não": o site não insiste.
+    celular_respondido = models.BooleanField('respondeu sobre o celular', default=False, db_default=False)
 
     # Partes de sobrenome que não viram inicial: "Ana da Silva" → "Ana S."
     PARTICULAS = frozenset({'da', 'das', 'de', 'do', 'dos', 'e'})

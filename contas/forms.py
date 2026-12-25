@@ -5,6 +5,8 @@ from django.contrib.auth import get_user_model
 
 from config.palavras import sem_palavra_impropria
 
+from .celular import AJUDA, CampoCelular
+
 
 class CadastroForm(forms.Form):
     """Campos a mais no cadastro por e-mail do allauth (ACCOUNT_SIGNUP_FORM_CLASS).
@@ -25,14 +27,21 @@ class CadastroForm(forms.Form):
 
 
 class PerfilForm(forms.ModelForm):
+    celular = CampoCelular(label='Celular (opcional)', required=False, help_text=f'{AJUDA} Para tirar, apague e salve.')
+
     class Meta:
         model = get_user_model()
-        fields = ['first_name', 'last_name']
+        fields = ['first_name', 'last_name', 'celular']
         labels = {'first_name': 'Nome', 'last_name': 'Sobrenome'}
         help_texts = {'last_name': 'Nas mesas aparece só a inicial do sobrenome.'}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['first_name'].required = True
-        for campo in self.fields.values():
-            campo.validators.append(sem_palavra_impropria)
+        for nome in ('first_name', 'last_name'):
+            self.fields[nome].validators.append(sem_palavra_impropria)
+
+    def save(self, commit=True):
+        if 'celular' in self.changed_data:
+            self.instance.celular_respondido = True  # também ao apagar: a página da mesa não pergunta de novo
+        return super().save(commit)
