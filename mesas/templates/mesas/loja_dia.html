@@ -12,7 +12,7 @@
 
 {% block content %}
   <div class="area-da-loja">
-    <a class="voltar" href="{% url 'mesas:dias' loja.slug %}">← Próximos dias</a>
+    {% if request.GET.de == 'ajustes' %}<a class="voltar" href="{% url 'mesas:ajustes' loja.slug %}">← Ajustes</a>{% else %}<a class="voltar" href="{% url 'mesas:dias' loja.slug %}">← Próximos dias</a>{% endif %}
     <c-cabecalho titulo="{{ dia.horario.data|dia_e_data }}">
       {% if dia.horario.avisos %}
         {% for aviso in dia.horario.avisos %}<p class="cabecalho-detalhe">{{ aviso.texto }}{% if aviso.motivo %} · {{ aviso.motivo }}{% endif %}</p>{% endfor %}

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load formatos static %}
 {% comment %}
-  A entrada da área da loja (views_da_loja.dias): um cartão por dia, só para a equipe.
+  Os próximos dias da loja (views_da_loja.dias): um cartão por dia, só para a equipe.
 {% endcomment %}
 {% block title %}Dias · {{ loja.nome }} · Vai Rolar{% endblock %}
 {% block head %}<meta name="robots" content="noindex">{% endblock %}
@@ -9,20 +9,14 @@
 
 {% block content %}
   <div class="area-da-loja">
-    <a class="voltar" href="{{ loja.get_absolute_url }}">← Agenda da loja</a>
-    <c-cabecalho :titulo="loja.nome" />
-    <div class="area-atalhos">
-      <a class="btn btn-light" href="{% url 'mesas:painel' loja.slug %}">Painel</a>
-      <a class="btn btn-light" href="{% url 'mesas:ajustes' loja.slug %}">Ajustes</a>
-    </div>
-    <c-secao titulo="Próximos dias" nome="dias">
-      <ul class="lista-cartoes">
-        {% for dia in dias %}
-          {% url 'mesas:dia' loja.slug dia.data as url_do_dia %}
-          <c-cartao.dia :dia="dia" :hoje="hoje" :url="url_do_dia" />
-        {% endfor %}
-      </ul>
-    </c-secao>
+    <a class="voltar" href="{% url 'mesas:painel' loja.slug %}">← Painel da loja</a>
+    <c-cabecalho titulo="Próximos dias" :detalhe="loja.nome" />
+    <ul class="lista-cartoes">
+      {% for dia in dias %}
+        {% url 'mesas:dia' loja.slug dia.data as url_do_dia %}
+        <c-cartao.dia :dia="dia" :hoje="hoje" :url="url_do_dia" />
+      {% endfor %}
+    </ul>
     {% if not mais %}<div class="acoes"><a class="btn btn-light" href="?mais=1">Ver os próximos 30 dias</a></div>{% endif %}
   </div>
 {% endblock %}

@@ -260,6 +260,22 @@ class PaginasDaLojaTests(AreaTestCase):
         self.client.logout()
         self.assertEqual(self.client.get(paginas[0]).status_code, 302)
 
+    def test_cada_tela_volta_para_a_de_onde_a_pessoa_veio(self):
+        self.data(gravar=True)
+        dia, fechar, ajustes = self.url('dia', data=SEXTA), self.url('fechar'), self.url('ajustes')
+        painel = self.url('painel')
+        for tela, volta, texto in [
+            (self.url('dias'), painel, 'Painel da loja'),
+            (ajustes, painel, 'Painel da loja'),
+            (dia, self.url('dias'), 'Próximos dias'),
+            (f'{dia}?de=ajustes', ajustes, 'Ajustes'),
+            (f'{fechar}?dia=2027-01-15', dia, 'Sexta, 15/01'),
+            (fechar, ajustes, 'Ajustes'),
+        ]:
+            with self.subTest(tela):
+                self.assertContains(self.client.get(tela), f'<a class="voltar" href="{volta}">← {texto}</a>', html=True)
+        self.assertContains(self.client.get(ajustes), f'href="{dia}?de=ajustes"')
+
     def test_os_dias_em_poucas_consultas(self):
         with self.assertNumQueries(4):
             dias = services.dias_da_equipe(self.loja, 30)

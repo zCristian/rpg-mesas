@@ -5,7 +5,7 @@
 
 {% block content %}
   <div class="area-da-loja">
-    <a class="voltar" href="{% url 'mesas:dias' loja.slug %}">← Próximos dias</a>
+    <a class="voltar" href="{% url 'mesas:painel' loja.slug %}">← Painel da loja</a>
     <c-cabecalho titulo="Ajustes" detalhe="{% if not e_dono %}Só o dono muda a semana normal{% endif %}" />
 
     <section class="secao" aria-labelledby="titulo-semana">
@@ -26,7 +26,7 @@
       {% if diferentes %}
         <ul class="lista-compacta cartao-painel">
           {% for data in diferentes %}
-            <li><a href="{{ data.url }}">
+            <li><a href="{{ data.url }}?de=ajustes">
               <span class="lista-compacta-titulo"><span class="horario">{{ data.detalhe }}</span>{{ data.titulo }}</span>
               <span></span>
               <c-icone nome="seta" />

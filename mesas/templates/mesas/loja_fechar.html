@@ -12,7 +12,7 @@
 
 {% block content %}
   <div class="area-da-loja">
-    <a class="voltar" href="{% url 'mesas:dias' loja.slug %}">← Próximos dias</a>
+    {% if dia_de_origem %}<a class="voltar" href="{% url 'mesas:dia' loja.slug dia_de_origem %}">← {{ dia_de_origem|dia_e_data }}</a>{% else %}<a class="voltar" href="{% url 'mesas:ajustes' loja.slug %}">← Ajustes</a>{% endif %}
     <c-cabecalho titulo="{% if form.tipo.value == 'outro' %}Mudar o horário{% else %}Fechar ou mudar o horário{% endif %}" />
     {% partialdef formulario inline %}
     <form id="form-fechar" class="formulario" method="post" action="{% url 'mesas:fechar' loja.slug %}"

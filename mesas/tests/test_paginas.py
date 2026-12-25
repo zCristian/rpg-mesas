@@ -1083,8 +1083,8 @@ class PainelDaLojaPaginaTests(PaginasTestCase):
         self.client.force_login(self.equipe)
         self.assertNotContains(self.client.get(self.url), 'class="destaques"')
 
-    def test_link_da_area_da_loja_na_agenda_so_para_a_equipe(self):
-        link = f'href="{self.url_loja()}dias/">Área da loja</a>'
+    def test_link_do_painel_na_agenda_so_para_a_equipe(self):
+        link = f'href="{self.url}">Painel da loja</a>'
         self.assertNotContains(self.client.get(self.url_loja()), link)
         self.client.force_login(self.equipe)
         self.assertContains(self.client.get(self.url_loja()), link)

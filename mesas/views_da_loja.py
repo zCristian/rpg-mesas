@@ -78,6 +78,8 @@ def fechar(request, loja):
     form = DataDiferenteForm(request.GET) if parcial else DataDiferenteForm(
         initial=_sugestao(loja, request.GET.get('dia', ''), hoje))
     contexto = _contexto_de_fechar(loja, form)
+    if not parcial and 'dia' in request.GET:
+        contexto['dia_de_origem'] = form.initial['de']  # volta para o dia; sem ele, a pessoa veio dos ajustes
     resposta = render(request, 'mesas/loja_fechar.html#atingidas' if parcial else 'mesas/loja_fechar.html', contexto)
     patch_vary_headers(resposta, ['HX-Request'])
     return resposta
