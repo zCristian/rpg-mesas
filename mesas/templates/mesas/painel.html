@@ -10,9 +10,13 @@
 {% block head %}<meta name="robots" content="noindex">{% endblock %}
 
 {% block content %}
-  <a class="voltar" href="{% url 'mesas:dias' loja.slug %}">← Próximos dias</a>
+  <a class="voltar" href="{{ loja.get_absolute_url }}">← Agenda da loja</a>
 
   <c-cabecalho titulo="Painel da loja" detalhe="{{ loja.nome }} · mesas marcadas pelo app" />
+  <div class="area-atalhos">
+    <a class="btn btn-light" href="{% url 'mesas:dias' loja.slug %}">Próximos dias</a>
+    <a class="btn btn-light" href="{% url 'mesas:ajustes' loja.slug %}">Ajustes</a>
+  </div>
 
   <c-secao titulo="Hoje" nome="hoje">
     {% if painel.hoje %}

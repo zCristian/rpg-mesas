@@ -79,6 +79,23 @@ class HomeTests(PaginasTestCase):
         Loja.objects.update(demonstracao=False)
         self.assertNotContains(self.client.get(reverse('mesas:home')), 'noindex')
 
+    def test_quem_e_da_equipe_entra_direto_no_painel_e_ve_a_pagina_de_todo_mundo(self):
+        runa = get_user_model().objects.create(username='runa')
+        self.client.force_login(runa)
+        self.assertNotContains(self.client.get(reverse('mesas:home')), 'titulo-minhas-lojas')  # ainda é só jogadora
+        LojaMembro.objects.create(loja=self.loja, usuario=runa)
+        resposta = self.client.get(reverse('mesas:home'))
+        self.assertContains(resposta, '>Minha loja</h2>')
+        self.assertContains(resposta, 'href="/l/dalaran/painel/"')
+        self.assertContains(resposta, 'O que você quer jogar?')
+        self.assertContains(resposta, f'href="{self.loja.get_absolute_url()}"')
+        painel = self.client.get('/l/dalaran/painel/')
+        self.assertContains(painel, 'href="/l/dalaran/dias/"')
+        self.assertContains(painel, 'href="/l/dalaran/ajustes/"')
+        outra = Loja.objects.create(nome='Yona', slug='yona', endereco='Rua', cidade='Joinville', lugares=10, modelo_cobranca='consumo')
+        LojaMembro.objects.create(loja=outra, usuario=runa)
+        self.assertContains(self.client.get(reverse('mesas:home')), '>Minhas lojas</h2>')
+
     def dado(self, tipo):
         """O dado do tipo, como a página o recebe (só existe com uma loja só)."""
         dado, = [d for d in self.client.get(reverse('mesas:home')).context['dados'] if d['tipo'] == tipo]

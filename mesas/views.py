@@ -45,6 +45,8 @@ def home(request):
         dados = [{'tipo': tipo, 'nome': nome, 'mesas': mesas[tipo], 'url': f'{lojas[0].get_absolute_url()}?tipo={tipo}'}
                  for tipo, nome in Jogo.Tipo.choices]
     return render(request, 'mesas/home.html', {
+        # Quem é da equipe entra direto no painel; o resto da página é o de qualquer jogador (2026-12-25).
+        'minhas_lojas': Loja.objects.filter(membros__usuario=request.user).order_by('nome') if request.user.is_authenticated else [],
         'lojas': lojas,
         'dados': dados,
         'hoje': timezone.localdate(agora),

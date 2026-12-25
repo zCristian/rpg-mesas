@@ -6,6 +6,21 @@
 {% endblock %}
 
 {% block content %}
+  {% if minhas_lojas %}
+    <section class="minhas-lojas" aria-labelledby="titulo-minhas-lojas">
+      <h2 id="titulo-minhas-lojas" class="titulo-lojas">Minha{{ minhas_lojas|length|pluralize }} loja{{ minhas_lojas|length|pluralize }}</h2>
+      <ul class="lista-cartoes">
+        {% for loja in minhas_lojas %}
+          <li>
+            <a class="cartao cartao-link minha-loja" href="{% url 'mesas:painel' loja.slug %}">
+              <span><span class="cartao-titulo">{{ loja.nome }}</span><span class="cartao-detalhe">Painel da loja</span></span>
+              <c-icone nome="seta" />
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
   {% if dados %}
     <h1>O que você quer jogar?</h1>
     {# Cada dado abre a agenda da loja já filtrada pelo tipo de jogo. #}

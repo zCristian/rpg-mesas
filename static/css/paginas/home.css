@@ -1,5 +1,5 @@
 /*
- * Página inicial: os dois dados (RPG e tabuleiro) e a lista de lojas.
+ * Página inicial: as lojas de quem é da equipe, os dois dados (RPG e tabuleiro) e a lista de lojas.
  */
 
 .dados {
@@ -35,4 +35,24 @@
 
 .titulo-lojas {
   font-size: 1.25rem;
+}
+
+.minhas-lojas {
+  margin-bottom: 2rem;
+}
+
+.minha-loja {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.minha-loja .cartao-titulo,
+.minha-loja .cartao-detalhe {
+  display: block;
+}
+
+.minha-loja .icone {
+  flex: none;
+  color: var(--rm-contexto);
 }
