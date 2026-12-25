@@ -5,7 +5,7 @@ abre o site em outro dia e olha o que a pessoa encontra.
 """
 
 from collections import defaultdict
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from io import StringIO
 from unittest import mock
@@ -19,7 +19,7 @@ from django.utils import timezone
 
 from mesas import demo, services
 from mesas.management.commands.seed_demo import EVENTOS, PROGRAMACAO, fechada
-from mesas.models import EventoLoja, Jogo, Loja, LojaMembro, Mesa
+from mesas.models import DataDiferente, EventoLoja, Jogo, Loja, LojaMembro, Mesa
 
 from .base import FUSO
 
@@ -60,6 +60,40 @@ class DemoTestCase(TestCase):
 
     def titulos(self):
         return set(self.loja.mesas.values_list('titulo', flat=True))
+
+
+class HorarioDaDemoTests(DemoTestCase):
+    def test_a_loja_ja_nasce_com_o_horario(self):
+        horarios = {h.dia: (h.abre.hour, h.fecha.hour) for h in self.loja.horarios.all()}
+        self.assertEqual(horarios, {**dict.fromkeys(range(5), (14, 22)), 5: (10, 20), 6: (14, 20)})
+
+    def test_a_mesa_de_exemplo_nao_volta_num_dia_que_a_equipe_fechou(self):
+        quinta = date(2027, 3, 18)
+        DataDiferente.objects.create(loja=self.loja, tipo='fechada', de=quinta, ate=quinta, motivo='Falta de luz')
+        self.loja.horarios.filter(dia=6).update(fecha=time(21))
+        self.visitar(em(12))
+        self.loja.refresh_from_db()
+        self.assertEqual(self.loja.demo_renovada_em, date(2027, 3, 12))  # renovou mesmo, sem a mesa da história
+        self.assertFalse(self.loja.mesas.filter(inicio__date=quinta).exists())
+        self.assertTrue(self.loja.mesas.filter(inicio__gt=em(12)).exists())
+        self.assertEqual(self.loja.datas_diferentes.count(), 1)
+        self.assertEqual(self.loja.horarios.get(dia=6).fecha, time(21))  # a mudança da equipe fica
+
+    def test_o_inicio_do_servidor_cadastra_o_horario_que_falta_e_so_ele(self):
+        self.loja.horarios.all().delete()
+        antes = self.titulos()
+        with no_dia(em(10)):
+            call_command('seed_demo', '--se-vazio', stdout=StringIO())
+        self.assertEqual((self.loja.horarios.count(), self.titulos()), (7, antes))
+        self.loja.horarios.filter(dia=6).delete()  # a loja passou a não abrir no domingo
+        with no_dia(em(10)):
+            call_command('seed_demo', '--se-vazio', stdout=StringIO())
+        self.assertEqual(self.loja.horarios.count(), 6)
+
+    def test_a_demo_de_antes_da_area_da_loja_ganha_o_horario(self):
+        self.loja.horarios.all().delete()
+        self.visitar(em(12))
+        self.assertEqual(self.loja.horarios.count(), 7)
 
 
 class RenovacaoTests(DemoTestCase):

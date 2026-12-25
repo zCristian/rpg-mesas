@@ -1,0 +1,256 @@
+/*
+ * A área da loja: os dias, um dia, fechar uma data, os ajustes e a semana normal.
+ */
+
+.area-da-loja {
+  max-width: 40rem;
+  margin: 0 auto;
+}
+
+/* O botão depois de uma lista respira. */
+.area-da-loja > .acoes {
+  margin-top: 1.5rem;
+}
+
+.area-da-loja > .cabecalho + .acoes {
+  margin-top: 0;
+}
+
+.area-atalhos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+/* O cartão do dia (<c-cartao.dia>). */
+.cartao-dia {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.875rem;
+  min-height: 4.75rem;
+  padding: 0.625rem 0.75rem 0.625rem 1rem;
+}
+
+.cartao-dia-data {
+  display: grid;
+  flex: none;
+  justify-items: center;
+  width: 2.5rem;
+  color: var(--rm-tinta-suave);
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.cartao-dia-data strong {
+  color: var(--rm-tinta);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.cartao-dia-corpo {
+  flex: 1;
+  min-width: 0;
+}
+
+.cartao-dia-linha {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 0.5rem;
+  color: var(--rm-tinta-suave);
+  font-size: 0.9rem;
+}
+
+.cartao-dia-linha strong {
+  color: var(--rm-tinta);
+  font-weight: 600;
+}
+
+.cartao-dia-diferente {
+  padding: 0 0.5rem;
+  border-radius: 0.5rem;
+  background: var(--rm-principal-fundo);
+  color: var(--rm-principal-escuro);
+}
+
+.cartao-dia-barra {
+  position: relative;
+  display: block;
+  height: 1rem;
+  margin-top: 0.5rem;
+}
+
+.cartao-dia-barra > span {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--rm-borda);
+}
+
+/* A linha branca separa duas mesas seguidas, ou uma em cima da outra. */
+.cartao-dia-barra > .cartao-dia-mesa,
+.cartao-dia-barra > .cartao-dia-evento {
+  border: solid var(--rm-superficie);
+  border-width: 0 1px 1px 0;
+  background: var(--rm-principal);
+}
+
+.cartao-dia-barra > .cartao-dia-evento {
+  background: var(--rm-tinta);
+}
+
+.cartao-dia .icone {
+  flex: none;
+  color: var(--rm-contexto);
+}
+
+.cartao-dia-fechado {
+  --peca-lado: var(--rm-lado);
+  background: var(--rm-borda);
+}
+
+.cartao-dia-fechado strong {
+  color: var(--rm-tinta-suave);
+}
+
+/* Um dia: as mesas para marcar e, embaixo, a barra com o que foi marcado. */
+.marcar-todas {
+  min-height: 2.75rem;
+  margin: -0.7rem 0;
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--rm-principal);
+  font-weight: 500;
+}
+
+@media (scripting: none) {
+  .marcar-todas {
+    display: none;
+  }
+}
+
+.barra-marcadas {
+  position: fixed;
+  z-index: 10;
+  inset: auto 0 0;
+  padding: 0.75rem 0.75rem calc(1.25rem + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--rm-borda);
+  background: var(--rm-superficie);
+}
+
+.barra-marcadas > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  max-width: 40rem;
+  margin: 0 auto;
+  line-height: 1.3;
+}
+
+.barra-marcadas .nota {
+  display: block;
+}
+
+.barra-marcadas[hidden] {
+  display: none;
+}
+
+/* A barra fixa não cobre o fim da página. */
+body:has(.barra-marcadas:not([hidden])) {
+  padding-bottom: 6rem;
+}
+
+/* Fechar uma data: as horas só aparecem quando a loja não fecha o dia todo. */
+.fechar-quando {
+  display: grid;
+  gap: 1rem;
+}
+
+.fechar-quando:has([value="fechada"]:checked) .fechar-horas {
+  display: none;
+}
+
+.fechar-quando .escolha > label {
+  height: 100%;
+  min-height: 3rem;
+  padding: 0.25rem;
+  font-size: 0.9rem;
+  line-height: 1.2;
+}
+
+#atingidas {
+  display: grid;
+  gap: 0.75rem;
+}
+
+#atingidas h2 {
+  font-size: 1.125rem;
+}
+
+/* Linhas dos ajustes e da semana normal. */
+.linha-ajuste {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 3rem;
+}
+
+.linha-ajuste + .linha-ajuste {
+  border-top: 1px solid var(--rm-borda);
+}
+
+.linha-ajuste strong {
+  font-weight: 600;
+}
+
+.linha-semana {
+  flex-wrap: wrap;
+  min-height: 4rem;
+}
+
+.linha-semana label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  font-weight: 500;
+}
+
+.linha-semana .form-check-input {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+}
+
+.linha-semana .form-check-input:checked {
+  border-color: var(--rm-principal);
+  background-color: var(--rm-principal);
+}
+
+.linha-semana .form-select {
+  width: 5.75rem;
+  padding-right: 1.75rem;
+  padding-left: 0.625rem;
+  background-position: right 0.5rem center;
+}
+
+.linha-semana-horas {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.linha-semana:has(.form-check-input:not(:checked)) .linha-semana-horas,
+.linha-semana:has(.form-check-input:checked) .linha-semana-fechada {
+  display: none;
+}
+
+.linha-semana .invalid-feedback {
+  flex-basis: 100%;
+}

@@ -35,6 +35,11 @@ def hora(momento):
     return f'{local.hour}h{local.minute:02d}' if local.minute else f'{local.hour}h'
 
 
+def hora_do_relogio(valor):
+    """time(19, 0) → "19h"; time(19, 30) → "19h30"."""
+    return f'{valor.hour}h{valor.minute:02d}' if valor.minute else f'{valor.hour}h'
+
+
 def horario(inicio, fim):
     """"19h–23h" (com travessão curto, como em agenda impressa)."""
     return f'{hora(inicio)}–{hora(fim)}'
@@ -54,6 +59,13 @@ def dia_e_data(valor):
     """"Quinta, 24/12"."""
     data = _data(valor)
     return f'{DIAS[data.weekday()]}, {data:%d/%m}'
+
+
+def no_dia(data, com_data=False):
+    """"no domingo", "na sexta"; com a data, "na sexta, 15/01"."""
+    nome = DIAS[data.weekday()].lower()
+    quando = f'{"no" if data.weekday() >= 5 else "na"} {nome}'
+    return f'{quando}, {data:%d/%m}' if com_data else quando
 
 
 def dia_e_mes(valor):

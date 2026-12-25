@@ -1,6 +1,23 @@
-from django.urls import path
+from datetime import date
 
-from . import views
+from django.urls import path, register_converter
+
+from . import views, views_da_loja
+
+
+class Data:
+    """Uma data no endereço: /dias/2027-01-15/. A que não existe (31/02) dá página não encontrada."""
+
+    regex = r'\d{4}-\d{2}-\d{2}'
+
+    def to_python(self, valor):
+        return date.fromisoformat(valor)  # ValueError: o Django entende como "não é este endereço"
+
+    def to_url(self, valor):
+        return valor.isoformat()
+
+
+register_converter(Data, 'data')
 
 # Namespace: nos templates, use {% url 'mesas:home' %}.
 app_name = 'mesas'
@@ -9,6 +26,13 @@ urlpatterns = [
     path('', views.home, name='home'),
     path('l/<slug:slug>/', views.loja, name='loja'),
     path('l/<slug:slug>/painel/', views.painel, name='painel'),
+    # A área da loja, só para a equipe.
+    path('l/<slug:slug>/dias/', views_da_loja.dias, name='dias'),
+    path('l/<slug:slug>/dias/<data:data>/', views_da_loja.dia, name='dia'),
+    path('l/<slug:slug>/fechar/', views_da_loja.fechar, name='fechar'),
+    path('l/<slug:slug>/ajustes/', views_da_loja.ajustes, name='ajustes'),
+    path('l/<slug:slug>/ajustes/semana/', views_da_loja.semana, name='semana'),
+    path('l/<slug:slug>/ajustes/datas/<int:pk>/remover/', views_da_loja.remover_data, name='remover_data'),
     path('m/<int:pk>/', views.mesa, name='mesa'),
     path('m/<int:pk>/entrar/', views.entrar, name='entrar'),
     path('m/<int:pk>/sair/', views.sair, name='sair'),

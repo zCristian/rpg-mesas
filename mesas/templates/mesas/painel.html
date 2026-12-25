@@ -10,7 +10,7 @@
 {% block head %}<meta name="robots" content="noindex">{% endblock %}
 
 {% block content %}
-  <a class="voltar" href="{{ loja.get_absolute_url }}">← Agenda da {{ loja.nome }}</a>
+  <a class="voltar" href="{% url 'mesas:dias' loja.slug %}">← Próximos dias</a>
 
   <c-cabecalho titulo="Painel da loja" detalhe="{{ loja.nome }} · mesas marcadas pelo app" />
 

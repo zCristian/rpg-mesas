@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load formatos static %}
+{% block title %}Ajustes · {{ loja.nome }} · Vai Rolar{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+  <div class="area-da-loja">
+    <a class="voltar" href="{% url 'mesas:dias' loja.slug %}">← Próximos dias</a>
+    <c-cabecalho titulo="Ajustes" detalhe="{% if not e_dono %}Só o dono muda a semana normal{% endif %}" />
+
+    <section class="secao" aria-labelledby="titulo-semana">
+      <div class="secao-topo">
+        <h2 id="titulo-semana">Semana normal</h2>
+        {% if e_dono %}<a href="{% url 'mesas:semana' loja.slug %}">Mudar</a>{% endif %}
+      </div>
+      <div class="cartao-painel py-1">
+        {% for dias, horario in semana %}
+          <div class="linha-ajuste"><span>{{ dias }}</span><strong>{{ horario }}</strong></div>
+        {% empty %}
+          <div class="linha-ajuste"><span>Sem horário cadastrado: dá para marcar mesa a qualquer hora.</span></div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <c-secao titulo="Datas diferentes" nome="datas">
+      {% if diferentes %}
+        <ul class="lista-compacta cartao-painel">
+          {% for data in diferentes %}
+            <li><a href="{{ data.url }}">
+              <span class="lista-compacta-titulo"><span class="horario">{{ data.detalhe }}</span>{{ data.titulo }}</span>
+              <span></span>
+              <c-icone nome="seta" />
+            </a></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="vazio">Nenhum feriado ou horário especial marcado.</p>
+      {% endif %}
+    </c-secao>
+    <div class="acoes"><a class="btn btn-primary btn-lg" href="{% url 'mesas:fechar' loja.slug %}">Fechar ou mudar uma data</a></div>
+  </div>
+{% endblock %}

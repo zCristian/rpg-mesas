@@ -1,0 +1,18 @@
+/*
+ * A loja fechada ou em outro horário naquele dia, na agenda. Chapado: só para ler.
+ *
+ * Template: templates/cotton/aviso_da_loja.html: <c-aviso-da-loja :aviso="..." />
+ */
+
+.aviso-da-loja {
+  margin: 0 0 0.75rem;
+  padding: 0.875rem 1rem;
+  border-radius: 1rem;
+  background: var(--rm-borda);
+  color: var(--rm-tinta-suave);
+}
+
+.aviso-da-loja strong {
+  color: var(--rm-tinta);
+  font-weight: 600;
+}

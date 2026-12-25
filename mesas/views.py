@@ -9,7 +9,7 @@ Ao HTMX, uma view devolve só um pedaço da página, pelo nome que ele tem nela:
 
 from urllib.parse import urlencode
 
-from datetime import timedelta
+from datetime import time, timedelta
 
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
@@ -25,6 +25,7 @@ from django.views.decorators.http import require_POST
 
 from . import catalogo, compartilhar, demo, qr, services
 from .forms import MesaForm
+from .horarios import Expediente
 from .models import Inscricao, Jogo, Loja, Mesa
 from .painel import PERIODO_PADRAO, PERIODOS, painel_da_loja, periodo_por_semanas
 
@@ -66,6 +67,7 @@ def loja(request, slug):
         'loja': loja,
         'e_da_equipe': loja.e_da_equipe(request.user),  # mostra o link do painel
         'agenda': agenda,
+        'sem_mesas': not any(dia.itens for dia in agenda),  # só avisos da loja também conta como vazia
         'hoje': timezone.localdate(agora),
         'tipo_rotulo': {Jogo.Tipo.RPG: 'RPG', Jogo.Tipo.TABULEIRO: 'tabuleiro'}.get(tipo, ''),  # no meio da frase
         'filtros': [
@@ -218,8 +220,15 @@ def criar_mesa(request):
     """Formulário de criar mesa; a mesa é publicada na hora (sem aprovação da loja)."""
     lojas = Loja.objects.order_by('nome')
     loja_inicial = lojas.filter(slug=request.GET.get('loja')).first() or (lojas.first() if lojas.count() == 1 else None)
-    amanha = timezone.localdate() + timedelta(days=1)
-    form = MesaForm(request.POST or None, initial={'loja': loja_inicial, 'dia': amanha})
+    hoje = timezone.localdate()
+    ultimo = hoje + services.ANTECEDENCIA_MAXIMA
+    expedientes = {loja.pk: Expediente.da_loja(loja, hoje, ultimo) for loja in lojas}
+    dia, horario = hoje + timedelta(days=1), time(19)
+    if loja_inicial:  # o primeiro dia em que ela abre; no domingo, até as 20h, sugere 17h
+        dia, horario = expedientes[loja_inicial.pk].sugestao(dia, ultimo, horario, timedelta(hours=3))
+    form = MesaForm(request.POST or None, initial={
+        'loja': loja_inicial, 'dia': dia, 'horario': horario.isoformat('minutes'),
+    })
     if request.method == 'POST' and form.is_valid():
         try:
             mesa = services.criar_mesa(organizador=request.user, **form.dados_da_mesa())
@@ -231,12 +240,16 @@ def criar_mesa(request):
     estimativa = _estimativa(MesaForm({nome: form[nome].value() for nome in form.fields}), request.user)
     if estimativa and form.has_error('horario'):
         # A recusa (loja cheia, conflito) já está no campo do horário: não repete na caixa.
-        estimativa |= {'conflito': None, 'livres': None}
+        estimativa |= {'conflito': None, 'livres': None, 'fechada': ''}
     elif estimativa and request.method == 'GET':
         # O dia e o horário ainda são os sugeridos: só o custo. Os avisos de conflito
         # e de lugares vêm quando a pessoa mexe no formulário (estimativa_da_mesa).
-        estimativa |= {'conflito': None, 'livres': None}
-    return render(request, 'mesas/criar_mesa.html', {'form': form, 'estimativa': estimativa})
+        estimativa |= {'conflito': None, 'livres': None, 'fechada': ''}
+    return render(request, 'mesas/criar_mesa.html', {
+        'form': form, 'estimativa': estimativa,
+        # O static/js/horarios.js só deixa escolher os dias e as horas em que a loja abre.
+        'abertas': {pk: opcoes for pk, expediente in expedientes.items() if (opcoes := expediente.opcoes(hoje, ultimo))},
+    })
 
 
 @login_required
@@ -277,6 +290,7 @@ def _estimativa(form, usuario):
         inicio, fim = form.inicio_e_fim()
         livres = services.lugares_livres(loja, inicio, fim)
         estimativa |= {
+            'fechada': services.fora_do_horario(loja, inicio, fim),
             'livres': livres,
             'jogadores_livres': max(livres - 1, 0),  # o organizador ocupa um lugar
             'conflito': services.conflito_de_horario(usuario, inicio, fim),

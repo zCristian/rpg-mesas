@@ -51,7 +51,8 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from mesas.models import EventoLoja, Inscricao, Jogo, Loja, LojaMembro, Mesa
+from mesas.horarios import Expediente
+from mesas.models import EventoLoja, HorarioDaSemana, Inscricao, Jogo, Loja, LojaMembro, Mesa
 from mesas.services import pico_de_ocupacao
 
 LOJA = {
@@ -65,8 +66,8 @@ LOJA = {
     'demonstracao': True,  # aviso nas páginas e fora do Google: a agenda é inventada
 }
 
-# Quando a loja abre, de segunda a domingo: pelo calendário público e pelos anúncios dela (2026-12-23).
-ABERTA = [('14:00', '22:00')] * 4 + [('10:00', '22:00'), ('10:00', '20:00'), ('14:00', '20:00')]
+# Quando a loja abre, de segunda a domingo (confirmado pelo usuário em 2026-12-25).
+ABERTA = [('14:00', '22:00')] * 5 + [('10:00', '20:00'), ('14:00', '20:00')]
 FECHADA = {(24, 12), (25, 12), (31, 12), (1, 1)}  # (dia, mês)
 
 JOGOS = [  # slug, nome, tipo, variados (a mesa escolhe o jogo na hora)
@@ -326,7 +327,10 @@ class Command(BaseCommand):
             self.stdout.write(recusa)
             return
         if se_vazio and loja and (loja.mesas.exists() or loja.eventos.exists()):
-            # Não toca nem na loja: a equipe pode ter mudado lugares ou preço no admin.
+            # Não toca nem na loja: a equipe pode ter mudado lugares ou preço no admin. Só cadastra
+            # o horário, se faltar: a loja que já existia é de antes da área da loja (2026-12-25).
+            self.manter = True
+            self.cadastrar_horarios(loja)
             self.stdout.write('Loja demo já tem dados; nada a fazer.')
             return
         if renovar and loja and loja.demo_renovada_em == self.hoje:
@@ -345,6 +349,7 @@ class Command(BaseCommand):
 
         if not self.manter:
             loja = self.preparar_loja(pode_apagar=recriar or renovar)
+        self.cadastrar_horarios(loja)
         self.apagar_a_agenda(loja)
         jogos = self.criar_jogos()
         self.usuarios = self.criar_usuarios(loja)
@@ -360,8 +365,10 @@ class Command(BaseCommand):
         # No mesmo horário, o grupo fixo antes: as outras mesas sorteiam entre quem sobrou.
         programacao = sorted(((s, *self.marcar(s)) for s in na_ordem), key=lambda item: (item[1], not item[0].grupo))
         mesas = [self.montar_mesa(loja, jogos, s, inicio, fim) for s, inicio, fim in programacao]
-        Mesa.objects.bulk_create(mesas)
-        Inscricao.objects.bulk_create(self.inscricoes)
+        abertas = self.so_com_a_loja_aberta(loja, mesas)
+        Mesa.objects.bulk_create(abertas)
+        gravadas = {id(mesa) for mesa in abertas}
+        Inscricao.objects.bulk_create(i for i in self.inscricoes if id(i.mesa) in gravadas)
 
         # Rede de segurança: a programação acima não pode furar a capacidade. Ao renovar não
         # confere: a mesa de alguém pode ter ocupado o horário, e aí a página diz "loja cheia".
@@ -372,7 +379,7 @@ class Command(BaseCommand):
 
         loja.demo_renovada_em = self.hoje
         loja.save(update_fields=['demo_renovada_em'])
-        self.resumo(loja, mesas)
+        self.resumo(loja, abertas)
 
     # --- Etapas ---
 
@@ -386,6 +393,25 @@ class Command(BaseCommand):
                 'Use --recriar para apagá-los e gerar tudo de novo (com as datas de hoje).'
             )
         return loja
+
+    def cadastrar_horarios(self, loja):
+        """A semana normal. Ao renovar, só se a loja ainda não tem: a equipe pode ter mudado."""
+        if self.manter and loja.horarios.exists():
+            return
+        if not self.manter:
+            loja.datas_diferentes.all().delete()
+            loja.horarios.all().delete()
+        HorarioDaSemana.objects.bulk_create(
+            HorarioDaSemana(loja=loja, dia=dia, abre=time.fromisoformat(abre), fecha=time.fromisoformat(fecha))
+            for dia, (abre, fecha) in enumerate(ABERTA)
+        )
+
+    def so_com_a_loja_aberta(self, loja, mesas):
+        """Ao renovar, a mesa de exemplo não volta num dia que a equipe fechou. O histórico fica inteiro."""
+        if not self.manter:
+            return mesas
+        expediente = Expediente.da_loja(loja, self.hoje, self.hoje + timedelta(days=7))
+        return [m for m in mesas if m.inicio <= self.agora or expediente.cabe(m.inicio, m.fim)]
 
     def conferir(self, objeto, *relacoes):
         """As regras do modelo, sem consultar o banco: chaves e unicidades quem confere é ele, ao gravar.
@@ -525,8 +551,6 @@ class Command(BaseCommand):
 
     def resumo(self, loja, mesas):
         futuras = [m for m in mesas if m.inicio > self.agora]
-        destaque = next(m for m in mesas if m.destaque)
-        quando = timezone.localtime(destaque.inicio)
         self.stdout.write(self.style.SUCCESS(
             f'Loja "{loja}" pronta: {loja.lugares} lugares, {reais(loja.preco_hora)}/h por mesa.'
         ))
@@ -535,6 +559,10 @@ class Command(BaseCommand):
             f'{len(futuras)} mesas nos próximos 7 dias, {len(mesas) - len(futuras)} no histórico, '
             f'{loja.eventos.count()} eventos.'
         )
+        destaque = next((m for m in mesas if m.destaque), None)
+        if not destaque:  # a equipe fechou o dia dela
+            return
+        quando = timezone.localtime(destaque.inicio)
         self.stdout.write(
             f'  Mesa da história: "{destaque}" em {quando:%d/%m} às {quando:%H:%M}, '
             f'{destaque.vagas_restantes} vagas, {reais(destaque.custo_por_pessoa(entrando=True))} por pessoa.'

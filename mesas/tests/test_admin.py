@@ -174,6 +174,8 @@ class PromocaoPeloAdminTests(AdminTestCase):
             'lugares': 13, 'modelo_cobranca': 'hora_mesa', 'preco_hora': '20.00',
             'membros-TOTAL_FORMS': 0, 'membros-INITIAL_FORMS': 0,
             'membros-MIN_NUM_FORMS': 0, 'membros-MAX_NUM_FORMS': 1000,
+            'horarios-TOTAL_FORMS': 0, 'horarios-INITIAL_FORMS': 0,
+            'datas_diferentes-TOTAL_FORMS': 0, 'datas_diferentes-INITIAL_FORMS': 0,
         }, follow=True)
         self.assertTrue(self.beto_entrou())
         self.assertContains(resposta, 'Saíram da lista de espera e entraram na mesa: Beto (Catan)')

@@ -15,7 +15,7 @@ from django.utils import timezone
 
 from . import services
 from .management.commands.seed_demo import LOJA as LOJA_DA_DEMO
-from .models import EventoLoja, Inscricao, Jogo, Loja, LojaMembro, Mesa
+from .models import DataDiferente, EventoLoja, HorarioDaSemana, Inscricao, Jogo, Loja, LojaMembro, Mesa
 
 admin.site.site_header = 'Vai Rolar — administração'
 admin.site.site_title = 'Vai Rolar'
@@ -45,6 +45,26 @@ class LojaMembroInline(admin.TabularInline):
     autocomplete_fields = ['usuario']
 
 
+class HorarioDaSemanaInline(admin.TabularInline):
+    model = HorarioDaSemana
+    extra = 0
+    max_num = 7
+
+
+class DataDiferenteInline(admin.TabularInline):
+    """Só para ver: mudar uma data cancela mesas, e isso é da área da loja (services.mudar_data)."""
+
+    model = DataDiferente
+    extra = 0
+    can_delete = False
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(Loja)
 class LojaAdmin(admin.ModelAdmin):
     form = LojaAdminForm
@@ -59,7 +79,7 @@ class LojaAdmin(admin.ModelAdmin):
             'fields': ['lugares', 'modelo_cobranca', 'preco_hora', 'preco_entrada'],
         }),
     ]
-    inlines = [LojaMembroInline]
+    inlines = [LojaMembroInline, HorarioDaSemanaInline, DataDiferenteInline]
     actions = ['recriar_agenda_da_demo']
 
     def save_model(self, request, obj, form, change):
@@ -124,7 +144,7 @@ class MesaAdmin(admin.ModelAdmin):
     readonly_fields = ['checkin_token', 'criado_em']
     fieldsets = [
         (None, {'fields': ['loja', 'jogo', 'organizador', 'titulo', 'descricao', 'nivel']}),
-        ('Horário e vagas', {'fields': ['inicio', 'fim', 'vagas', 'status', 'cancelada_pela_loja']}),
+        ('Horário e vagas', {'fields': ['inicio', 'fim', 'vagas', 'status', 'cancelada_pela_loja', 'motivo_do_cancelamento']}),
         ('Check-in', {'fields': ['checkin_token', 'criado_em'], 'classes': ['collapse']}),
     ]
     inlines = [InscricaoInline]

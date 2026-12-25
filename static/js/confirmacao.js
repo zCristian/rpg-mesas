@@ -17,7 +17,7 @@ document.addEventListener('htmx:confirm', (evento) => {
   janela.querySelector('.confirmacao-titulo').textContent = pergunta || question;
   janela.querySelector('.confirmacao-detalhe').textContent = detalhe || '';
   const sim = janela.querySelector('[data-sim]');
-  sim.textContent = elt.querySelector('button').textContent;
+  sim.textContent = elt.querySelector('button:not([type="button"])').textContent;
   // O destaque fica no "Voltar", o caminho seguro; no que não tem volta, quem confirma é vermelho.
   const perigo = 'perigo' in elt.dataset;
   sim.classList.toggle('btn-perigo', perigo);

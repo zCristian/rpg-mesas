@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load formularios %}
+{% block title %}Semana normal · {{ loja.nome }} · Vai Rolar{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+  <div class="area-da-loja">
+    <a class="voltar" href="{% url 'mesas:ajustes' loja.slug %}">← Ajustes</a>
+    <c-cabecalho titulo="Semana normal" detalhe="Desmarque o dia em que a loja não abre" />
+    <form class="formulario" method="post">
+      {% csrf_token %}
+      {% for erro in form.non_field_errors %}<div class="alert alert-danger mb-0" role="alert">{{ erro }}</div>{% endfor %}
+      <div class="cartao-painel py-1">
+        {% for aberta, abre, fecha in form.linhas %}
+          <div class="linha-ajuste linha-semana">
+            <label>{{ aberta|controle }}{{ aberta.label }}</label>
+            <span class="linha-semana-horas">
+              <label class="visually-hidden" for="{{ abre.id_for_label }}">{{ abre.label }}</label>{{ abre|controle }}
+              às
+              <label class="visually-hidden" for="{{ fecha.id_for_label }}">{{ fecha.label }}</label>{{ fecha|controle }}
+            </span>
+            <span class="linha-semana-fechada nota">Fechada</span>
+            {% for erro in fecha.errors %}<div class="invalid-feedback d-block" id="{{ fecha.auto_id }}_error">{{ erro }}</div>{% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+      <button type="submit" class="btn btn-primary btn-lg w-100">Salvar</button>
+    </form>
+  </div>
+{% endblock %}

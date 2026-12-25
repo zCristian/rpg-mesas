@@ -132,10 +132,10 @@ class AgendaDaLojaTests(LojaTestCase):
     def test_numero_de_consultas_nao_cresce_com_as_mesas(self):
         for d in (9, 10, 11, 12, 13):
             self.criar_mesa(self.dia(d, 19), self.dia(d, 23), confirmados=2, espera=1)
-        # mesas da agenda + eventos + ocupantes (mesas e eventos): 4, com 5 ou 50 mesas.
-        with self.assertNumQueries(4):
+        # mesas da agenda + eventos + ocupantes (mesas e eventos) + horário da loja (semana e datas): 6, com 5 ou 50 mesas.
+        with self.assertNumQueries(6):
             agenda = agenda_da_loja(self.loja, agora=self.AGORA)
             [i.estado for d in agenda for i in d.itens]
         # Com login, mais uma: em quais delas a pessoa tem lugar (o preço muda para quem está na mesa).
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(7):
             agenda_da_loja(self.loja, agora=self.AGORA, usuario=self.jogadores[0])

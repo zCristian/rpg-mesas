@@ -1,0 +1,6 @@
+{% comment %}
+  A loja fechada ou em outro horário naquele dia, na agenda.
+  Recebe: aviso (horarios.Aviso: texto e motivo).
+{% endcomment %}
+<c-vars aviso />
+<p class="aviso-da-loja"><strong>{{ aviso.texto }}</strong>{% if aviso.motivo %} · {{ aviso.motivo }}{% endif %}</p>

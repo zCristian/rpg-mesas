@@ -1,0 +1,191 @@
+"""A área da loja: os dias, fechar ou mudar uma data, cancelar várias mesas e a semana normal.
+
+Só a equipe entra; mudar a semana normal é só do dono (services.mudar_semana).
+As regras estão no services.py e o horário da loja, no horarios.py.
+"""
+
+from datetime import timedelta
+from functools import wraps
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.cache import patch_vary_headers
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST
+
+from . import demo, formatos, horarios, services
+from .forms_da_loja import DIAS_A_FRENTE, DataDiferenteForm, SemanaForm
+from .models import DataDiferente, Loja
+from .views import _ir_para, _sem_acesso, pedido_parcial
+
+MUITOS_DIAS = services.ANTECEDENCIA_MAXIMA.days  # até onde alguém pode ter criado mesa
+
+
+def da_equipe(view):
+    """Busca a loja pelo endereço e só deixa passar a equipe dela. Sem cache: a tela mostra o que há agora."""
+    @never_cache
+    @login_required
+    @wraps(view)
+    def conferida(request, slug, **kwargs):
+        loja = get_object_or_404(Loja, slug=slug)
+        if not loja.e_da_equipe(request.user):
+            return _sem_acesso(request, 'Esta página é só para a equipe da loja.', loja.get_absolute_url())
+        return view(request, loja, **kwargs)
+    return conferida
+
+
+@da_equipe
+def dias(request, loja):
+    """Os próximos 7 dias, ou os 30 em que dá para marcar mesa (?mais=1)."""
+    demo.manter_em_dia()
+    mais = 'mais' in request.GET
+    dias = services.dias_da_equipe(loja, MUITOS_DIAS) if mais else services.dias_da_equipe(loja)
+    return render(request, 'mesas/loja_dias.html', {'loja': loja, 'dias': dias, 'mais': mais, 'hoje': timezone.localdate()})
+
+
+@da_equipe
+def dia(request, loja, data):
+    """As mesas de um dia, para marcar e cancelar (POST)."""
+    hoje = timezone.localdate()
+    if not hoje <= data <= hoje + timedelta(days=DIAS_A_FRENTE):
+        raise Http404('Só de hoje em diante.')
+    if request.method == 'POST':
+        try:
+            canceladas = services.cancelar_mesas(loja, _numeros(request, 'mesas'), request.user)
+        except services.OperacaoRecusada as recusa:
+            messages.error(request, ' '.join(recusa.messages))
+        else:
+            if canceladas:
+                messages.success(request, f'{_canceladas(canceladas)} Avise quem ia jogar.')
+        return _ir_para(request, _url_do_dia(loja, data))
+    return render(request, 'mesas/loja_dia.html', {'loja': loja, 'dia': services.dia_da_equipe(loja, data)})
+
+
+@da_equipe
+def fechar(request, loja):
+    """Fechar ou mudar o horário de uma data, com as mesas que ficam no caminho.
+
+    A cada mudança de data ou horário, o HTMX pede de novo só a lista de mesas.
+    """
+    if request.method == 'POST':
+        return _gravar_data(request, loja)
+    parcial = pedido_parcial(request)
+    hoje = timezone.localdate()
+    form = DataDiferenteForm(request.GET) if parcial else DataDiferenteForm(
+        initial={'de': request.GET.get('dia', hoje.isoformat())})
+    contexto = _contexto_de_fechar(loja, form)
+    resposta = render(request, 'mesas/loja_fechar.html#atingidas' if parcial else 'mesas/loja_fechar.html', contexto)
+    patch_vary_headers(resposta, ['HX-Request'])
+    return resposta
+
+
+def _gravar_data(request, loja):
+    form = DataDiferenteForm(request.POST)
+    diferente = form.diferente(loja)
+    marcadas = _numeros(request, 'mesas')
+    if form.is_valid():
+        try:
+            canceladas = services.mudar_data(diferente, request.user, cancelar=marcadas, vistas=_numeros(request, 'vistas'))
+        except services.OperacaoRecusada as recusa:
+            form.add_error(None, recusa)
+        else:
+            frase = f'Loja {horarios.situacao(diferente).lower()} {horarios.periodo(diferente, com_no=True)}.'
+            if canceladas:
+                frase += f' {_canceladas(canceladas)} Avise quem ia jogar.'
+            messages.success(request, frase)
+            return _ir_para(request, _url_do_dia(loja, diferente.de))
+    # Volta com o que a pessoa desmarcou. A mesa que ela ainda não viu aparece marcada.
+    mantidas = set(_numeros(request, 'vistas')) - set(marcadas)
+    contexto = _contexto_de_fechar(loja, form, mantidas)
+    return render(request, 'mesas/loja_fechar.html#formulario' if pedido_parcial(request) else 'mesas/loja_fechar.html', contexto)
+
+
+def _contexto_de_fechar(loja, form, mantidas=frozenset()):
+    # O formulário ainda não enviado não tem dados: lê os valores sugeridos.
+    completo = form if form.is_bound else DataDiferenteForm({nome: form[nome].value() for nome in form.fields})
+    diferente = completo.diferente(loja)
+    contexto = {'loja': loja, 'form': form, 'mantidas': mantidas, 'acao': 'Fechar', 'pergunta': ''}
+    if not diferente:
+        return contexto
+    acao = 'Fechar'
+    if diferente.tipo == DataDiferente.Tipo.OUTRO:
+        acao = 'Mudar o horário'
+    elif diferente.tipo == DataDiferente.Tipo.FECHADA:
+        acao = 'Fechar o dia' if diferente.de == diferente.ate else 'Fechar os dias'
+    horas = horarios.situacao(diferente).partition(' ')[2]  # "das 18h às 22h", ou nada
+    verbo = 'Abrir' if diferente.tipo == DataDiferente.Tipo.OUTRO else 'Fechar'
+    return contexto | {
+        'atingidas': services.mesas_atingidas(diferente),
+        'eventos': services.eventos_entre(loja, diferente.de, diferente.ate),
+        'acao': acao,
+        'pergunta': f'{verbo} {horarios.periodo(diferente)}{f", {horas}" if horas else ""}?',
+    }
+
+
+@require_POST
+@da_equipe
+def remover_data(request, loja, pk):
+    """A data volta à semana normal. As mesas canceladas não voltam."""
+    diferente = get_object_or_404(DataDiferente, pk=pk, loja=loja)
+    volta = _url_do_dia(loja, max(diferente.de, timezone.localdate()))
+    fora = services.remover_data(diferente, request.user)
+    messages.success(request, 'A loja voltou ao horário normal.' + _ficaram_fora(fora))
+    return _ir_para(request, volta)
+
+
+@da_equipe
+def ajustes(request, loja):
+    hoje = timezone.localdate()
+    return render(request, 'mesas/loja_ajustes.html', {
+        'loja': loja,
+        'e_dono': loja.e_dono(request.user),
+        'semana': horarios.semana_agrupada(loja),
+        'diferentes': [
+            {'titulo': (formatos.dia_e_data(d.de) if d.de == d.ate else f'{d.de:%d/%m} a {d.ate:%d/%m}'),
+             'detalhe': ' · '.join(filter(None, [horarios.situacao(d), d.motivo])),
+             'url': _url_do_dia(loja, max(d.de, hoje))}
+            for d in loja.datas_diferentes.filter(ate__gte=hoje)
+        ],
+    })
+
+
+@da_equipe
+def semana(request, loja):
+    url_dos_ajustes = reverse('mesas:ajustes', kwargs={'slug': loja.slug})
+    if not loja.e_dono(request.user):
+        return _sem_acesso(request, 'Só o dono da loja muda a semana normal.', url_dos_ajustes)
+    form = SemanaForm(request.POST or None, loja=loja)
+    if request.method == 'POST' and form.is_valid():
+        try:
+            fora = services.mudar_semana(loja, form.semana(), request.user)
+        except services.OperacaoRecusada as recusa:
+            form.add_error(None, recusa)
+        else:
+            messages.success(request, 'Semana normal salva.' + _ficaram_fora(fora))
+            return redirect(url_dos_ajustes)
+    return render(request, 'mesas/loja_semana.html', {'loja': loja, 'form': form})
+
+
+def _numeros(request, campo):
+    return [int(valor) for valor in request.POST.getlist(campo) if valor.isascii() and valor.isdigit()]
+
+
+def _url_do_dia(loja, data):
+    return reverse('mesas:dia', kwargs={'slug': loja.slug, 'data': data})
+
+
+def _canceladas(mesas):
+    return '1 mesa cancelada.' if len(mesas) == 1 else f'{len(mesas)} mesas canceladas.'
+
+
+def _ficaram_fora(mesas):
+    """As mesas que continuam marcadas fora do horário novo: a equipe decide o que fazer com cada uma."""
+    if not mesas:
+        return ''
+    quais = '; '.join(f'{formatos.dia_curto(m.inicio)}, {formatos.hora(m.inicio)}, {m.titulo_com_jogo}' for m in mesas)
+    comeco = '1 mesa ficou' if len(mesas) == 1 else f'{len(mesas)} mesas ficaram'
+    return f' {comeco} fora do horário e continua{"" if len(mesas) == 1 else "m"} na agenda: {quais}.'

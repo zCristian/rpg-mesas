@@ -1,0 +1,72 @@
+/*
+ * Mesas para marcar: uma linha cada, com a caixa à esquerda. A linha inteira marca.
+ *
+ * Template: templates/cotton/mesa_marcavel.html: <c-mesa-marcavel :item="..." marcada />
+ */
+
+.lista-marcavel {
+  margin: 0;
+  list-style: none;
+}
+
+ul.lista-marcavel.cartao-painel {
+  padding: 0 1rem;
+}
+
+.lista-marcavel > li {
+  display: flex;
+  align-items: stretch;
+}
+
+.lista-marcavel > li + li {
+  border-top: 1px solid var(--rm-borda);
+}
+
+.lista-marcavel label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.875rem;
+  min-width: 0;
+  min-height: 4.25rem;
+  padding: 0.5rem 0;
+  cursor: pointer;
+}
+
+.lista-marcavel .form-check-input {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  border: 1.5px solid var(--rm-borda-campo);
+}
+
+.lista-marcavel .form-check-input:checked {
+  border-color: var(--rm-principal);
+  background-color: var(--rm-principal);
+}
+
+.lista-marcavel-texto {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.lista-marcavel-texto strong {
+  font-weight: 600;
+}
+
+.lista-marcavel .horario {
+  color: var(--rm-tinta-suave);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.lista-marcavel a {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 2.75rem;
+  color: var(--rm-contexto);
+}

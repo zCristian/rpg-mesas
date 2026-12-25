@@ -1,0 +1,21 @@
+{% load formatos %}
+{% comment %}
+  Uma mesa para marcar, numa <ul class="lista-marcavel cartao-painel"> dentro do
+  formulário que cancela várias. Tocar na linha marca; a seta abre a mesa.
+  O static/js/marcar.js soma as pessoas pelo data-pessoas.
+  Recebe: item (services.MesaDoDia); marcada; fora (a loja a manteve fora do
+  horário); com_link (a seta).
+{% endcomment %}
+<c-vars item marcada fora com_link />
+<li>
+  <label>
+    <input class="form-check-input" type="checkbox" name="mesas" value="{{ item.mesa.pk }}" data-pessoas="{{ item.pessoas }}"{% if not item.cancelavel %} disabled{% elif marcada %} checked{% endif %}>
+    <span class="lista-marcavel-texto">
+      <span class="horario">{{ item.mesa.inicio|hora }}–{{ item.mesa.fim|hora }} · {{ item.mesa.organizador.nome_publico }}</span>
+      <strong>{{ item.mesa.titulo_com_jogo }}</strong>
+      {% if not item.cancelavel %}<span class="nota">Já tem gente jogando.</span>{% elif fora %}<span class="nota">Fora do horário da loja.</span>{% endif %}
+    </span>
+    <span class="nota text-nowrap">{{ item.pessoas }} pessoa{{ item.pessoas|pluralize }}</span>
+  </label>
+  {% if com_link %}<a href="{{ item.mesa.get_absolute_url }}" aria-label="Abrir {{ item.mesa.titulo_com_jogo }}"><c-icone nome="seta" /></a>{% endif %}
+</li>

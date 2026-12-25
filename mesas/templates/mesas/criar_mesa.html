@@ -8,12 +8,14 @@
 {% block head %}
   <meta name="robots" content="noindex">
   <script src="{% static 'js/passos.js' %}" defer></script>
+  {% if abertas %}<script src="{% static 'js/horarios.js' %}" defer></script>{% endif %}
 {% endblock %}
 {% block content %}
   <section class="conta conta-larga">
     <h1 class="conta-titulo">Criar mesa</h1>
     <p class="cabecalho-detalhe">Ela entra na agenda da loja assim que você criar.</p>
 
+    {% if abertas %}{{ abertas|json_script:"abertas" }}{% endif %}
     <form class="formulario" method="post" action="{% url 'mesas:criar_mesa' %}" novalidate
           hx-get="{% url 'mesas:estimativa_da_mesa' %}" hx-target="#estimativa" hx-swap="outerHTML"
           hx-trigger="change, keyup changed delay:400ms from:#id_vagas">
@@ -59,7 +61,9 @@
             </p>
           {% endwith %}
 
-          {% if estimativa.conflito %}
+          {% if estimativa.fechada %}
+            <div class="alert alert-danger mb-0" role="alert">{{ estimativa.fechada }}</div>
+          {% elif estimativa.conflito %}
             <div class="alert alert-danger mb-0" role="alert">
               Você já está na mesa "{{ estimativa.conflito }}" nesse horário.
             </div>

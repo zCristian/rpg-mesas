@@ -7,6 +7,7 @@ Desenho completo (glossário, regras e quem garante cada uma) na nota
   ao mesmo tempo. Cada Mesa aberta ocupa 1 (organizador) + confirmados; cada
   EventoLoja ocupa os seus `lugares`.
 - "Mesa" é uma sessão de jogo, não o móvel.
+- Quando a loja abre: HorarioDaSemana e DataDiferente (o cálculo é do horarios.py).
 - Aqui ficam só os dados, as regras de uma linha só (`clean()` e constraints)
   e cálculos sem efeito colateral. Regras que olham outras linhas ou mudam
   estado (entrar, sair, lista de espera, check-in) ficam em services.py.
@@ -14,7 +15,7 @@ Desenho completo (glossário, regras e quem garante cada uma) na nota
 
 import math
 import secrets
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.conf import settings
@@ -31,6 +32,12 @@ JANELA_CHECKIN = timedelta(hours=1, minutes=30)  # check-in abre 1h30 antes
 TRAVA_SAIDA = timedelta(minutes=30)  # 30 min antes, confirmado não sai mais
 
 CENTAVO = Decimal('0.01')
+
+
+def intervalo_no_dia(data, das, as_):
+    """(início, fim) no fuso da loja. Fecha na mesma hora ou antes de abrir: é no dia seguinte (18h às 2h)."""
+    fim = data + timedelta(days=1) if as_ <= das else data
+    return timezone.make_aware(datetime.combine(data, das)), timezone.make_aware(datetime.combine(fim, as_))
 
 
 class IntervaloQuerySet(models.QuerySet):
@@ -140,6 +147,12 @@ class Loja(models.Model):
             return False
         return usuario.is_superuser or self.membros.filter(usuario=usuario).exists()
 
+    def e_dono(self, usuario):
+        """Só o dono muda a semana normal; a equipe toda fecha datas e cancela mesas (2026-12-25)."""
+        if not usuario.is_authenticated:
+            return False
+        return usuario.is_superuser or self.membros.filter(usuario=usuario, papel=LojaMembro.Papel.DONO).exists()
+
 
 class LojaMembro(models.Model):
     """Pessoa da equipe da loja: o que ela pode fazer está em Loja.e_da_equipe.
@@ -170,6 +183,99 @@ class LojaMembro(models.Model):
 
     def __str__(self):
         return f'{self.usuario} ({self.get_papel_display()}, {self.loja})'
+
+
+class HorarioDaSemana(models.Model):
+    """Quando a loja abre num dia da semana normal. O dia sem linha é um dia fechado.
+
+    A loja sem nenhuma linha não tem limite de horário (horarios.Expediente).
+    """
+
+    class Dia(models.IntegerChoices):  # como o date.weekday()
+        SEGUNDA = 0, 'Segunda'
+        TERCA = 1, 'Terça'
+        QUARTA = 2, 'Quarta'
+        QUINTA = 3, 'Quinta'
+        SEXTA = 4, 'Sexta'
+        SABADO = 5, 'Sábado'
+        DOMINGO = 6, 'Domingo'
+
+    loja = models.ForeignKey(Loja, on_delete=models.CASCADE, related_name='horarios')
+    dia = models.PositiveSmallIntegerField(choices=Dia)
+    abre = models.TimeField()
+    fecha = models.TimeField(help_text='Antes da hora de abrir: fecha no dia seguinte.')
+
+    class Meta:
+        verbose_name = 'horário da semana'
+        verbose_name_plural = 'horários da semana'
+        ordering = ['dia']
+        constraints = [
+            models.UniqueConstraint(fields=['loja', 'dia'], name='horario_um_por_dia'),
+            models.CheckConstraint(
+                condition=~Q(abre=F('fecha')), name='horario_abre_e_fecha_diferentes',
+                violation_error_message='A loja precisa fechar em outra hora.',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.get_dia_display()}, {self.abre:%H:%M} às {self.fecha:%H:%M}'
+
+
+class DataDiferente(models.Model):
+    """Um dia, ou vários seguidos, em que a loja não segue a semana normal.
+
+    Quando duas se cruzam, a cadastrada por último muda o que havia
+    (horarios.Expediente).
+    """
+
+    class Tipo(models.TextChoices):
+        FECHADA = 'fechada', 'Fechada o dia todo'
+        PARTE = 'parte', 'Fechada uma parte'
+        OUTRO = 'outro', 'Aberta em outro horário'
+
+    loja = models.ForeignKey(Loja, on_delete=models.CASCADE, related_name='datas_diferentes')
+    tipo = models.CharField('a loja fica', max_length=10, choices=Tipo, default=Tipo.FECHADA)
+    de = models.DateField()
+    ate = models.DateField('até')
+    das = models.TimeField(null=True, blank=True)
+    as_horas = models.TimeField('às', null=True, blank=True)
+    motivo = models.CharField(max_length=40, blank=True, help_text='Aparece na agenda.')
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'data diferente'
+        verbose_name_plural = 'datas diferentes'
+        ordering = ['de', 'criado_em']
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(ate__gte=F('de')), name='data_diferente_ate_depois_de',
+                violation_error_message='A última data precisa ser igual ou depois da primeira.',
+            ),
+            models.CheckConstraint(
+                condition=Q(tipo='fechada') | (Q(das__isnull=False, as_horas__isnull=False) & ~Q(das=F('as_horas'))),
+                name='data_diferente_exige_horas',
+                violation_error_message='Informe o horário.',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.get_tipo_display()}, de {self.de:%d/%m/%Y} a {self.ate:%d/%m/%Y}'
+
+    def intervalo(self, data):
+        """O horário fechado (PARTE) ou aberto (OUTRO) naquele dia."""
+        return intervalo_no_dia(data, self.das, self.as_horas)
+
+    def atinge(self, mesa):
+        """A mesa não cabe mais com esta mudança? É a que cruza o que fecha, ou sobra do novo horário."""
+        data = timezone.localdate(mesa.inicio)
+        if not self.de <= data <= self.ate:
+            return False
+        if self.tipo == self.Tipo.FECHADA:
+            return True
+        das, as_ = self.intervalo(data)
+        if self.tipo == self.Tipo.PARTE:
+            return mesa.inicio < as_ and mesa.fim > das
+        return mesa.inicio < das or mesa.fim > as_
 
 
 class Jogo(models.Model):
@@ -241,6 +347,10 @@ class Mesa(models.Model):
     cancelada_pela_loja = models.BooleanField(
         default=False,
         help_text='Quem cancelou foi a equipe da loja, e não quem organiza. A página da mesa conta isso.',
+    )
+    # db_default: durante uma publicação, a versão anterior do site ainda cria mesas, sem conhecer esta coluna.
+    motivo_do_cancelamento = models.CharField(
+        max_length=40, blank=True, default='', db_default='', help_text='O que a loja escreveu ao fechar.',
     )
     checkin_token = models.CharField(
         max_length=32, unique=True, default=gerar_checkin_token, editable=False

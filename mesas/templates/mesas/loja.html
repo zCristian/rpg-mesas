@@ -19,7 +19,7 @@
     <div class="botoes-loja">
       <a class="btn btn-primary btn-sm" href="{% url 'mesas:criar_mesa' %}?loja={{ loja.slug }}">Criar mesa aqui</a>
       <a class="btn btn-light btn-sm" href="{{ link_whatsapp }}" target="_blank" rel="noopener" aria-label="Compartilhar no WhatsApp">Compartilhar</a>
-      {% if e_da_equipe %}<a class="btn btn-light btn-sm" href="{% url 'mesas:painel' loja.slug %}">Painel da loja</a>{% endif %}
+      {% if e_da_equipe %}<a class="btn btn-light btn-sm" href="{% url 'mesas:dias' loja.slug %}">Área da loja</a>{% endif %}
     </div>
   </c-cabecalho>
 
@@ -37,7 +37,8 @@
           {{ rotulo }}{% if rotulo != data %} <span class="dia-data">{{ data }}</span>{% endif %}
         {% endwith %}
       </h3>
-      <ul class="lista-cartoes">
+      {% for aviso in dia.avisos %}<c-aviso-da-loja :aviso="aviso" />{% endfor %}
+      {% if dia.itens %}<ul class="lista-cartoes">
         {% for item in dia.itens %}
           {% if item.mesa %}
             <c-cartao.mesa :mesa="item.mesa" :estado="item.estado" :custo="item.custo" />
@@ -45,8 +46,9 @@
             <c-cartao.evento :evento="item.evento" />
           {% endif %}
         {% endfor %}
-      </ul>
-    {% empty %}
+      </ul>{% endif %}
+    {% endfor %}
+    {% if sem_mesas %}
       <p class="vazio">
         {% if tipo_rotulo %}
           Nenhuma mesa de {{ tipo_rotulo }} nos próximos dias.
@@ -54,7 +56,7 @@
           Nenhuma mesa marcada para os próximos dias.
         {% endif %}
       </p>
-    {% endfor %}
+    {% endif %}
   </section>
   {% endpartialdef %}
 {% endblock %}

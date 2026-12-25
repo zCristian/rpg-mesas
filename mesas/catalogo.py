@@ -16,9 +16,10 @@ from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone
 
+from .horarios import Aviso, DiaDaLoja
 from .models import EventoLoja, Inscricao, Jogo, Loja, Mesa
 from .painel import Celula, Destaque, LinhaDoMapa, MapaDeCalor, SemanaDaEvolucao, TipoDoPainel, Variacao
-from .services import EstadoDaMesa, MinhaMesa, Situacao
+from .services import DiaDaEquipe, EstadoDaMesa, Faixa, MesaDoDia, MinhaMesa, Situacao
 
 
 class FormularioDeExemplo(forms.Form):
@@ -164,6 +165,18 @@ def exemplos(filtro=None, agora=None):
             [inscricao(numero, pessoa, chegou=noite if numero < 6 else None)
              for numero, pessoa in enumerate([camila, diego, bruno] * 4, start=1)],
         ],
+        # A área da loja: um dia comum, um com horário especial e um fechado.
+        'avisos_da_loja': [Aviso('Loja fechada', 'Falta de luz'), Aviso('Aberta das 10h às 23h')],
+        'dias_da_loja': [
+            DiaDaEquipe(DiaDaLoja(noite.date(), ((noite.replace(hour=14), noite.replace(hour=22)),)),
+                        mesas=(MesaDoDia(one_shot, 4, True),) * 3, eventos=(), aberto=(Faixa('31', '61'),),
+                        ocupado=(Faixa('31', '23'), Faixa('62', '23', '0', '50'), Faixa('69', '23', '50', '50'))),
+            DiaDaEquipe(DiaDaLoja(noite.date(), ((noite.replace(hour=10), noite.replace(hour=23)),), (Aviso('Aberta'),)),
+                        mesas=(), eventos=(EventoLoja(),), aberto=(Faixa('0', '100'),),
+                        ocupado=(Faixa('0', '31', evento=True),)),
+            DiaDaEquipe(DiaDaLoja(noite.date(), (), (Aviso('Loja fechada', 'Manutenção'),)), (), (), (), ()),
+        ],
+        'mesas_marcaveis': [MesaDoDia(one_shot, 4, True), MesaDoDia(catan_entrada, 3, False), MesaDoDia(catan_consumo, 1, True)],
         'mesa': one_shot,
         'outra_mesa': catan_entrada,
     }

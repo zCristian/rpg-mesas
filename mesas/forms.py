@@ -18,7 +18,7 @@ from django.utils import timezone
 
 from config.palavras import sem_palavra_impropria
 
-from .formatos import data_completa
+from .formatos import data_completa, hora_do_relogio
 from .formatos import duracao as formatar_duracao
 from .models import Jogo, Loja, Mesa
 from .services import ANTECEDENCIA_MAXIMA
@@ -39,6 +39,7 @@ CAMPO_DA_RECUSA = {
     'longe_demais': 'dia',
     'loja_cheia': 'horario',
     'conflito_de_horario': 'horario',
+    'loja_fechada': 'horario',
 }
 
 
@@ -46,11 +47,6 @@ def _rotulo_do_dia(dia, hoje):
     """"Hoje, 22/12/2026", "Amanhã, 23/12/2026", "Quinta, 24/12/2026"."""
     proximos = {hoje: 'Hoje', hoje + timedelta(days=1): 'Amanhã'}
     return f'{proximos[dia]}, {dia:%d/%m/%Y}' if dia in proximos else data_completa(dia)
-
-
-def _rotulo_do_horario(h):
-    """time(19, 0) → "19h"; time(19, 30) → "19h30" (como formatos.hora)."""
-    return f'{h.hour}h{h.minute:02d}' if h.minute else f'{h.hour}h'
 
 
 class MesaForm(forms.Form):
@@ -70,7 +66,7 @@ class MesaForm(forms.Form):
     dia = forms.TypedChoiceField(coerce=date.fromisoformat)  # opções no __init__: de hoje a 30 dias
     horario = forms.TypedChoiceField(
         label='Horário', coerce=time.fromisoformat, initial='19:00',
-        choices=[(h.isoformat('minutes'), _rotulo_do_horario(h)) for h in HORARIOS],
+        choices=[(h.isoformat('minutes'), hora_do_relogio(h)) for h in HORARIOS],
     )
     duracao = forms.TypedChoiceField(
         label='Duração', coerce=int, initial=180,  # das 19h sugeridas às 22h, quando a loja fecha

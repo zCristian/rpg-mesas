@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load formatos static %}
+{% comment %}
+  Fechar ou mudar uma data (views_da_loja.fechar). Mudou a data ou o horário, o
+  HTMX troca só "#atingidas", com as mesas que ficam no caminho já marcadas. Uma
+  recusa troca o formulário inteiro ("#formulario").
+{% endcomment %}
+{% block title %}Fechar ou mudar o horário · {{ loja.nome }} · Vai Rolar{% endblock %}
+{% block head %}<meta name="robots" content="noindex">
+  <script src="{% static 'js/marcar.js' %}" defer></script>
+{% endblock %}
+
+{% block content %}
+  <div class="area-da-loja">
+    <a class="voltar" href="{% url 'mesas:dias' loja.slug %}">← Próximos dias</a>
+    <c-cabecalho titulo="Fechar ou mudar o horário" />
+    {% partialdef formulario inline %}
+    <form id="form-fechar" class="formulario" method="post" action="{% url 'mesas:fechar' loja.slug %}"
+          hx-post="{% url 'mesas:fechar' loja.slug %}" hx-target="this" hx-swap="outerHTML" hx-disabled-elt="find button"
+          data-marcar="fechar" data-perigo>
+      {% csrf_token %}
+      {% for erro in form.non_field_errors %}<div class="alert alert-danger mb-0" role="alert" tabindex="-1" autofocus>{{ erro }}</div>{% endfor %}
+      <div class="fechar-quando" hx-get="{% url 'mesas:fechar' loja.slug %}" hx-trigger="change" hx-target="#atingidas"
+           hx-include="this" hx-confirm="unset" hx-disabled-elt="unset" hx-sync="this:replace">
+        <div class="campos-linha">
+          <c-campo :campo="form.de" />
+          <c-campo :campo="form.ate" />
+        </div>
+        <c-campo :campo="form.tipo" />
+        <div class="campos-linha fechar-horas">
+          <c-campo :campo="form.das" />
+          <c-campo :campo="form.as_horas" />
+        </div>
+      </div>
+      <c-campo :campo="form.motivo" />
+
+      {% partialdef atingidas inline %}
+      <div id="atingidas" data-acao="{{ acao }}" data-pergunta="{{ pergunta }}">
+        {% if atingidas %}
+          <h2 class="mb-0">{{ atingidas|length }} mesa{{ atingidas|length|pluralize }} nesse horário</h2>
+          <ul class="lista-marcavel cartao-painel">
+            {% for item in atingidas %}
+              <c-mesa-marcavel :item="item" marcada="{% if item.mesa.pk not in mantidas %}sim{% endif %}" />
+            {% endfor %}
+          </ul>
+          {% for item in atingidas %}<input type="hidden" name="vistas" value="{{ item.mesa.pk }}">{% endfor %}
+          <p class="nota mb-0">Desmarque a mesa que vai acontecer mesmo assim. Reabrir a loja depois não traz de volta as canceladas.</p>
+        {% endif %}
+        {% for evento in eventos %}<p class="nota mb-0">O evento "{{ evento.titulo }}" ({{ evento.inicio|dia_curto }}, {{ evento.inicio|hora }}) continua na agenda.</p>{% endfor %}
+      </div>
+      {% endpartialdef %}
+      <button type="submit" class="btn btn-primary btn-lg w-100" data-enviar>{{ acao }}</button>
+    </form>
+    {% endpartialdef %}
+  </div>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% load formatos static %}
+{% comment %}
+  Um dia, para a equipe (views_da_loja.dia): marcar mesas e cancelar as marcadas.
+  O static/js/marcar.js conta o que foi marcado e escreve a pergunta. Sem ele, o
+  botão fica à vista e cancela as marcadas.
+{% endcomment %}
+{% block title %}{{ dia.horario.data|dia_e_data }} · {{ loja.nome }} · Vai Rolar{% endblock %}
+{% block head %}<meta name="robots" content="noindex">
+  <script src="{% static 'js/marcar.js' %}" defer></script>
+{% endblock %}
+
+{% block content %}
+  <div class="area-da-loja">
+    <a class="voltar" href="{% url 'mesas:dias' loja.slug %}">← Próximos dias</a>
+    <c-cabecalho titulo="{{ dia.horario.data|dia_e_data }}">
+      {% if dia.horario.avisos %}
+        {% for aviso in dia.horario.avisos %}<p class="cabecalho-detalhe">{{ aviso.texto }}{% if aviso.motivo %} · {{ aviso.motivo }}{% endif %}</p>{% endfor %}
+      {% elif dia.horario.fechada %}<p class="cabecalho-detalhe">A loja não abre</p>
+      {% elif dia.horario.horario %}<p class="cabecalho-detalhe">Aberta {{ dia.horario.horario }}</p>{% endif %}
+    </c-cabecalho>
+    <div class="acoes">
+      <a class="btn btn-light" href="{% url 'mesas:fechar' loja.slug %}?dia={{ dia.horario.data|date:'Y-m-d' }}">Fechar ou mudar o horário</a>
+      {% for diferente in dia.diferentes %}
+        <c-botao url="{% url 'mesas:remover_data' loja.slug diferente.pk %}" classe="btn btn-sair w-100"
+                 confirmar="Voltar ao horário normal?"
+                 detalhe="{% if diferente.de != diferente.ate %}Vale de {{ diferente.de|dia_e_mes }} a {{ diferente.ate|dia_e_mes }}. {% endif %}As mesas canceladas não voltam.">{% if diferente.tipo == "outro" %}Desfazer esse horário{% else %}Reabrir a loja{% endif %}</c-botao>
+      {% endfor %}
+    </div>
+
+    {% if dia.eventos %}
+      <c-secao titulo="Eventos" nome="eventos">
+        <ul class="lista-cartoes">{% for evento in dia.eventos %}<c-cartao.evento :evento="evento" />{% endfor %}</ul>
+      </c-secao>
+    {% endif %}
+
+    {% if dia.mesas %}
+      <section class="secao" aria-labelledby="titulo-mesas">
+        <div class="secao-topo">
+          <h2 id="titulo-mesas">{{ dia.mesas|length }} mesa{{ dia.mesas|length|pluralize }}</h2>
+          {% if dia.mesas|length > 1 %}<button type="button" class="marcar-todas" data-marcar-todas="form-mesas">Marcar todas</button>{% endif %}
+        </div>
+        <form id="form-mesas" method="post" hx-post="{{ request.path }}" hx-disabled-elt="find button[type=submit]" data-marcar="cancelar" data-perigo>
+          {% csrf_token %}
+          <ul class="lista-marcavel cartao-painel">
+            {% for item in dia.mesas %}
+              <c-mesa-marcavel :item="item" fora="{% if item.mesa.pk in dia.fora_do_horario %}sim{% endif %}" com_link />
+            {% endfor %}
+          </ul>
+          <div class="barra-marcadas" data-barra>
+            <div>
+              <span role="status"><strong data-quantas></strong><span class="nota" data-quem></span></span>
+              <button type="submit" class="btn btn-perigo">Cancelar mesas</button>
+            </div>
+          </div>
+        </form>
+      </section>
+    {% else %}
+      <p class="vazio">Nenhuma mesa marcada.</p>
+    {% endif %}
+
+    {% if dia.canceladas %}
+      <c-secao titulo="Canceladas pela loja" nome="canceladas">
+        <ul class="lista-compacta cartao-painel">
+          {% for mesa, pessoas in dia.canceladas %}
+            <c-lista-compacta.item :mesa="mesa" quando="{{ mesa.inicio|hora }}–{{ mesa.fim|hora }} · {{ pessoas }}"></c-lista-compacta.item>
+          {% endfor %}
+        </ul>
+      </c-secao>
+    {% endif %}
+  </div>
+{% endblock %}

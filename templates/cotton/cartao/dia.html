@@ -1,0 +1,28 @@
+{% load formatos %}
+{% comment %}
+  Um dia na área da loja: quantas mesas, o horário e a barra das horas ocupadas.
+  O cartão inteiro abre o dia. O horário fora da semana normal vem numa pílula.
+  Recebe: dia (services.DiaDaEquipe); hoje; url.
+{% endcomment %}
+<c-vars dia hoje url />
+<li>
+  <a class="cartao cartao-link cartao-dia{% if dia.horario.fechada %} cartao-dia-fechado{% endif %}" href="{{ url }}">
+    <span class="cartao-dia-data">
+      <span>{% if dia.data == hoje %}Hoje{% else %}{{ dia.data|dia_da_semana }}{% endif %}</span>
+      <strong>{{ dia.data.day }}</strong>
+    </span>
+    <span class="cartao-dia-corpo">
+      <span class="cartao-dia-linha">
+        <strong>{% if dia.horario.fechada %}Fechada{% if dia.mesas %} · {% endif %}{% endif %}{% if dia.mesas %}{{ dia.mesas|length }} mesa{{ dia.mesas|length|pluralize }}{% elif not dia.horario.fechada and not dia.eventos %}Sem mesas{% endif %}{% if dia.eventos %}{% if dia.mesas or dia.horario.fechada %} · {% endif %}{{ dia.eventos|length }} evento{{ dia.eventos|length|pluralize }}{% endif %}</strong>
+        {% if dia.horario.fechada %}<span>{{ dia.horario.motivo }}</span>{% else %}<span{% if dia.horario.avisos %} class="cartao-dia-diferente"{% endif %}>{{ dia.horario.horario }}</span>{% endif %}
+      </span>
+      {% if dia.aberto or dia.ocupado %}
+        <span class="cartao-dia-barra" aria-hidden="true">
+          {% for faixa in dia.aberto %}<span style="left: {{ faixa.esquerda }}%; width: {{ faixa.largura }}%"></span>{% endfor %}
+          {% for faixa in dia.ocupado %}<span class="{% if faixa.evento %}cartao-dia-evento{% else %}cartao-dia-mesa{% endif %}" style="left: {{ faixa.esquerda }}%; width: {{ faixa.largura }}%; top: {{ faixa.topo }}%; height: {{ faixa.altura }}%"></span>{% endfor %}
+        </span>
+      {% endif %}
+    </span>
+    <c-icone nome="seta" />
+  </a>
+</li>
