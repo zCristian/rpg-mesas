@@ -318,6 +318,21 @@ class PaginasDaLojaTests(AreaTestCase):
         self.assertFormError(form, 'as_horas', 'Escolha outra hora.')
         self.assertFalse(DataDiferente.objects.exists())
 
+    def test_no_dia_fechado_a_tela_oferece_abrir_e_nao_fechar(self):
+        self.data(gravar=True)
+        resposta = self.client.get(self.url('dia', data=SEXTA))
+        self.assertNotContains(resposta, 'Fechar ou mudar o horário')
+        self.assertContains(resposta, '<button type="submit" class="btn btn-primary w-100">Reabrir a loja</button>', html=True)
+        self.assertContains(resposta, 'Abrir em outro horário')
+        form = self.client.get(self.url('fechar') + '?dia=2027-01-15').context['form']
+        self.assertEqual((form['tipo'].value(), form['das'].value(), form['as_horas'].value()), ('outro', '14:00', '22:00'))
+
+    def test_no_dia_em_que_a_loja_nao_abre_da_para_abrir_so_nele(self):
+        self.loja.horarios.filter(dia=6).delete()
+        resposta = self.client.get(self.url('dia', data=DOMINGO))
+        self.assertContains(resposta, 'Abrir nesse dia')
+        self.assertNotContains(resposta, 'Reabrir a loja')
+
     def test_reabrir_pela_tela(self):
         diferente = self.data(gravar=True)
         self.assertContains(self.client.get(self.url('dia', data=SEXTA)), 'Reabrir a loja</button>')

@@ -19,13 +19,20 @@
       {% elif dia.horario.fechada %}<p class="cabecalho-detalhe">A loja não abre</p>
       {% elif dia.horario.horario %}<p class="cabecalho-detalhe">Aberta {{ dia.horario.horario }}</p>{% endif %}
     </c-cabecalho>
+    {# Com a loja fechada, o que se quer é abrir: "Reabrir" (desfaz o fechamento) vem primeiro, como botão. #}
     <div class="acoes">
-      <a class="btn btn-light" href="{% url 'mesas:fechar' loja.slug %}?dia={{ dia.horario.data|date:'Y-m-d' }}">Fechar ou mudar o horário</a>
+      {% url 'mesas:fechar' loja.slug as url_de_mudar %}
+      {% if not dia.horario.fechada %}
+        <a class="btn btn-light" href="{{ url_de_mudar }}?dia={{ dia.horario.data|date:'Y-m-d' }}">Fechar ou mudar o horário</a>
+      {% endif %}
       {% for diferente in dia.diferentes %}
-        <c-botao url="{% url 'mesas:remover_data' loja.slug diferente.pk %}" classe="btn btn-sair w-100"
+        <c-botao url="{% url 'mesas:remover_data' loja.slug diferente.pk %}" classe="btn {% if dia.horario.fechada %}btn-primary{% else %}btn-sair{% endif %} w-100"
                  confirmar="Voltar ao horário normal?"
                  detalhe="{% if diferente.de != diferente.ate %}Vale de {{ diferente.de|dia_e_mes }} a {{ diferente.ate|dia_e_mes }}. {% endif %}As mesas canceladas não voltam.">{% if diferente.tipo == "outro" %}Desfazer esse horário{% else %}Reabrir a loja{% endif %}</c-botao>
       {% endfor %}
+      {% if dia.horario.fechada %}
+        <a class="btn btn-light" href="{{ url_de_mudar }}?dia={{ dia.horario.data|date:'Y-m-d' }}">{% if dia.diferentes %}Abrir em outro horário{% else %}Abrir nesse dia{% endif %}</a>
+      {% endif %}
     </div>
 
     {% if dia.eventos %}

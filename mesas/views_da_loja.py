@@ -4,7 +4,7 @@ Só a equipe entra; mudar a semana normal é só do dono (services.mudar_semana)
 As regras estão no services.py e o horário da loja, no horarios.py.
 """
 
-from datetime import timedelta
+from datetime import date, time, timedelta
 from functools import wraps
 
 from django.contrib import messages
@@ -76,11 +76,25 @@ def fechar(request, loja):
     parcial = pedido_parcial(request)
     hoje = timezone.localdate()
     form = DataDiferenteForm(request.GET) if parcial else DataDiferenteForm(
-        initial={'de': request.GET.get('dia', hoje.isoformat())})
+        initial=_sugestao(loja, request.GET.get('dia', ''), hoje))
     contexto = _contexto_de_fechar(loja, form)
     resposta = render(request, 'mesas/loja_fechar.html#atingidas' if parcial else 'mesas/loja_fechar.html', contexto)
     patch_vary_headers(resposta, ['HX-Request'])
     return resposta
+
+
+def _sugestao(loja, dia, hoje):
+    """Os valores que a tela traz. No dia fechado, já vem "Aberta em outro horário", com as horas da semana normal."""
+    try:
+        data = date.fromisoformat(dia)
+    except ValueError:
+        data = hoje
+    if not horarios.Expediente.da_loja(loja, data, data).dia(data).fechada:
+        return {'de': data}
+    normal = loja.horarios.filter(dia=data.weekday()).first()
+    abre, fecha = (normal.abre, normal.fecha) if normal else (time(14), time(22))
+    return {'de': data, 'tipo': DataDiferente.Tipo.OUTRO,
+            'das': abre.isoformat('minutes'), 'as_horas': fecha.isoformat('minutes')}
 
 
 def _gravar_data(request, loja):
