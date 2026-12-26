@@ -4,7 +4,8 @@ Decisões de 2026-12-22 (nota 05 do vault): o texto da mesa segue o exemplo
 aprovado, e a prévia mostra dia, horário, loja, vagas e custo.
 """
 
-from urllib.parse import quote
+from datetime import UTC
+from urllib.parse import quote, urlencode
 
 from .formatos import custo_resumido, dia_curto, dia_e_data, hora, horario, vagas
 from .services import Situacao
@@ -49,6 +50,22 @@ def texto_da_mesa(mesa, estado, url):
         linhas.append(f'{_SITUACAO_NO_WHATSAPP[estado.situacao]} · {custo_resumido(mesa)}')
     linhas.append(url)
     return '\n'.join(linhas)
+
+
+def link_da_agenda(mesa, url):
+    """Abre o Google Agenda com a mesa preenchida: a pessoa só confere e salva.
+
+    Sem pedir acesso à agenda no login. Em troca, o site não consegue mudar o
+    evento depois: por isso ele leva o link da mesa, para conferir antes de sair.
+    """
+    inicio, fim = (f'{momento.astimezone(UTC):%Y%m%dT%H%M%SZ}' for momento in (mesa.inicio, mesa.fim))
+    return 'https://calendar.google.com/calendar/render?' + urlencode({
+        'action': 'TEMPLATE',
+        'text': mesa.titulo_com_jogo,
+        'dates': f'{inicio}/{fim}',
+        'location': f'{mesa.loja.nome}, {mesa.loja.endereco}, {mesa.loja.cidade}',
+        'details': f'Antes de sair, confira se a mesa continua marcada: {url}',
+    })
 
 
 def texto_do_cancelamento(mesa, pessoa, url_da_loja):

@@ -9,7 +9,7 @@ import re
 from datetime import timedelta
 from decimal import Decimal
 from unittest import mock, skipUnless
-from urllib.parse import unquote
+from urllib.parse import parse_qsl, unquote
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -24,7 +24,7 @@ from mesas import services
 from mesas.formatos import hora
 from mesas.models import EventoLoja, Inscricao, Jogo, Loja, LojaMembro, Mesa
 
-from .base import assert_pedaco
+from .base import ANTES, LojaTestCase, as_, assert_pedaco
 
 HTMX = {'HX-Request': 'true'}
 
@@ -1120,3 +1120,43 @@ class PaginasDeErroTests(TestCase):
         for tipo in ('rede', 'site', 'pagina'):
             self.assertContains(resposta, f'<p data-tipo="{tipo}" hidden>', count=1)
         self.assertContains(resposta, 'js/envio.js')
+
+
+class PorNaAgendaTests(LojaTestCase):
+    """O botão abre o Google Agenda preenchido, só para quem tem lugar."""
+
+    BOTAO = 'Pôr no Google Agenda'
+
+    def setUp(self):
+        self.mesa = self.criar_mesa(as_(19), as_(22, 30), confirmados=1, espera=1, vagas=1, titulo='A torre')
+
+    def pagina(self, pessoa=None, agora=ANTES):
+        if pessoa:
+            self.client.force_login(pessoa)
+        with mock.patch('django.utils.timezone.now', return_value=agora):
+            return self.client.get(self.mesa.get_absolute_url())
+
+    def test_o_evento_vai_preenchido(self):
+        link = self.pagina(self.jogadores[0]).context['link_agenda']
+        endereco, _, dados = link.partition('?')
+        self.assertEqual(endereco, 'https://calendar.google.com/calendar/render')
+        self.assertEqual(dict(parse_qsl(dados)), {
+            'action': 'TEMPLATE', 'text': 'Tormenta20: A torre',
+            'dates': '20261210T220000Z/20261211T013000Z',  # 19h às 22h30 em São Paulo
+            'location': 'Dalaran, Rua, Joinville',
+            'details': f'Antes de sair, confira se a mesa continua marcada: http://testserver/m/{self.mesa.pk}/',
+        })
+
+    def test_so_para_quem_tem_lugar(self):
+        self.assertNotContains(self.pagina(), self.BOTAO)
+        self.assertContains(self.pagina(self.mestre), self.BOTAO)
+        self.assertContains(self.pagina(self.jogadores[0]), self.BOTAO)
+        self.assertNotContains(self.pagina(self.jogadores[1]), self.BOTAO)  # na espera
+        self.assertNotContains(self.pagina(self.jogadores[5]), self.BOTAO)  # fora da mesa
+
+    def test_some_com_o_checkin_aberto_e_na_cancelada(self):
+        self.assertContains(self.pagina(self.jogadores[0], agora=as_(17, 29)), self.BOTAO)
+        self.assertNotContains(self.pagina(self.jogadores[0], agora=as_(17, 30)), self.BOTAO)
+        self.mesa.status = self.mesa.Status.CANCELADA
+        self.mesa.save()
+        self.assertNotContains(self.pagina(self.jogadores[0]), self.BOTAO)

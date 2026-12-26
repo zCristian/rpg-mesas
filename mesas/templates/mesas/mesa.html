@@ -187,6 +187,10 @@
         <a class="btn btn-light{% if participacao.papel == 'confirmado' %} btn-lg{% endif %}" href="{{ link_whatsapp }}" target="_blank" rel="noopener">{% if participacao.papel == "confirmado" or participacao.papel == "organizador" %}Chamar amigos no WhatsApp{% else %}Compartilhar no WhatsApp{% endif %}</a>
       {% endif %}
 
+      {% if link_agenda %}
+        <a class="btn btn-light{% if participacao.papel == 'confirmado' %} btn-lg{% endif %}" href="{{ link_agenda }}" target="_blank" rel="noopener">Pôr no Google Agenda</a>
+      {% endif %}
+
       {% if acao == "sair" or acao == "sair_da_espera" %}
         <c-botao url="{% url 'mesas:sair' mesa.pk %}" alvo="#mesa-corpo" classe="btn btn-sair w-100"
                  confirmar="{% if acao == 'sair' %}Sair da mesa?{% else %}Sair da lista de espera?{% endif %}"

@@ -408,6 +408,9 @@ def _contexto_da_mesa(request, pk):
         'jogadores': jogadores,
         'url_de_entrar': _url_de_entrar(mesa),
         'link_whatsapp': compartilhar.link_whatsapp(compartilhar.texto_da_mesa(mesa, estado, url)),
+        # Só para quem tem lugar, até o check-in abrir: depois, a pessoa já está a caminho.
+        'link_agenda': (compartilhar.link_da_agenda(mesa, url)
+                        if participacao.tem_lugar and estado.aceita_inscricao and not participacao.checkin_aberto else ''),
         'previa': {
             'titulo': mesa.titulo_com_jogo,
             'descricao': compartilhar.previa_da_mesa(mesa, estado),
