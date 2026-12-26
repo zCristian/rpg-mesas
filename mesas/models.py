@@ -298,11 +298,71 @@ class Jogo(models.Model):
                   'sabe que jogo saiu da prateleira, o painel deixa este item fora dos sinais de exemplar.',
     )
 
+    sugerido = models.BooleanField(
+        'escrito por um jogador', default=False, db_default=False,
+        help_text='Veio de "Eu levo o jogo". Não aparece nas sugestões de criar mesa até a equipe pôr no acervo ou desmarcar aqui.',
+    )
+
     class Meta:
         ordering = ['nome']
 
     def __str__(self):
         return self.nome
+
+
+class JogoDaLoja(models.Model):
+    """Um jogo do acervo da loja: as cópias e a ficha (2026-12-25).
+
+    A ficha (pessoas, tempo, dificuldade) fica aqui, e não no Jogo, porque quem
+    a preenche é a equipe de cada loja, e uma não deve mudar a da outra.
+    """
+
+    class Dificuldade(models.TextChoices):
+        LEVE = 'leve', 'Leve'
+        MEDIO_LEVE = 'medio-leve', 'Médio-leve'
+        MEDIO = 'medio', 'Médio'
+        MEDIO_PESADO = 'medio-pesado', 'Médio-pesado'
+        PESADO = 'pesado', 'Pesado'
+
+    FACEIS = (Dificuldade.LEVE, Dificuldade.MEDIO_LEVE)
+
+    loja = models.ForeignKey(Loja, on_delete=models.CASCADE, related_name='acervo')
+    jogo = models.ForeignKey(Jogo, on_delete=models.PROTECT, related_name='nas_lojas')
+    copias = models.PositiveSmallIntegerField('cópias', default=1, validators=[MinValueValidator(1)])
+    na_estante = models.BooleanField(default=True, help_text='Desmarcado: falta peça, emprestado... Fica fora das buscas.')
+    pessoas_de = models.PositiveSmallIntegerField('pessoas, de', null=True, blank=True, validators=[MinValueValidator(1)])
+    pessoas_ate = models.PositiveSmallIntegerField('até', null=True, blank=True, validators=[MinValueValidator(1)])
+    minutos = models.PositiveSmallIntegerField('minutos de jogo', null=True, blank=True, validators=[MinValueValidator(1)])
+    dificuldade = models.CharField(max_length=12, choices=Dificuldade, blank=True, default='')
+
+    class Meta:
+        ordering = ['jogo__nome']
+        verbose_name = 'jogo do acervo'
+        verbose_name_plural = 'acervo'
+        constraints = [models.UniqueConstraint(fields=['loja', 'jogo'], name='acervo_um_por_jogo')]
+
+    def __str__(self):
+        return self.jogo.nome
+
+    def clean(self):
+        if self.pessoas_de and self.pessoas_ate and self.pessoas_de > self.pessoas_ate:
+            raise ValidationError({'pessoas_ate': 'Precisa ser igual ou maior que o mínimo.'})
+
+    @property
+    def duracao(self):
+        return timedelta(minutes=self.minutos or 0)
+
+    @property
+    def facil(self):
+        return self.dificuldade in self.FACEIS
+
+    @property
+    def para_quem(self):
+        if not self.dificuldade:
+            return ''
+        if self.facil:
+            return 'Fácil de aprender'
+        return 'Pede alguma prática' if self.dificuldade == self.Dificuldade.MEDIO else 'Para quem já joga'
 
 
 def gerar_checkin_token():
@@ -343,6 +403,10 @@ class Mesa(models.Model):
         help_text='Quantos jogadores a mesa aceita, sem contar o organizador.',
     )
     nivel = models.CharField('nível', max_length=10, choices=Nivel, default=Nivel.TODOS)
+    leva_o_jogo = models.BooleanField(
+        'quem organiza leva o jogo', default=False, db_default=False,
+        help_text='O jogo não sai da estante da loja, então não conta nas cópias.',
+    )
     status = models.CharField(max_length=10, choices=Status, default=Status.ABERTA)
     cancelada_pela_loja = models.BooleanField(
         default=False,

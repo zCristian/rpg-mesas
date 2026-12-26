@@ -2,7 +2,7 @@ from datetime import date
 
 from django.urls import path, register_converter
 
-from . import views, views_da_loja
+from . import views, views_da_loja, views_do_acervo
 
 
 class Data:
@@ -35,6 +35,15 @@ urlpatterns = [
     path('l/<slug:slug>/ajustes/', views_da_loja.ajustes, name='ajustes'),
     path('l/<slug:slug>/ajustes/semana/', views_da_loja.semana, name='semana'),
     path('l/<slug:slug>/ajustes/datas/<int:pk>/remover/', views_da_loja.remover_data, name='remover_data'),
+    # O acervo: primeiro para quem joga, depois para a equipe.
+    path('l/<slug:slug>/jogos/', views_do_acervo.perguntas, name='jogos'),
+    path('l/<slug:slug>/jogos/todos/', views_do_acervo.todos, name='jogos_todos'),
+    path('l/<slug:slug>/jogos/j/<slug:jogo>/', views_do_acervo.jogo, name='jogo'),
+    path('l/<slug:slug>/acervo/', views_do_acervo.cuidar, name='acervo'),
+    path('l/<slug:slug>/acervo/adicionar/', views_do_acervo.adicionar, name='acervo_adicionar'),
+    path('l/<slug:slug>/acervo/colar/', views_do_acervo.colar, name='acervo_colar'),
+    path('l/<slug:slug>/acervo/<int:pk>/', views_do_acervo.editar, name='acervo_editar'),
+    path('l/<slug:slug>/acervo/<int:pk>/mudar/', views_do_acervo.mudar, name='acervo_mudar'),
     path('m/<int:pk>/', views.mesa, name='mesa'),
     path('m/<int:pk>/entrar/', views.entrar, name='entrar'),
     path('m/<int:pk>/sair/', views.sair, name='sair'),

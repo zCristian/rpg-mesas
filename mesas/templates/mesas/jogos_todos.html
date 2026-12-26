@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load formularios %}
+{% comment %}
+  Todos os jogos da loja, com busca e filtros (views_do_acervo.todos). As linhas
+  ("#linhas") são as mesmas da página das perguntas.
+{% endcomment %}
+{% block title %}Jogos · {{ loja.nome }} · Vai Rolar{% endblock %}
+{% block head %}{% if loja.demonstracao %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
+{% block faixa %}{% if loja.demonstracao %}<c-aviso-demo />{% endif %}{% endblock %}
+
+{% block content %}
+  <div class="area-da-loja">
+    <a class="voltar" href="{% url 'mesas:jogos' loja.slug %}">← O que dá para jogar?</a>
+    <c-cabecalho titulo="Jogos da loja" />
+    <form class="formulario" method="get" hx-get="{% url 'mesas:jogos_todos' loja.slug %}" hx-target="#resultado" hx-swap="outerHTML"
+          hx-trigger="change, submit, input changed delay:300ms from:#id_busca" hx-replace-url="true">
+      <c-campo :campo="form.busca" sem_rotulo />
+      <c-campo :campo="form.pessoas" />
+      <div class="escolhas-opcoes">
+        <div class="escolha">{{ form.hora }}<label for="{{ form.hora.id_for_label }}">{{ form.hora.label }}</label></div>
+        <div class="escolha">{{ form.facil }}<label for="{{ form.facil.id_for_label }}">{{ form.facil.label }}</label></div>
+      </div>
+      <noscript><button type="submit" class="btn btn-primary w-100">Procurar</button></noscript>
+    </form>
+    {% partialdef resultado inline %}
+    <section id="resultado" class="secao">
+      {% if mais_jogados %}
+        <h2>Mais jogados <span class="nota">nas últimas 4 semanas</span></h2>
+        {% include "mesas/jogos_todos.html#linhas" with jogos=mais_jogados ranking=True %}
+      {% endif %}
+      <h2 role="status">{% if jogos %}{{ jogos|length }} jogo{{ jogos|length|pluralize }}{% else %}Nenhum jogo encontrado{% endif %}</h2>
+      {% if jogos %}{% partial linhas %}{% else %}<p class="nota">Mude a busca, ou leve o seu jogo.</p>{% endif %}
+    </section>
+    {% endpartialdef %}
+    {% if loja.demonstracao %}<p class="nota mt-4">Demonstração: a loja ainda não conferiu esta lista.</p>{% endif %}
+  </div>
+{% endblock %}
+{% partialdef linhas %}
+<ul class="lista-jogos cartao-painel">
+  {% for jogo in jogos %}
+    <li><a href="{% url 'mesas:jogo' loja.slug jogo.item.jogo.slug %}">
+      <span class="lista-jogos-nome"><strong>{{ jogo.item.jogo.nome }}</strong>{% if jogo.ficha %}<span class="nota">{{ jogo.ficha }}</span>{% endif %}</span>
+      {% if ranking %}<span class="lista-jogos-mesa">{{ jogo.vezes }} mesa{{ jogo.vezes|pluralize }}</span>{% elif jogo.mesa %}<span class="lista-jogos-mesa">{{ jogo.mesa }}</span>{% endif %}
+      <c-icone nome="seta" />
+    </a></li>
+  {% endfor %}
+</ul>
+{% endpartialdef %}

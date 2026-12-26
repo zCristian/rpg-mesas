@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% comment %} Colar a lista de jogos da loja: o primeiro toque mostra o que o site entendeu, o segundo grava. {% endcomment %}
+{% block title %}Colar uma lista · {{ loja.nome }} · Vai Rolar{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+  <div class="area-da-loja">
+    <a class="voltar" href="{% url 'mesas:acervo' loja.slug %}">← Jogos da loja</a>
+    <c-cabecalho titulo="Colar uma lista" />
+    <form class="formulario" method="post" novalidate>
+      {% csrf_token %}
+      <c-campo :campo="form.lista" />
+      <button type="submit" name="acao" value="conferir" class="btn {% if linhas %}btn-light{% else %}btn-primary btn-lg{% endif %} w-100">{% if linhas %}Conferir de novo{% else %}Conferir{% endif %}</button>
+      {% if linhas %}
+        <section aria-labelledby="entendi">
+          <h2 id="entendi" role="status">{{ linhas|length }} jogo{{ linhas|length|pluralize }}{% if novos != linhas|length %}, {{ novos }} novo{{ novos|pluralize }}{% endif %}</h2>
+          <ul class="lista-colada cartao-painel">
+            {% for linha in linhas %}<li><strong>{{ linha.nome }}</strong><span class="nota">{% if linha.item and not linha.copias %}já está no acervo{% elif linha.item %}já está · fica com {{ linha.copias }}{% else %}{{ linha.copias|default:1 }} cópia{{ linha.copias|default:1|pluralize }}{% endif %}</span></li>{% endfor %}
+          </ul>
+        </section>
+        <button type="submit" name="acao" value="adicionar" class="btn btn-primary btn-lg w-100">Adicionar ao acervo</button>
+      {% endif %}
+    </form>
+  </div>
+{% endblock %}

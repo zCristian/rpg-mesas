@@ -48,6 +48,8 @@
 .checkin .btn-light,
 .confirmacao .btn-light,
 .lista-avisar .btn-light,
+.lista-acervo .btn-light,
+.perguntas .btn-light,
 .pedir-celular .btn-light,
 .linha-painel .btn-light {
   --bs-btn-bg: var(--rm-papel);

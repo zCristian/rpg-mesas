@@ -1,0 +1,137 @@
+/*
+ * O acervo da loja: procurar um jogo, a ficha dele e as telas da equipe.
+ */
+
+.perguntas {
+  padding: 1.125rem 1rem 1.375rem;
+}
+
+ul.lista-jogos.cartao-painel,
+ul.lista-acervo.cartao-painel,
+ul.lista-colada.cartao-painel {
+  margin: 0;
+  padding: 0 1rem;
+  list-style: none;
+}
+
+.lista-jogos > li + li,
+.lista-acervo > li + li,
+.lista-colada > li + li {
+  border-top: 1px solid var(--rm-borda);
+}
+
+.lista-jogos a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 4.125rem;
+  padding: 0.5rem 0;
+  color: var(--rm-tinta);
+  text-decoration: none;
+}
+
+.lista-jogos-nome {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lista-jogos-nome strong,
+.lista-colada strong {
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.lista-jogos a:hover strong {
+  color: var(--rm-principal);
+}
+
+.lista-jogos-mesa {
+  flex: none;
+  color: var(--rm-principal-escuro);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.lista-jogos .icone {
+  flex: none;
+  color: var(--rm-contexto);
+}
+
+.ficha.ficha-jogo {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 1.25rem;
+}
+
+/* A equipe: uma linha por jogo, com as cópias. */
+.lista-acervo form {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 4.875rem;
+  padding: 0.5rem 0;
+}
+
+.lista-acervo-nome {
+  display: grid;
+  flex: 1;
+  justify-items: start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lista-acervo-nome a {
+  color: var(--rm-tinta);
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.lista-acervo-estante {
+  position: relative;
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  color: var(--rm-principal);
+  font-size: 0.875rem;
+  text-decoration: underline;
+}
+
+.lista-acervo .btn {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+}
+
+.lista-acervo-copias {
+  min-width: 1.75rem;
+  text-align: center;
+}
+
+.lista-colada > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+}
+
+.lista-colada .nota {
+  flex: none;
+}
+
+/* Dentro do cartão branco, a peça fica com a cor da página. */
+.perguntas .escolha > :not(:checked) + label {
+  background: var(--bs-body-bg);
+}
+
+/* A lista completa, depois dos mais jogados. */
+.lista-jogos + h2 {
+  margin-top: 1.75rem;
+}
+
+h2 > .nota {
+  font-weight: 400;
+}

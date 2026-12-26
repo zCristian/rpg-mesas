@@ -14,10 +14,12 @@ from datetime import date, datetime, time, timedelta
 
 from django import forms
 from django.core.exceptions import ValidationError
+from django.db import models
 from django.utils import timezone
 
 from config.palavras import sem_palavra_impropria
 
+from . import acervo
 from .formatos import data_completa, hora_do_relogio
 from .formatos import duracao as formatar_duracao
 from .models import Jogo, Loja, Mesa
@@ -49,7 +51,17 @@ def _rotulo_do_dia(dia, hoje):
     return f'{proximos[dia]}, {dia:%d/%m/%Y}' if dia in proximos else data_completa(dia)
 
 
+class DeQuem(models.TextChoices):
+    LOJA = 'loja', 'Da loja'
+    EU = 'eu', 'Eu levo o jogo'
+
+
 class MesaForm(forms.Form):
+    """Numa loja com acervo, o jogo é escrito, com sugestões, e a pessoa diz de quem ele é.
+
+    Sem acervo, é a lista do catálogo, como antes: a loja não disse o que tem.
+    """
+
     loja = forms.ModelChoiceField(Loja.objects.order_by('nome'), empty_label=None)
     jogo = forms.ChoiceField(
         help_text='Não achou o jogo? Peça para a loja incluir.', error_messages={'required': 'Escolha o jogo.'},
@@ -92,15 +104,56 @@ class MesaForm(forms.Form):
         hoje = timezone.localdate(agora or timezone.now())
         dias = (hoje + timedelta(days=n) for n in range(ANTECEDENCIA_MAXIMA.days + 1))
         self.fields['dia'].choices = [(dia.isoformat(), _rotulo_do_dia(dia, hoje)) for dia in dias]
+        if loja := self._loja_com_acervo():
+            self._escrever_o_jogo(loja)
+            return
         # Jogos agrupados por tipo: RPG primeiro, depois tabuleiro.
-        jogos = Jogo.objects.order_by('nome')
+        jogos = Jogo.objects.filter(sugerido=False).order_by('nome')
         self.fields['jogo'].choices = [('', 'Escolha o jogo')] + [
             (rotulo, [(str(jogo.pk), jogo.nome) for jogo in jogos if jogo.tipo == valor])
             for valor, rotulo in Jogo.Tipo.choices
         ]
 
+    def _loja_com_acervo(self):
+        valor = self['loja'].value()
+        pk = getattr(valor, 'pk', valor)
+        loja = Loja.objects.filter(pk=pk).first() if str(pk).isdigit() else None
+        return loja if loja and loja.acervo.exists() else None
+
+    def _escrever_o_jogo(self, loja):
+        self.fields = {
+            'loja': self.fields['loja'],
+            'de_quem': forms.ChoiceField(label='De quem é o jogo?', choices=DeQuem, initial=DeQuem.LOJA, widget=forms.RadioSelect),
+            'jogo': forms.CharField(
+                max_length=acervo.NOME_MAXIMO, error_messages={'required': 'Escreva o nome do jogo.'},
+                widget=forms.TextInput(attrs={'placeholder': 'Comece a escrever', 'autocomplete': 'off'}),
+            ),
+            # Só aparece com "Eu levo o jogo" (criar_mesa.css) e só vale para um nome que o site não conhece.
+            'tipo': forms.ChoiceField(choices=Jogo.Tipo, initial=Jogo.Tipo.RPG, required=False, widget=forms.RadioSelect),
+        } | {nome: campo for nome, campo in self.fields.items() if nome not in ('loja', 'jogo')}
+        catalogo = Jogo.objects.filter(sugerido=False)
+        na_estante = catalogo.filter(models.Q(nas_lojas__loja=loja, nas_lojas__na_estante=True) | models.Q(variados=True)).distinct()
+        self.sugestoes = {DeQuem.LOJA: list(na_estante), DeQuem.EU: list(catalogo.filter(variados=False))}
+        levo = self['de_quem'].value() == DeQuem.EU
+        self.fields['jogo'].widget.attrs['list'] = f'jogos-{DeQuem.EU if levo else DeQuem.LOJA}'
+        self.com_acervo = True
+
+    com_acervo = False
+
     def clean_jogo(self):
-        return Jogo.objects.get(pk=self.cleaned_data['jogo'])
+        if not self.com_acervo:
+            return Jogo.objects.get(pk=self.cleaned_data['jogo'])
+        nome = ' '.join(self.cleaned_data['jogo'].split())
+        if self.cleaned_data.get('de_quem') == DeQuem.EU:
+            if jogo := acervo.jogo_do_catalogo(nome):
+                return jogo
+            sem_palavra_impropria(nome)
+            # Ainda não grava: quem grava é o services.criar_mesa, junto com a mesa.
+            return Jogo(nome=nome, tipo=self.data.get('tipo') if self.data.get('tipo') in Jogo.Tipo.values else Jogo.Tipo.RPG, sugerido=True)
+        procurado = acervo.chave(nome)
+        if jogo := next((j for j in self.sugestoes[DeQuem.LOJA] if acervo.chave(j.nome) == procurado), None):
+            return jogo
+        raise ValidationError(f'A loja não tem {nome} na estante. Escolha outro ou toque em "Eu levo o jogo".', code='fora_da_estante')
 
     def inicio_e_fim(self):
         """Início e fim no fuso da loja (America/Sao_Paulo), a partir de dia, horário e duração."""
@@ -116,6 +169,7 @@ class MesaForm(forms.Form):
             'loja': dados['loja'], 'jogo': dados['jogo'], 'titulo': dados['titulo'].strip(),
             'descricao': dados['descricao'].strip(), 'inicio': inicio, 'fim': fim,
             'vagas': dados['vagas'], 'nivel': dados['nivel'],
+            'leva_o_jogo': dados.get('de_quem') == DeQuem.EU,
         }
 
     def mostrar_recusa(self, erro: ValidationError):

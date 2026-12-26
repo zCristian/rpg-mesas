@@ -37,6 +37,7 @@ from django.utils import timezone
 
 from . import formatos
 from .horarios import Aviso, DiaDaLoja, Expediente
+from .acervo import guardar_jogo
 from .models import (
     JANELA_CHECKIN, TRAVA_SAIDA, AvisoDeCancelamento, DataDiferente, EventoLoja, HorarioDaSemana, Inscricao, Jogo, Loja, Mesa,
 )
@@ -444,7 +445,7 @@ def _recusar_conflito(outra, quem='Você'):
 
 @transaction.atomic
 def criar_mesa(*, organizador, loja, jogo, titulo, inicio, fim, vagas,
-               nivel=Mesa.Nivel.TODOS, descricao='', agora=None):
+               nivel=Mesa.Nivel.TODOS, descricao='', leva_o_jogo=False, agora=None):
     """Cria e publica a mesa (sem aprovação da loja, decisão de 2026-12-22).
 
     Precisa começar no futuro, até 30 dias à frente, e caber inteira no
@@ -459,8 +460,10 @@ def criar_mesa(*, organizador, loja, jogo, titulo, inicio, fim, vagas,
     if inicio > agora + ANTECEDENCIA_MAXIMA:
         raise OperacaoRecusada('Dá para marcar mesas até 30 dias à frente.', code='longe_demais')
 
+    if jogo.pk is None:  # "Eu levo o jogo", com um nome novo. Se a mesa for recusada, ele some junto.
+        jogo = guardar_jogo(jogo)
     mesa = Mesa(
-        loja=loja, jogo=jogo, organizador=organizador, titulo=titulo, descricao=descricao,
+        loja=loja, jogo=jogo, leva_o_jogo=leva_o_jogo, organizador=organizador, titulo=titulo, descricao=descricao,
         inicio=inicio, fim=fim, vagas=vagas, nivel=nivel,
     )
     mesa.full_clean()  # regras de uma linha só: vagas + 1 ≤ lugares, fim depois do início

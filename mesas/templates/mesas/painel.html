@@ -16,6 +16,7 @@
   <div class="area-atalhos">
     <a class="btn btn-light" href="{% url 'mesas:dias' loja.slug %}">Próximos dias</a>
     <a class="btn btn-light" href="{% url 'mesas:ajustes' loja.slug %}">Ajustes</a>
+    <a class="btn btn-light btn-sm" href="{% url 'mesas:acervo' loja.slug %}">Jogos</a>
   </div>
   {% if falta_avisar %}<div class="acoes"><a class="btn btn-primary" href="{% url 'mesas:avisar' loja.slug %}">Avisar {{ falta_avisar }} pessoa{{ falta_avisar|pluralize }} de mesa cancelada</a></div>{% endif %}
 

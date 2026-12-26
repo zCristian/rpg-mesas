@@ -8,6 +8,7 @@
 {% block head %}
   <meta name="robots" content="noindex">
   <script src="{% static 'js/passos.js' %}" defer></script>
+  {% if form.com_acervo %}<script src="{% static 'js/de_quem.js' %}" defer></script>{% endif %}
   {% if abertas %}<script src="{% static 'js/horarios.js' %}" defer></script>{% endif %}
 {% endblock %}
 {% block content %}
@@ -23,7 +24,14 @@
       {% for erro in form.non_field_errors %}<div class="alert alert-danger mb-0" role="alert">{{ erro }}</div>{% endfor %}
 
       <c-campo :campo="form.loja" />
-      <c-campo :campo="form.jogo" />
+      {% if form.com_acervo %}
+        <c-campo :campo="form.de_quem" />
+        <c-campo :campo="form.jogo" />
+        {% for de_quem, jogos in form.sugestoes.items %}<datalist id="jogos-{{ de_quem }}">{% for jogo in jogos %}<option value="{{ jogo.nome }}"></option>{% endfor %}</datalist>{% endfor %}
+        <div class="so-se-levo"><c-campo :campo="form.tipo" /></div>
+      {% else %}
+        <c-campo :campo="form.jogo" />
+      {% endif %}
       <c-campo :campo="form.titulo" />
 
       <div class="campos-linha campos-quando">
@@ -61,6 +69,9 @@
             </p>
           {% endwith %}
 
+          {% if estimativa.copias %}
+            <div class="alert alert-secondary mb-0" role="status"><strong>{{ estimativa.copias }}</strong> Você pode criar assim mesmo e combinar com a loja.</div>
+          {% endif %}
           {% if estimativa.fechada %}
             <div class="alert alert-danger mb-0" role="alert">{{ estimativa.fechada }}</div>
           {% elif estimativa.conflito %}

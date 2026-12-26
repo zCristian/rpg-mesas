@@ -43,3 +43,8 @@
   margin-top: 0.1rem;
   text-wrap: balance;
 }
+
+/* O tipo do jogo só interessa a quem leva um jogo que o site pode não conhecer. */
+.formulario:not(:has([name="de_quem"][value="eu"]:checked)) .so-se-levo {
+  display: none;
+}

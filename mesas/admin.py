@@ -15,7 +15,7 @@ from django.utils import timezone
 
 from . import services
 from .management.commands.seed_demo import LOJA as LOJA_DA_DEMO
-from .models import DataDiferente, EventoLoja, HorarioDaSemana, Inscricao, Jogo, Loja, LojaMembro, Mesa
+from .models import DataDiferente, EventoLoja, HorarioDaSemana, Inscricao, Jogo, JogoDaLoja, Loja, LojaMembro, Mesa
 
 admin.site.site_header = 'Vai Rolar — administração'
 admin.site.site_title = 'Vai Rolar'
@@ -216,3 +216,11 @@ def avisar_promovidas(request, model_admin, promovidas):
     if promovidas:
         nomes = ', '.join(f'{i.usuario.nome_publico} ({i.mesa})' for i in promovidas)
         model_admin.message_user(request, f'Saíram da lista de espera e entraram na mesa: {nomes}.', messages.SUCCESS)
+
+
+@admin.register(JogoDaLoja)
+class JogoDaLojaAdmin(admin.ModelAdmin):
+    list_display = ['jogo', 'loja', 'copias', 'na_estante', 'pessoas_de', 'pessoas_ate', 'minutos', 'dificuldade']
+    list_filter = ['loja', 'na_estante', 'dificuldade']
+    list_select_related = ['jogo', 'loja']
+    search_fields = ['jogo__nome']

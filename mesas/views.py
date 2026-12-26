@@ -25,8 +25,8 @@ from django.views.decorators.http import require_POST
 
 from contas.celular import CelularForm
 
-from . import catalogo, compartilhar, demo, qr, services
-from .forms import MesaForm
+from . import acervo, catalogo, compartilhar, demo, qr, services
+from .forms import DeQuem, MesaForm
 from .horarios import Expediente
 from .models import Inscricao, Jogo, Loja, Mesa
 from .painel import PERIODO_PADRAO, PERIODOS, painel_da_loja, periodo_por_semanas
@@ -73,6 +73,7 @@ def loja(request, slug):
     contexto = {
         'loja': loja,
         'e_da_equipe': loja.e_da_equipe(request.user),  # mostra o link do painel
+        'tem_acervo': loja.acervo.exists(),
         'agenda': agenda,
         'sem_mesas': not any(dia.itens for dia in agenda),  # só avisos da loja também conta como vazia
         'hoje': timezone.localdate(agora),
@@ -259,7 +260,9 @@ def criar_mesa(request):
     dia, horario = hoje + timedelta(days=1), time(19)
     if loja_inicial:  # o primeiro dia em que ela abre; no domingo, até as 20h, sugere 17h
         dia, horario = expedientes[loja_inicial.pk].sugestao(dia, ultimo, horario, timedelta(hours=3))
+    jogo = Jogo.objects.filter(slug=request.GET.get('jogo', '')).first()  # veio da página do jogo, no acervo
     form = MesaForm(request.POST or None, initial={
+        'jogo': jogo and jogo.nome,
         'loja': loja_inicial, 'dia': dia, 'horario': horario.isoformat('minutes'),
     })
     if request.method == 'POST' and form.is_valid():
@@ -273,11 +276,11 @@ def criar_mesa(request):
     estimativa = _estimativa(MesaForm({nome: form[nome].value() for nome in form.fields}), request.user)
     if estimativa and form.has_error('horario'):
         # A recusa (loja cheia, conflito) já está no campo do horário: não repete na caixa.
-        estimativa |= {'conflito': None, 'livres': None, 'fechada': ''}
+        estimativa |= {'conflito': None, 'livres': None, 'fechada': '', 'copias': ''}
     elif estimativa and request.method == 'GET':
         # O dia e o horário ainda são os sugeridos: só o custo. Os avisos de conflito
         # e de lugares vêm quando a pessoa mexe no formulário (estimativa_da_mesa).
-        estimativa |= {'conflito': None, 'livres': None, 'fechada': ''}
+        estimativa |= {'conflito': None, 'livres': None, 'fechada': '', 'copias': ''}
     return render(request, 'mesas/criar_mesa.html', {
         'form': form, 'estimativa': estimativa,
         # O static/js/horarios.js só deixa escolher os dias e as horas em que a loja abre.
@@ -327,6 +330,8 @@ def _estimativa(form, usuario):
             'livres': livres,
             'jogadores_livres': max(livres - 1, 0),  # o organizador ocupa um lugar
             'conflito': services.conflito_de_horario(usuario, inicio, fim),
+            'copias': (acervo.aviso_de_copias(loja, dados['jogo'], inicio, fim)
+                       if form.com_acervo and 'jogo' in dados and dados['de_quem'] == DeQuem.LOJA else ''),
         }
     else:
         inicio = timezone.now()

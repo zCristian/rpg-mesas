@@ -52,7 +52,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from mesas.horarios import Expediente
-from mesas.models import EventoLoja, HorarioDaSemana, Inscricao, Jogo, Loja, LojaMembro, Mesa
+from mesas.models import EventoLoja, HorarioDaSemana, Inscricao, Jogo, JogoDaLoja, Loja, LojaMembro, Mesa
 from mesas.services import pico_de_ocupacao
 
 LOJA = {
@@ -84,6 +84,33 @@ JOGOS = [  # slug, nome, tipo, variados (a mesa escolhe o jogo na hora)
     ('azul', 'Azul', Jogo.Tipo.TABULEIRO, False),
     ('dixit', 'Dixit', Jogo.Tipo.TABULEIRO, False),
     ('ticket-to-ride', 'Ticket to Ride', Jogo.Tipo.TABULEIRO, False),
+    ('7-wonders-duel', '7 Wonders Duel', Jogo.Tipo.TABULEIRO, False),
+    ('agricola', 'Agricola', Jogo.Tipo.TABULEIRO, False),
+    ('blood-rage', 'Blood Rage', Jogo.Tipo.TABULEIRO, False),
+    ('camel-up', 'Camel Up', Jogo.Tipo.TABULEIRO, False),
+    ('carcassonne', 'Carcassonne', Jogo.Tipo.TABULEIRO, False),
+    ('pandemic', 'Pandemic', Jogo.Tipo.TABULEIRO, False),
+    ('saboteur', 'Saboteur', Jogo.Tipo.TABULEIRO, False),
+    ('splendor', 'Splendor', Jogo.Tipo.TABULEIRO, False),
+    ('zombie-dice', 'Zombie Dice', Jogo.Tipo.TABULEIRO, False),
+]
+# 15 jogos variados, para cada filtro ter o que mostrar: só para 2, para 6 ou mais, rápidos, difíceis.
+ACERVO = [  # slug, cópias (inventadas), pessoas de e até, minutos, dificuldade
+    ('catan', 2, 3, 4, 90, JogoDaLoja.Dificuldade.MEDIO_LEVE),
+    ('terraforming-mars', 1, 1, 5, 120, JogoDaLoja.Dificuldade.MEDIO_PESADO),
+    ('7-wonders', 1, 2, 7, 30, JogoDaLoja.Dificuldade.MEDIO_LEVE),
+    ('azul', 1, 2, 4, 45, JogoDaLoja.Dificuldade.LEVE),
+    ('dixit', 1, 3, 6, 30, JogoDaLoja.Dificuldade.LEVE),
+    ('ticket-to-ride', 1, 2, 5, 60, JogoDaLoja.Dificuldade.LEVE),
+    ('7-wonders-duel', 1, 2, 2, 30, JogoDaLoja.Dificuldade.MEDIO_LEVE),
+    ('agricola', 1, 1, 4, 120, JogoDaLoja.Dificuldade.MEDIO),
+    ('blood-rage', 1, 2, 4, 90, JogoDaLoja.Dificuldade.MEDIO),
+    ('camel-up', 1, 3, 8, 45, JogoDaLoja.Dificuldade.LEVE),
+    ('carcassonne', 1, 2, 5, 45, JogoDaLoja.Dificuldade.LEVE),
+    ('pandemic', 1, 2, 4, 60, JogoDaLoja.Dificuldade.MEDIO_LEVE),
+    ('saboteur', 1, 3, 10, 30, JogoDaLoja.Dificuldade.LEVE),
+    ('splendor', 1, 2, 4, 30, JogoDaLoja.Dificuldade.LEVE),
+    ('zombie-dice', 1, 2, 99, 20, JogoDaLoja.Dificuldade.LEVE),
 ]
 
 EQUIPE = ('equipe.dalaran', 'Equipe', 'Dalaran')
@@ -192,6 +219,12 @@ CASOS = [  # Ordem Paranormal da Camila, na mesma ordem
     'O colégio interno', 'A fazenda', 'O arquivo perdido', 'O primeiro caso',
 ]
 
+DOMINGOS = {  # semanas atrás: o jogo da tarde de domingo, o título e as vagas (o que o jogo aceita)
+    1: ('7-wonders', 'Domingo de 7 Wonders', 6), 2: ('camel-up', 'Corrida de camelos', 7),
+    3: ('7-wonders', 'Domingo de 7 Wonders', 6), 4: ('tabuleiro-variados', 'Tarde de jogos de tabuleiro', 7),
+    5: ('camel-up', 'Corrida de camelos', 7), 6: ('dixit', 'Domingo de Dixit', 5),
+}
+
 
 def historico():
     """As 8 semanas passadas, uma semana por vez (1 = a semana passada).
@@ -213,12 +246,13 @@ def historico():
                    publico='voltam'),
         ]
         if n <= 6:  # o tabuleiro começou duas semanas depois
+            jogo, titulo, vagas = DOMINGOS[n]
             sessoes += [
                 Sessao('sab', n, '14:00', '17:00', 'catan', 'Tarde de Catan', 'larissa.costa',
                        vagas=3, confirmados=3, espera=3 if n <= 2 else 2 if n <= 4 else 1,
                        faltas=1 if n == 4 else 0, publico='fieis'),
-                Sessao('dom', n, '15:00', '18:00', 'tabuleiro-variados', 'Tarde de jogos de tabuleiro',
-                       'larissa.costa', vagas=7, confirmados=0 if n == 4 else 4 + n % 3, faltas=1 if n in (1, 5) else 0,
+                Sessao('dom', n, '15:00', '18:00', jogo, titulo,
+                       'larissa.costa', vagas=vagas, confirmados=0 if n == 4 else 4 + n % 3, faltas=1 if n in (1, 5) else 0,
                        publico='voltam', cancelada=n == 4),
             ]
         if n in (2, 3, 5):
@@ -331,6 +365,7 @@ class Command(BaseCommand):
             # o horário, se faltar: a loja que já existia é de antes da área da loja (2026-12-25).
             self.manter = True
             self.cadastrar_horarios(loja)
+            self.cadastrar_acervo(loja, self.criar_jogos())
             self.stdout.write('Loja demo já tem dados; nada a fazer.')
             return
         if renovar and loja and loja.demo_renovada_em == self.hoje:
@@ -352,6 +387,7 @@ class Command(BaseCommand):
         self.cadastrar_horarios(loja)
         self.apagar_a_agenda(loja)
         jogos = self.criar_jogos()
+        self.cadastrar_acervo(loja, jogos)
         self.usuarios = self.criar_usuarios(loja)
 
         # Eventos primeiro: na vida real são marcados antes das mesas. Na semana das festas
@@ -447,6 +483,13 @@ class Command(BaseCommand):
                 jogos[slug], _ = Jogo.objects.update_or_create(
                     slug=slug, defaults={'nome': nome, 'tipo': tipo, 'variados': variados})
         return jogos
+
+    def cadastrar_acervo(self, loja, jogos):
+        """Uns poucos jogos de exemplo, só se a loja ainda não tem nenhum: a equipe pode ter posto os dela."""
+        if not loja.acervo.exists():
+            JogoDaLoja.objects.bulk_create(
+                JogoDaLoja(loja=loja, jogo=jogos[slug], copias=copias, pessoas_de=de, pessoas_ate=ate, minutos=minutos, dificuldade=dificuldade)
+                for slug, copias, de, ate, minutos, dificuldade in ACERVO)
 
     def criar_usuarios(self, loja):
         User = get_user_model()

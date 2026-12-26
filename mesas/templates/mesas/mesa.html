@@ -97,8 +97,9 @@
   </div>
   {% endpartialdef %}
 
-  {% if mesa.descricao %}
+  {% if mesa.descricao or mesa.leva_o_jogo %}
     <c-secao titulo="Sobre a mesa" nome="sobre">
+      {% if mesa.leva_o_jogo %}<p>{% if participacao.papel == "organizador" %}Você{% else %}{{ mesa.organizador.nome_publico }}{% endif %} leva o jogo.</p>{% endif %}
       {{ mesa.descricao|linebreaks }}
     </c-secao>
   {% endif %}

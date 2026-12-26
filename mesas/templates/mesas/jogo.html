@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load formatos %}
+{% comment %} Um jogo do acervo: a ficha, criar mesa com ele e as próximas mesas (views_do_acervo.jogo). {% endcomment %}
+{% block title %}{{ item.jogo.nome }} · {{ loja.nome }} · Vai Rolar{% endblock %}
+{% block head %}{% if loja.demonstracao %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
+{% block faixa %}{% if loja.demonstracao %}<c-aviso-demo />{% endif %}{% endblock %}
+
+{% block content %}
+  <div class="area-da-loja">
+    <a class="voltar" href="{% url 'mesas:jogos' loja.slug %}">← Jogos da {{ loja.nome }}</a>
+    <c-cabecalho :titulo="item.jogo.nome" />
+    <dl class="ficha ficha-jogo">
+      {% if pessoas %}<div><dt>Pessoas</dt><dd class="ficha-valor">{{ pessoas }}</dd></div>{% endif %}
+      {% if item.minutos %}<div><dt>Tempo</dt><dd class="ficha-valor">{{ item.duracao|duracao }}</dd></div>{% endif %}
+      {% if item.para_quem %}<div><dt>Para quem</dt><dd class="ficha-valor">{{ item.para_quem }}</dd></div>{% endif %}
+      <div><dt>Na loja</dt><dd class="ficha-valor">{% if item.na_estante %}{{ item.copias }} cópia{{ item.copias|pluralize }}{% else %}Fora da estante por enquanto{% endif %}</dd></div>
+      {% if vezes %}<div><dt>Últimas 4 semanas</dt><dd class="ficha-valor">{{ vezes }} mesa{{ vezes|pluralize }}</dd></div>{% endif %}
+    </dl>
+    {% if item.na_estante %}<div class="acoes"><a class="btn btn-primary btn-lg" href="{% url 'mesas:criar_mesa' %}?loja={{ loja.slug }}&amp;jogo={{ item.jogo.slug }}">Criar mesa com este jogo</a></div>{% endif %}
+    {% if mesas %}
+      <section class="secao" aria-labelledby="proximas">
+        <h2 id="proximas">Próximas mesas</h2>
+        <div class="cartao-painel"><ul class="lista-compacta">
+          {% for mesa, estado in mesas %}<c-lista-compacta.item :mesa="mesa" quando="{{ mesa.inicio|dia_e_data }}, {{ mesa.inicio|hora }}"><c-situacao :estado="estado" compacta /></c-lista-compacta.item>{% endfor %}
+        </ul></div>
+      </section>
+    {% endif %}
+    {% if loja.demonstracao %}<p class="nota mt-4">Demonstração: a loja ainda não conferiu esta lista.</p>{% endif %}
+  </div>
+{% endblock %}

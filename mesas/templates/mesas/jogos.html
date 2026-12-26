@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load static %}
+{% comment %}
+  "O que dá para jogar?" (views_do_acervo.perguntas): três perguntas, e embaixo
+  só os jogos que servem. A cada resposta, o HTMX troca o "#resultado".
+{% endcomment %}
+{% block title %}O que dá para jogar? · {{ loja.nome }} · Vai Rolar{% endblock %}
+{% block head %}{% if loja.demonstracao %}<meta name="robots" content="noindex">{% endif %}
+  <script src="{% static 'js/passos.js' %}" defer></script>{% endblock %}
+{% block faixa %}{% if loja.demonstracao %}<c-aviso-demo />{% endif %}{% endblock %}
+
+{% block content %}
+  <div class="area-da-loja">
+    <a class="voltar" href="{{ loja.get_absolute_url }}">← Agenda da {{ loja.nome }}</a>
+    <c-cabecalho titulo="O que dá para jogar?" />
+    <form class="formulario cartao-painel perguntas" method="get" hx-get="{% url 'mesas:jogos' loja.slug %}" hx-target="#resultado"
+          hx-swap="outerHTML" hx-trigger="change" hx-replace-url="true">
+      <c-campo :campo="form.pessoas" passos />
+      <c-campo :campo="form.tempo" />
+      <c-campo :campo="form.comecando" />
+      <noscript><button type="submit" class="btn btn-primary w-100">Procurar</button></noscript>
+    </form>
+    {% partialdef resultado inline %}
+    <section id="resultado" class="secao">
+      <h2 role="status">{% if not total %}Nenhum jogo serve assim{% else %}{{ total }} jogo{{ total|pluralize }} para vocês{% endif %}</h2>
+      {% if jogos %}{% include "mesas/jogos_todos.html#linhas" %}{% else %}<p class="nota">Mude uma das respostas, ou leve o seu jogo.</p>{% endif %}
+      {% if faltam %}<div class="acoes mt-3"><a class="btn btn-light" href="?{{ consulta }}" hx-get="?{{ consulta }}" hx-target="#resultado" hx-swap="outerHTML">Ver mais {{ faltam }}</a></div>{% endif %}
+    </section>
+    {% endpartialdef %}
+    <p class="text-center mt-3"><a href="{% url 'mesas:jogos_todos' loja.slug %}">Ver todos os jogos</a></p>
+    {% if loja.demonstracao %}<p class="nota mt-4">Demonstração: a loja ainda não conferiu esta lista.</p>{% endif %}
+  </div>
+{% endblock %}
