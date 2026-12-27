@@ -1127,7 +1127,7 @@ class PaginasDeErroTests(TestCase):
 class PorNaAgendaTests(LojaTestCase):
     """O botão abre o Google Agenda preenchido, só para quem tem lugar."""
 
-    BOTAO = 'Pôr no Google Agenda'
+    BOTAO = 'Adicionar na agenda'
 
     def setUp(self):
         self.mesa = self.criar_mesa(as_(19), as_(22, 30), confirmados=1, espera=1, vagas=1, titulo='A torre')
