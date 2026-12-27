@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load formatos %}
+{% comment %}
+  Meus jogos: quantas vezes a pessoa jogou cada um (services.jogos_da_pessoa). O
+  toque no jogo abre as mesas dele. Só ela vê.
+{% endcomment %}
+{% block title %}Meus jogos · Vai Rolar{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+  <a class="voltar" href="{% url 'mesas:minhas_mesas' %}">← Minhas mesas</a>
+  {% if jogos %}
+    <c-cabecalho titulo="Meus jogos" detalhe="{{ jogos|length }} jogo{{ jogos|length|pluralize }} em {{ mesas }} mesa{{ mesas|pluralize }}. Só você vê." />
+    <ul class="meus-jogos cartao-painel">
+      {% for item in jogos %}
+        <li>
+          <details>
+            <summary>
+              {# A ordem é jogo, vezes e última vez (pedido do usuário, 2026-12-27). #}
+              <span class="meus-jogos-nome"><strong>{{ item.jogo.nome }}</strong>
+                <span class="nota"><strong>{{ item.vezes }} {% if item.vezes == 1 %}vez{% else %}vezes{% endif %}</strong> · {% if item.vezes > 1 %}a última {% endif %}em {{ item.ultima.inicio|data_passada }}</span></span>
+              <c-icone nome="seta" />
+            </summary>
+            <ul class="lista-compacta">
+              {% for mesa in item.mesas %}
+                <li><a href="{{ mesa.get_absolute_url }}">
+                  <span class="lista-compacta-titulo"><span class="horario">{{ mesa.inicio|data_passada }} · {{ mesa.loja.nome }}</span>{{ mesa.titulo }}</span>
+                  <span class="nota">{% if mesa.organizador_id == user.pk %}Você organizou{% endif %}</span>
+                  <c-icone nome="seta" />
+                </a></li>
+              {% endfor %}
+            </ul>
+          </details>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <c-cabecalho titulo="Meus jogos" />
+    <p class="vazio">Nenhum jogo ainda. Depois de uma mesa com check-in, ele aparece aqui.</p>
+    <div class="acoes"><a class="btn btn-primary btn-lg" href="{% url 'mesas:home' %}">Ver as mesas</a></div>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,56 @@
+/*
+ * Meus jogos: uma linha por jogo, com quantas vezes. O toque abre as mesas dele.
+ */
+
+.meus-jogos {
+  margin: 0;
+  list-style: none;
+}
+
+.meus-jogos > li + li {
+  border-top: 1px solid var(--rm-borda);
+}
+
+.meus-jogos summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.6rem 0;
+  list-style: none;
+  cursor: pointer;
+}
+
+.meus-jogos summary::-webkit-details-marker {
+  display: none;
+}
+
+.meus-jogos-nome > strong {
+  font-weight: 600;
+}
+
+.meus-jogos-nome > .nota {
+  display: block;
+}
+
+.meus-jogos-nome > .nota > strong {
+  color: var(--rm-principal);
+  font-weight: 600;
+}
+
+.meus-jogos summary > .icone {
+  color: var(--rm-contexto);
+  transform: rotate(90deg);
+}
+
+.meus-jogos [open] > summary > .icone {
+  transform: rotate(-90deg);
+}
+
+/* As mesas do jogo, num degrau para dentro. */
+.meus-jogos .lista-compacta {
+  margin-bottom: 0.5rem;
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--rm-borda);
+}

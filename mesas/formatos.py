@@ -79,6 +79,12 @@ def data_completa(valor):
     return f'{DIAS[data.weekday()]}, {data:%d/%m/%Y}'
 
 
+def data_passada(valor):
+    """"20/12" neste ano; "20/12/2025" nos outros."""
+    data = _data(valor)
+    return f'{data:%d/%m}' if data.year == timezone.localdate().year else f'{data:%d/%m/%Y}'
+
+
 def dia_curto(valor):
     """"Qui 24/12" (para a prévia do link, onde o espaço é pouco)."""
     data = _data(valor)

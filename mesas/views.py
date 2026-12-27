@@ -250,6 +250,13 @@ def minhas_mesas(request):
 
 
 @login_required
+def meus_jogos(request):
+    """O histórico de quem está logado: quantas vezes jogou cada jogo."""
+    jogos = services.jogos_da_pessoa(request.user)
+    return render(request, 'mesas/meus_jogos.html', {'jogos': jogos, 'mesas': sum(item.vezes for item in jogos)})
+
+
+@login_required
 def criar_mesa(request):
     """Formulário de criar mesa; a mesa é publicada na hora (sem aprovação da loja)."""
     lojas = Loja.objects.order_by('nome')

@@ -55,6 +55,7 @@ urlpatterns = [
     path('m/<int:pk>/qr/presenca/', views.presenca_da_mesa, name='presenca_da_mesa'),
     path('m/<int:pk>/quem-organiza/', views_da_loja.falar_com_quem_organiza, name='falar_com_quem_organiza'),
     path('minhas-mesas/', views.minhas_mesas, name='minhas_mesas'),
+    path('meus-jogos/', views.meus_jogos, name='meus_jogos'),
     path('criar-mesa/', views.criar_mesa, name='criar_mesa'),
     path('criar-mesa/estimativa/', views.estimativa_da_mesa, name='estimativa_da_mesa'),
     # Catálogo dos componentes de template, só para a equipe do site (is_staff).

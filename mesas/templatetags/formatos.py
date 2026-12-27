@@ -20,6 +20,7 @@ register.filter('custo_resumido', formatos.custo_resumido)  # {{ mesa|custo_resu
 register.filter('dia_e_data', formatos.dia_e_data)
 register.filter('dia_e_mes', formatos.dia_e_mes)
 register.filter('dia_da_semana', lambda data: formatos.DIAS_CURTOS[data.weekday()])  # Seg
+register.filter('data_passada', formatos.data_passada)  # 20/12 ou 20/12/2025
 register.filter('dia_curto', formatos.dia_curto)  # Seg 26/11
 register.filter('rotulo_do_dia', formatos.rotulo_do_dia)  # {{ dia.data|rotulo_do_dia:hoje }}
 register.filter('cobranca_da_loja', formatos.cobranca_da_loja)

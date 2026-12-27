@@ -22,6 +22,8 @@
       <button type="submit" class="btn btn-primary w-100">Salvar</button>
     </form>
 
+    <a class="btn btn-light w-100 mt-3" href="{% url 'mesas:meus_jogos' %}">Meus jogos</a>
+
     <div class="mt-4"><c-avisos /></div>
 
     <form class="mt-4" method="post" action="{% url 'account_logout' %}">

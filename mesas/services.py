@@ -32,7 +32,7 @@ from enum import StrEnum
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Count, Min, Prefetch, Q
+from django.db.models import Count, Exists, Min, OuterRef, Prefetch, Q
 from django.utils import timezone
 
 from . import avisos, formatos
@@ -912,6 +912,42 @@ def mesas_da_pessoa(usuario, agora=None, passadas_max=20):
     ]
     passadas.sort(key=lambda item: item.mesa.inicio, reverse=True)
     return proximas, canceladas, passadas[:passadas_max]
+
+
+@dataclass(frozen=True)
+class JogoJogado:
+    """Um jogo na página "Meus jogos", com as mesas dele, da mais recente para a mais antiga."""
+
+    jogo: Jogo
+    mesas: tuple
+
+    @property
+    def vezes(self):
+        return len(self.mesas)
+
+    @property
+    def ultima(self):
+        return self.mesas[0]
+
+
+def jogos_da_pessoa(usuario, agora=None):
+    """O histórico: os jogos que a pessoa jogou, do mais jogado para o menos (2026-12-27).
+
+    Contam as mesas que acabaram e em que ela esteve de fato: com o check-in dela
+    ou, se organizou, com o de pelo menos um jogador (a mesa aconteceu). No
+    empate, vem antes o jogo da mesa mais recente. Só a própria pessoa vê.
+    """
+    checkins = Inscricao.objects.filter(mesa=OuterRef('pk'), status=Inscricao.Status.CONFIRMADO, checkin_em__isnull=False)
+    mesas = (
+        Mesa.objects.abertas().filter(fim__lte=agora or timezone.now())
+        .filter(Exists(checkins.filter(usuario=usuario)) | Q(Exists(checkins), organizador=usuario))
+        .select_related('jogo', 'loja').order_by('-inicio', '-pk')
+    )
+    por_jogo = {}
+    for mesa in mesas:
+        por_jogo.setdefault(mesa.jogo, []).append(mesa)
+    # A ordenação mantém a ordem de quem empata: a da mesa mais recente.
+    return sorted((JogoJogado(jogo, tuple(dele)) for jogo, dele in por_jogo.items()), key=lambda item: -item.vezes)
 
 
 def _dia_e_horario(mesa):

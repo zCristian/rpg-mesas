@@ -34,6 +34,7 @@
 
   {% if passadas %}
     <c-secao titulo="Passadas" nome="passadas">
+      <a class="btn btn-light w-100 mb-3" href="{% url 'mesas:meus_jogos' %}">Meus jogos</a>
       <ul class="lista-compacta cartao-painel">
         {% for item in passadas %}
           <c-lista-compacta.item :mesa="item.mesa" quando="{{ item.mesa.inicio|dia_curto }} · {{ item.mesa.inicio|hora }} · {{ item.mesa.loja.nome }}">
