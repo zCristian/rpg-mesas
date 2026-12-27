@@ -264,7 +264,7 @@ def criar_mesa(request):
     form = MesaForm(request.POST or None, initial={
         'jogo': jogo and jogo.nome,
         'loja': loja_inicial, 'dia': dia, 'horario': horario.isoformat('minutes'),
-    })
+    }, usuario=request.user)
     if request.method == 'POST' and form.is_valid():
         try:
             mesa = services.criar_mesa(organizador=request.user, **form.dados_da_mesa())
@@ -283,6 +283,9 @@ def criar_mesa(request):
         estimativa |= {'conflito': None, 'livres': None, 'fechada': '', 'copias': ''}
     return render(request, 'mesas/criar_mesa.html', {
         'form': form, 'estimativa': estimativa,
+        # Antes de preencher tudo para nada. No envio, quem recusa é o services.criar_mesa.
+        'limite': (services.LIMITE_DE_QUEM_E_NOVO if request.method == 'GET' and loja_inicial
+                   and services.no_limite_de_quem_e_novo(request.user, loja_inicial) else ''),
         # O static/js/horarios.js só deixa escolher os dias e as horas em que a loja abre.
         'abertas': {pk: opcoes for pk, expediente in expedientes.items() if (opcoes := expediente.opcoes(hoje, ultimo))},
     })
@@ -401,6 +404,8 @@ def _contexto_da_mesa(request, pk):
         'pedir_celular': (participacao.papel and estado.aceita_inscricao
                           and not request.user.celular and not request.user.celular_respondido),
         'form_celular': CelularForm(),
+        'falar_com_quem_organiza': (participacao.pode_mostrar_qr
+                                    and services.da_para_falar_com_quem_organiza(mesa, request.user, agora)),
         'custo': mesa.custo_por_pessoa(entrando=participacao.pode_entrar),
         # Quem organiza, com vaga: chamar gente é o botão principal. Se também é da
         # equipe da loja, com o check-in aberto o principal é o QR.

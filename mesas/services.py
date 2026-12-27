@@ -443,15 +443,46 @@ def _recusar_conflito(outra, quem='Você'):
     )
 
 
+MESAS_DE_QUEM_E_NOVO = 2
+LIMITE_DE_QUEM_E_NOVO = (
+    f'Você já tem {MESAS_DE_QUEM_E_NOVO} mesas marcadas. Depois que a primeira acontecer, dá para marcar mais.'
+)
+
+
+def mesas_marcadas(usuario, agora=None):
+    """As mesas abertas que a pessoa organiza e que ainda não acabaram, em qualquer loja."""
+    return Mesa.objects.abertas().filter(organizador=usuario, fim__gt=agora or timezone.now())
+
+
+def no_limite_de_quem_e_novo(usuario, loja, agora=None):
+    """Quem ainda não organizou uma mesa que aconteceu tem até 2 marcadas (2026-12-27).
+
+    Assim ninguém segura lugares em vários dias sem nunca ter aparecido. A mesa
+    "aconteceu" quando acabou e teve check-in: daí em diante, não há limite. A
+    que passou sem check-in, ou foi cancelada, deixa de contar entre as marcadas,
+    mas não tira o limite. A equipe da loja não tem limite nela.
+    """
+    agora = agora or timezone.now()
+    if mesas_marcadas(usuario, agora).count() < MESAS_DE_QUEM_E_NOVO or loja.e_da_equipe(usuario):
+        return False
+    return not Mesa.objects.abertas().filter(
+        organizador=usuario, fim__lte=agora, inscricoes__checkin_em__isnull=False,
+    ).exists()
+
+
 @transaction.atomic
 def criar_mesa(*, organizador, loja, jogo, titulo, inicio, fim, vagas,
-               nivel=Mesa.Nivel.TODOS, descricao='', leva_o_jogo=False, agora=None):
+               nivel=Mesa.Nivel.TODOS, descricao='', leva_o_jogo=False, celular='', agora=None):
     """Cria e publica a mesa (sem aprovação da loja, decisão de 2026-12-22).
 
     Precisa começar no futuro, até 30 dias à frente, e caber inteira no
     horário da loja; quem organiza não pode estar em outra mesa no horário; e a loja precisa ter 1 lugar livre, o de
     quem organiza. As vagas podem passar dos lugares livres: a mesa só não
     lota, e quem entrar depois vai para a espera (nota 10). O formulário avisa.
+
+    Quem organiza precisa ter celular, para a loja falar com ele (2026-12-27). O
+    `celular` é o que veio no formulário, já normalizado: só fica guardado se a
+    mesa for criada. Quem é novo tem um limite (no_limite_de_quem_e_novo).
     """
     agora = agora or timezone.now()
     loja = _travar_loja(loja)
@@ -459,6 +490,10 @@ def criar_mesa(*, organizador, loja, jogo, titulo, inicio, fim, vagas,
         raise OperacaoRecusada('A mesa precisa começar no futuro.', code='no_passado')
     if inicio > agora + ANTECEDENCIA_MAXIMA:
         raise OperacaoRecusada('Dá para marcar mesas até 30 dias à frente.', code='longe_demais')
+    if not (celular or organizador.celular):
+        raise OperacaoRecusada('Escreva o seu celular.', code='sem_celular')
+    if no_limite_de_quem_e_novo(organizador, loja, agora):
+        raise OperacaoRecusada(LIMITE_DE_QUEM_E_NOVO, code='limite_de_quem_e_novo')
 
     if jogo.pk is None:  # "Eu levo o jogo", com um nome novo. Se a mesa for recusada, ele some junto.
         jogo = guardar_jogo(jogo)
@@ -477,7 +512,23 @@ def criar_mesa(*, organizador, loja, jogo, titulo, inicio, fim, vagas,
             'A loja está cheia nesse horário. Escolha outro dia ou horário.', code='loja_cheia',
         )
     mesa.save()
+    if celular:
+        organizador.celular, organizador.celular_respondido = celular, True
+        organizador.save(update_fields=['celular', 'celular_respondido'])
     return mesa
+
+
+def da_para_falar_com_quem_organiza(mesa, usuario, agora=None):
+    """A equipe da loja chama quem organiza enquanto a mesa está marcada, e só até ela acabar.
+
+    Mesa cancelada pela loja tem a sua lista (mesas_para_avisar). A política de
+    privacidade promete exatamente isso: se a regra mudar, o texto muda junto.
+    """
+    return bool(
+        mesa.status == Mesa.Status.ABERTA and not mesa.encerrada(agora)
+        and mesa.organizador.celular and mesa.organizador_id != usuario.pk
+        and mesa.loja.e_da_equipe(usuario)
+    )
 
 
 @transaction.atomic

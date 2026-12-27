@@ -22,7 +22,7 @@ from .test_paginas import HTMX, PaginasTestCase, amanha_as
 
 class CriarMesaTestCase(PaginasTestCase):
     def setUp(self):
-        self.caio = get_user_model().objects.create(username='caio', first_name='Caio', last_name='Souza')
+        self.caio = get_user_model().objects.create(username='caio', first_name='Caio', last_name='Souza', celular='5547988887777')
         self.client.force_login(self.caio)
 
     def dados(self, **mudar):
@@ -38,6 +38,50 @@ class CriarMesaTestCase(PaginasTestCase):
 
     def estimativa(self, **mudar):
         return self.client.get(reverse('mesas:estimativa_da_mesa'), self.dados(**mudar), headers=HTMX)
+
+
+class CelularParaCriarTests(CriarMesaTestCase):
+    """Quem cria a mesa deixa o celular, uma vez só (2026-12-27)."""
+
+    def setUp(self):
+        super().setUp()
+        self.caio.celular = ''
+        self.caio.save()
+
+    def test_pede_so_a_quem_nao_deixou(self):
+        url = reverse('mesas:criar_mesa')
+        self.assertContains(self.client.get(url), 'Seu celular')
+        self.assertFalse(self.criar().context['form'].is_valid())
+        self.assertFalse(Mesa.objects.filter(organizador=self.caio).exists())
+        self.assertRedirects(self.criar(celular='(47) 99999-8888'), Mesa.objects.get(organizador=self.caio).get_absolute_url())
+        self.caio.refresh_from_db()
+        self.assertEqual((self.caio.celular, self.caio.celular_respondido), ('5547999998888', True))
+        self.assertNotContains(self.client.get(url), 'Seu celular')
+
+    def test_numero_errado_diz_como_escrever(self):
+        self.assertFormError(self.criar(celular='99999-8888').context['form'], 'celular',
+                             'Escreva o DDD e o número, como (47) 99999-9999.')
+
+    def test_mesa_recusada_nao_guarda_o_numero(self):
+        self.criar(celular='(47) 99999-8888', vagas=50)
+        self.caio.refresh_from_db()
+        self.assertEqual(self.caio.celular, '')
+
+    def test_o_numero_nao_vai_no_endereco_da_estimativa(self):
+        self.assertContains(self.client.get(reverse('mesas:criar_mesa')), 'hx-params="not celular"')
+
+
+class LimiteDeQuemENovoNaTelaTests(CriarMesaTestCase):
+    def test_a_tela_avisa_antes_de_preencher_e_o_envio_recusa(self):
+        for dias in (2, 3):
+            self.assertEqual(self.criar(dia=(timezone.localdate() + timedelta(days=dias)).isoformat()).status_code, 302)
+        resposta = self.client.get(reverse('mesas:criar_mesa'))
+        self.assertContains(resposta, 'Você já tem 2 mesas marcadas. Depois que a primeira acontecer, dá para marcar mais.')
+        self.assertNotContains(resposta, 'class="formulario"')
+        recusada = self.criar(dia=(timezone.localdate() + timedelta(days=4)).isoformat())
+        self.assertContains(recusada, 'Você já tem 2 mesas marcadas.')
+        self.assertContains(recusada, 'class="formulario"')  # sem perder o que escreveu
+        self.assertEqual(Mesa.objects.filter(organizador=self.caio).count(), 2)
 
 
 class CriarMesaTests(CriarMesaTestCase):

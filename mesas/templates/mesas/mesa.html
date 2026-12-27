@@ -161,6 +161,11 @@
       <a class="btn {% if participacao.checkin_aberto %}btn-primary btn-lg{% else %}btn-light{% endif %}" href="{% url 'mesas:qr_da_mesa' mesa.pk %}">Mostrar QR do check-in</a>
     {% endif %}
 
+    {% if falar_com_quem_organiza %}
+      {# Só a equipe da loja. O número não vai na página: o endereço abre o WhatsApp. #}
+      <a class="btn btn-light" href="{% url 'mesas:falar_com_quem_organiza' mesa.pk %}" target="_blank" rel="noopener">Falar com quem organiza</a>
+    {% endif %}
+
     {% if pedir_celular %}
       <section class="pedir-celular" aria-labelledby="titulo-celular">
         <h2 id="titulo-celular">Quer um aviso se a loja cancelar?</h2>

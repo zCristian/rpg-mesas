@@ -66,7 +66,7 @@ class HorarioTests(AreaTestCase):
     def test_criar_mesa_recusa_e_diz_por_que(self):
         with self.assertRaisesMessage(OperacaoRecusada, 'A loja fecha às 20h no domingo.') as recusa:
             services.criar_mesa(organizador=self.mestre, loja=self.loja, jogo=self.jogo, titulo='Tarde', vagas=4,
-                                inicio=em(17, 18), fim=em(17, 21), agora=AGORA)
+                                inicio=em(17, 18), fim=em(17, 21), celular='5547988887777', agora=AGORA)
         self.assertEqual(recusa.exception.code, 'loja_fechada')
 
     def test_loja_sem_horario_cadastrado_nao_tem_limite(self):
@@ -455,6 +455,47 @@ class AvisarTests(PaginaTestCase):
         self.client.post(self.url('dia', data=SEXTA), {'mesas': [m.pk for m in Mesa.objects.all()]})
         with self.assertNumQueries(3):  # mesas, avisos e inscrições, com as pessoas
             services.mesas_para_avisar(self.loja, agora=AGORA)
+
+
+class FalarComQuemOrganizaTests(PaginaTestCase):
+    """Enquanto a mesa está marcada, a equipe chama quem organiza (2026-12-27)."""
+
+    BOTAO = 'Falar com quem organiza'
+
+    def setUp(self):
+        super().setUp()
+        type(self.mestre).objects.filter(pk=self.mestre.pk).update(first_name='Bruno', celular='5547999998888')
+        self.endereco = reverse('mesas:falar_com_quem_organiza', args=[self.noite.pk])
+
+    def chamar(self):
+        return self.client.get(self.endereco)
+
+    def test_a_equipe_abre_a_conversa_e_o_numero_nao_aparece_na_pagina(self):
+        pagina = self.client.get(self.noite.get_absolute_url())
+        self.assertContains(pagina, self.BOTAO)
+        self.assertNotContains(pagina, '99999')
+        destino = self.chamar()['Location']
+        self.assertTrue(destino.startswith('https://wa.me/5547999998888?text='))
+        self.assertIn('Oi, Bruno! Aqui é da Dalaran, sobre a sua mesa *Tormenta20: Noite*, de sexta, 15/01, às 19h.', unquote(destino))
+
+    def test_ninguem_mais_chega_ao_numero(self):
+        for pessoa in (self.jogadores[0], self.mestre):
+            self.client.force_login(pessoa)
+            self.assertNotContains(self.client.get(self.noite.get_absolute_url()), self.BOTAO)
+            self.assertEqual(self.chamar().status_code, 403)
+        self.client.logout()
+        self.assertEqual(self.chamar().status_code, 302)
+
+    def test_so_enquanto_a_mesa_esta_marcada(self):
+        with mock.patch('django.utils.timezone.now', return_value=em(15, 22)):
+            self.assertEqual(self.chamar().status_code, 404)
+        services.cancelar_mesa(self.noite, self.mestre, agora=AGORA)
+        self.assertEqual(self.chamar().status_code, 404)
+
+    def test_sem_celular_nao_ha_botao(self):
+        type(self.mestre).objects.filter(pk=self.mestre.pk).update(celular='')
+        self.assertNotContains(self.client.get(self.noite.get_absolute_url()), self.BOTAO)
+        self.assertEqual(self.chamar().status_code, 404)
 
 
 class PedirCelularTests(AreaTestCase):

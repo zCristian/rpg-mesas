@@ -8,7 +8,7 @@
 {% block content %}
   <article class="texto">
     <h1>Termos de uso</h1>
-    <p class="nota">Atualizados em 23/12/2026.</p>
+    <p class="nota">Atualizados em 27/12/2026.</p>
 
     <p>O Vai Rolar ajuda a organizar mesas de RPG e de jogos de tabuleiro em lojas. Usar é grátis. Ao entrar no site, você concorda com o que está aqui.{% if responsavel %} Quem mantém o site é {{ responsavel }}.{% endif %}</p>
 
@@ -20,6 +20,7 @@
     <p><strong>O site não envia avisos sozinho.</strong> Se a loja cancelar uma mesa sua, ela pode avisar pelo WhatsApp, caso você tenha deixado o celular. Antes de sair de casa, confira em <a href="{% url 'mesas:minhas_mesas' %}">Minhas mesas</a> se a mesa continua marcada.</p>
 
     <h2>Organizar uma mesa</h2>
+    <p>Para criar uma mesa, você deixa o seu celular, e a equipe da loja pode falar com você sobre ela. Até a sua primeira mesa acontecer, dá para ter {{ mesas_de_quem_e_novo }} marcadas ao mesmo tempo.</p>
     <p>Descreva a mesa como ela vai ser. Se não puder mais, cancele e avise quem se inscreveu. A equipe da loja também pode cancelar uma mesa, até o início ou, se ninguém fez check-in, depois dele. <strong>Se você cobra algo além do valor da loja, escreva na descrição.</strong></p>
 
     <h2>Preços</h2>

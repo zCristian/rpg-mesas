@@ -18,6 +18,7 @@ from django.db import models
 from django.utils import timezone
 
 from config.palavras import sem_palavra_impropria
+from contas.celular import CampoCelular
 
 from . import acervo
 from .formatos import data_completa, hora_do_relogio
@@ -42,6 +43,7 @@ CAMPO_DA_RECUSA = {
     'loja_cheia': 'horario',
     'conflito_de_horario': 'horario',
     'loja_fechada': 'horario',
+    'sem_celular': 'celular',
 }
 
 
@@ -60,6 +62,7 @@ class MesaForm(forms.Form):
     """Numa loja com acervo, o jogo é escrito, com sugestões, e a pessoa diz de quem ele é.
 
     Sem acervo, é a lista do catálogo, como antes: a loja não disse o que tem.
+    O celular só é pedido a quem ainda não deixou o seu (`usuario`).
     """
 
     loja = forms.ModelChoiceField(Loja.objects.order_by('nome'), empty_label=None)
@@ -99,8 +102,15 @@ class MesaForm(forms.Form):
         widget=forms.Textarea(attrs={'rows': 4, 'placeholder': 'O que vão jogar, se precisa trazer algo, se tem ficha pronta...'}),
     )
 
-    def __init__(self, *args, agora=None, **kwargs):
+    celular = CampoCelular(
+        label='Seu celular', help_text='A equipe da loja usa se precisar falar com você. Os jogadores não veem.',
+        error_messages={'required': 'Escreva o seu celular.'},
+    )
+
+    def __init__(self, *args, agora=None, usuario=None, **kwargs):
         super().__init__(*args, **kwargs)
+        if usuario is None or usuario.celular:  # sem usuário, é a estimativa: ela não precisa do número
+            del self.fields['celular']
         hoje = timezone.localdate(agora or timezone.now())
         dias = (hoje + timedelta(days=n) for n in range(ANTECEDENCIA_MAXIMA.days + 1))
         self.fields['dia'].choices = [(dia.isoformat(), _rotulo_do_dia(dia, hoje)) for dia in dias]
@@ -169,7 +179,7 @@ class MesaForm(forms.Form):
             'loja': dados['loja'], 'jogo': dados['jogo'], 'titulo': dados['titulo'].strip(),
             'descricao': dados['descricao'].strip(), 'inicio': inicio, 'fim': fim,
             'vagas': dados['vagas'], 'nivel': dados['nivel'],
-            'leva_o_jogo': dados.get('de_quem') == DeQuem.EU,
+            'leva_o_jogo': dados.get('de_quem') == DeQuem.EU, 'celular': dados.get('celular', ''),
         }
 
     def mostrar_recusa(self, erro: ValidationError):

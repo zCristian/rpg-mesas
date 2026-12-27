@@ -5,6 +5,8 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 
+from mesas.services import MESAS_DE_QUEM_E_NOVO
+
 from .forms import PerfilForm
 
 
@@ -25,7 +27,7 @@ def privacidade(request):
 
 def termos(request):
     """Termos de uso, aceitos ao entrar no site (o aviso é o componente c-aceite)."""
-    return render(request, 'contas/termos.html', _quem_responde())
+    return render(request, 'contas/termos.html', _quem_responde() | {'mesas_de_quem_e_novo': MESAS_DE_QUEM_E_NOVO})
 
 
 def _quem_responde():

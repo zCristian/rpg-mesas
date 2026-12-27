@@ -200,6 +200,8 @@ class PaginasDoAcervoTests(AcervoTestCase):
 class CriarMesaComAcervoTests(AcervoTestCase):
     def setUp(self):
         super().setUp()
+        self.jogadores[0].celular = '5547988887777'
+        self.jogadores[0].save()
         self.client.force_login(self.jogadores[0])
 
     def dados(self, **mudar):

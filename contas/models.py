@@ -18,7 +18,7 @@ class User(AbstractUser):
     direto de outros apps.
     """
 
-    # Para a loja avisar pelo WhatsApp que a mesa caiu. Opcional, só números, com o 55 (celular.py).
+    # Para a loja avisar pelo WhatsApp que a mesa caiu. Obrigatório só para criar mesa; só números, com o 55 (celular.py).
     celular = models.CharField(max_length=15, blank=True, default='', db_default='')
     # Já respondeu à pergunta do celular, com o número ou com "Agora não": o site não insiste.
     celular_respondido = models.BooleanField('respondeu sobre o celular', default=False, db_default=False)

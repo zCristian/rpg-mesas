@@ -217,6 +217,15 @@ class PerfilTests(TestCase):
         self.salvar_celular('')
         self.assertEqual((self.ana.celular, self.ana.celular_respondido), ('', True))
 
+    def test_quem_organiza_uma_mesa_marcada_nao_tira_o_celular(self):
+        self.salvar_celular('47999998888')
+        with mock.patch('contas.forms.mesas_marcadas') as marcadas:
+            marcadas.return_value.exists.return_value = True
+            self.assertFormError(self.salvar_celular('').context['form'], 'celular',
+                                 'Você organiza uma mesa marcada. Dá para tirar o celular depois que ela acabar.')
+            self.salvar_celular('47911112222')  # trocar, pode
+        self.assertEqual(self.ana.celular, '5547911112222')
+
     def test_nome_e_obrigatorio(self):
         resposta = self.client.post(reverse('contas:perfil'), {'first_name': '', 'last_name': 'Souza'})
         self.assertContains(resposta, 'is-invalid')

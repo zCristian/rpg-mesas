@@ -75,12 +75,23 @@ def texto_do_cancelamento(mesa, pessoa, url_da_loja):
         de quarta, 30/12, às 19h, foi cancelada: Falta de luz.
         Outras mesas: https://.../l/dalaran/
     """
-    nome = (pessoa.first_name.split() or [pessoa.nome_publico])[0]
     return (
-        f'Oi, {nome}! Aqui é da {mesa.loja.nome}. A mesa *{mesa.titulo_com_jogo}*, de '
+        f'Oi, {_primeiro_nome(pessoa)}! Aqui é da {mesa.loja.nome}. A mesa *{mesa.titulo_com_jogo}*, de '
         f'{dia_e_data(mesa.inicio).lower()}, às {hora(mesa.inicio)}, foi cancelada{_motivo(mesa)}.\n'
         f'Outras mesas: {url_da_loja}'
     )
+
+
+def texto_para_quem_organiza(mesa, url):
+    """O começo da conversa da loja com quem organiza: a equipe completa com o assunto."""
+    return (
+        f'Oi, {_primeiro_nome(mesa.organizador)}! Aqui é da {mesa.loja.nome}, sobre a sua mesa *{mesa.titulo_com_jogo}*, de '
+        f'{dia_e_data(mesa.inicio).lower()}, às {hora(mesa.inicio)}.\n{url}\n'
+    )
+
+
+def _primeiro_nome(pessoa):
+    return (pessoa.first_name.split() or [pessoa.nome_publico])[0]
 
 
 def texto_das_canceladas(mesas, url_da_loja):

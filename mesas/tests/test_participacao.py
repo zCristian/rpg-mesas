@@ -159,7 +159,7 @@ class ConflitoDeHorarioTests(ParticipacaoTestCase):
     def test_quem_cancelou_cria_outra_no_mesmo_horario(self):
         tormenta = self.criar_mesa(as_(19), as_(23))
         nova = dict(organizador=self.mestre, loja=self.loja, jogo=self.catan, titulo='Outra',
-                    inicio=as_(19), fim=as_(22), vagas=3, agora=ANTES)
+                    inicio=as_(19), fim=as_(22), vagas=3, celular='5547988887777', agora=ANTES)
         with self.assertRaises(OperacaoRecusada):
             services.criar_mesa(**nova)
         services.cancelar_mesa(tormenta, self.mestre, agora=ANTES)
@@ -240,7 +240,47 @@ class CriarMesaTests(ParticipacaoTestCase):
         return services.criar_mesa(
             organizador=organizador or self.pessoa('bruno'), loja=self.loja, jogo=self.jogo,
             titulo='Tormenta', inicio=inicio, fim=fim or inicio + timedelta(hours=4), vagas=vagas, agora=agora,
+            **{'celular': '5547988887777'} | extra,
         )
+
+    def test_sem_celular_nao_cria(self):
+        with self.assertRaises(OperacaoRecusada) as recusa:
+            self.criar(celular='')
+        self.assertEqual(recusa.exception.code, 'sem_celular')
+
+    def marcar(self, dias, agora=ANTES):
+        return self.criar(inicio=as_(19) + timedelta(days=dias), agora=agora)
+
+    def recusa_a_terceira(self, dias=2, agora=ANTES):
+        with self.assertRaisesMessage(OperacaoRecusada, services.LIMITE_DE_QUEM_E_NOVO):
+            self.marcar(dias, agora=agora)
+
+    def test_quem_e_novo_marca_duas_ate_a_primeira_acontecer(self):
+        quinta = self.marcar(0)  # quinta, 10/12, das 19h às 23h
+        self.marcar(1)
+        self.recusa_a_terceira()
+        (ana,) = self.entrar(quinta, 'ana')
+        services.fazer_checkin(quinta, ana.usuario, quinta.checkin_token, agora=as_(18, 50))
+        self.recusa_a_terceira(agora=as_(22, 59))  # ainda está acontecendo
+        for dias in (2, 3, 4):  # acabou, com gente: não há mais limite
+            self.marcar(dias, agora=as_(23))
+
+    def test_sem_checkin_o_limite_continua_mas_a_que_passou_sai_da_conta(self):
+        self.marcar(0)
+        self.marcar(1)
+        self.marcar(2, agora=as_(23))
+        self.recusa_a_terceira(3, agora=as_(23))
+
+    def test_a_cancelada_sai_da_conta(self):
+        quinta = self.marcar(0)
+        self.marcar(1)
+        services.cancelar_mesa(quinta, quinta.organizador, agora=ANTES)
+        self.marcar(2)
+
+    def test_a_equipe_da_loja_nao_tem_limite(self):
+        LojaMembro.objects.create(loja=self.loja, usuario=self.pessoa('bruno'))
+        for dias in range(4):
+            self.marcar(dias)
 
     def test_cria_e_publica(self):
         mesa = self.criar()

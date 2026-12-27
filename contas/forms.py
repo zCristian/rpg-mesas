@@ -4,6 +4,7 @@ from django import forms
 from django.contrib.auth import get_user_model
 
 from config.palavras import sem_palavra_impropria
+from mesas.services import mesas_marcadas
 
 from .celular import AJUDA, CampoCelular
 
@@ -40,6 +41,12 @@ class PerfilForm(forms.ModelForm):
         self.fields['first_name'].required = True
         for nome in ('first_name', 'last_name'):
             self.fields[nome].validators.append(sem_palavra_impropria)
+
+    def clean_celular(self):
+        celular = self.cleaned_data['celular']
+        if not celular and self.initial.get('celular') and mesas_marcadas(self.instance).exists():
+            raise forms.ValidationError('Você organiza uma mesa marcada. Dá para tirar o celular depois que ela acabar.')
+        return celular
 
     def save(self, commit=True):
         if 'celular' in self.changed_data:

@@ -19,7 +19,7 @@ from django.views.decorators.http import require_POST
 
 from . import compartilhar, demo, formatos, horarios, services
 from .forms_da_loja import DIAS_A_FRENTE, DataDiferenteForm, SemanaForm
-from .models import DataDiferente, Loja
+from .models import DataDiferente, Loja, Mesa
 from .views import _ir_para, _sem_acesso, pedido_parcial
 
 MUITOS_DIAS = services.ANTECEDENCIA_MAXIMA.days  # até onde alguém pode ter criado mesa
@@ -228,6 +228,19 @@ def avisar_pessoa(request, loja, mesa, pessoa):
     mesa, pessoa = achado
     texto = compartilhar.texto_do_cancelamento(mesa, pessoa, request.build_absolute_uri(loja.get_absolute_url()))
     return redirect(compartilhar.link_whatsapp(texto, pessoa.celular))
+
+
+@never_cache
+@login_required
+def falar_com_quem_organiza(request, pk):
+    """Abre a conversa da loja com quem organiza a mesa. O número não fica escrito na página."""
+    mesa = get_object_or_404(Mesa.objects.select_related('loja', 'jogo', 'organizador'), pk=pk)
+    if not mesa.loja.e_da_equipe(request.user):
+        return _sem_acesso(request, 'Esta página é só para a equipe da loja.', mesa.get_absolute_url())
+    if not services.da_para_falar_com_quem_organiza(mesa, request.user):
+        raise Http404('Não dá para chamar quem organiza esta mesa.')
+    texto = compartilhar.texto_para_quem_organiza(mesa, request.build_absolute_uri(mesa.get_absolute_url()))
+    return redirect(compartilhar.link_whatsapp(texto, mesa.organizador.celular))
 
 
 def _url_de_avisar(loja, dia):
