@@ -35,7 +35,7 @@ from django.db import transaction
 from django.db.models import Count, Min, Prefetch, Q
 from django.utils import timezone
 
-from . import formatos
+from . import avisos, formatos
 from .horarios import Aviso, DiaDaLoja, Expediente
 from .acervo import guardar_jogo
 from .models import (
@@ -539,8 +539,8 @@ def cancelar_mesa(mesa, usuario, agora=None):
     loja pode perceber o imprevisto depois da hora (2026-12-25).
 
     As inscrições ficam como histórico. Os lugares liberados na loja sobem a
-    lista de espera das outras mesas do horário. O site não manda avisos: a
-    mesa guarda se foi a loja, para quem organiza saber ao abrir a página.
+    lista de espera das outras mesas do horário. A mesa guarda se foi a loja,
+    para quem organiza saber, e quem ativou os avisos recebe um (avisos.py).
     """
     agora = agora or timezone.now()
     _travar_loja(mesa.loja)
@@ -554,6 +554,7 @@ def cancelar_mesa(mesa, usuario, agora=None):
     mesa.status = Mesa.Status.CANCELADA
     mesa.cancelada_pela_loja = mesa.organizador_id != usuario.pk
     mesa.save(update_fields=['status', 'cancelada_pela_loja'])
+    avisos.mesas_canceladas([mesa], usuario)
     promover_espera(mesa.loja, mesa.inicio, mesa.fim, agora=agora)
     return mesa
 
@@ -655,7 +656,7 @@ def promover_espera(loja, inicio, fim=None, agora=None):
     """
     agora = agora or timezone.now()
     na_fila = (
-        Inscricao.objects.select_related('mesa__loja')
+        Inscricao.objects.select_related('mesa__loja', 'mesa__jogo')
         .filter(
             status=Inscricao.Status.ESPERA,
             mesa__loja=loja,
@@ -674,6 +675,7 @@ def promover_espera(loja, inicio, fim=None, agora=None):
             inscricao.status = Inscricao.Status.CONFIRMADO
             inscricao.save(update_fields=['status'])
             promovidas.append(inscricao)
+    avisos.ganharam_a_vaga(promovidas)
     return promovidas
 
 
@@ -992,6 +994,7 @@ def cancelar_mesas(loja, pks, usuario, motivo='', agora=None):
         mesa.motivo_do_cancelamento = motivo
     Mesa.objects.bulk_update(mesas, ['status', 'cancelada_pela_loja', 'motivo_do_cancelamento'])
     if mesas:
+        avisos.mesas_canceladas(mesas, usuario)
         promover_espera(loja, min(m.inicio for m in mesas), max(m.fim for m in mesas), agora=agora)
     return mesas
 

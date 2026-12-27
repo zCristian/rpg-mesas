@@ -22,6 +22,8 @@
       <button type="submit" class="btn btn-primary w-100">Salvar</button>
     </form>
 
+    <div class="mt-4"><c-avisos /></div>
+
     <form class="mt-4" method="post" action="{% url 'account_logout' %}">
       {% csrf_token %}
       <button type="submit" class="btn btn-sair w-100">Sair da conta</button>

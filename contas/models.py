@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.utils.functional import cached_property
@@ -52,3 +53,16 @@ class User(AbstractUser):
     def inicial(self):
         """Letra do círculo que substitui a foto."""
         return (self.first_name or self.username or '?')[0].upper()
+
+
+class Aparelho(models.Model):
+    """Um navegador em que a pessoa ativou os avisos (contas/avisos.py). Some ao desativar ou ao sair da conta."""
+
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='aparelhos')
+    endereco = models.CharField('endereço no serviço de notificações', max_length=1000, unique=True)
+    p256dh = models.CharField(max_length=120)  # a chave que cifra o aviso para este aparelho
+    auth = models.CharField(max_length=40)
+    visto_em = models.DateTimeField('visto em')
+
+    def __str__(self):
+        return f'Aparelho de {self.usuario}'

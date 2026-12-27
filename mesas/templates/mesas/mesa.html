@@ -166,6 +166,11 @@
       <a class="btn btn-light" href="{% url 'mesas:falar_com_quem_organiza' mesa.pk %}" target="_blank" rel="noopener">Falar com quem organiza</a>
     {% endif %}
 
+    {% if participacao.papel and estado.aceita_inscricao %}
+      {% if participacao.papel == "organizador" %}<c-avisos onde="mesa" detalhe="Se a loja cancelar a mesa." />
+      {% elif participacao.papel == "espera" %}<c-avisos onde="mesa" detalhe="Se você ganhar a vaga ou se a mesa for cancelada." />
+      {% else %}<c-avisos onde="mesa" detalhe="Se a mesa for cancelada." />{% endif %}
+    {% endif %}
     {% if pedir_celular %}
       <section class="pedir-celular" aria-labelledby="titulo-celular">
         <h2 id="titulo-celular">Quer um aviso se a loja cancelar?</h2>

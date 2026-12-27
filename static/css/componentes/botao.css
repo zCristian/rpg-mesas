@@ -51,6 +51,7 @@
 .lista-acervo .btn-light,
 .perguntas .btn-light,
 .pedir-celular .btn-light,
+.avisos .btn-light,
 .linha-painel .btn-light {
   --bs-btn-bg: var(--rm-papel);
 }

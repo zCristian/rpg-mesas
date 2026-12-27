@@ -1,6 +1,7 @@
 // Service worker: um script do site que o navegador deixa rodando entre as
-// páginas e a rede. Este só faz uma coisa: se a página não abre por falta de
-// internet, mostra a nossa tela no lugar da do navegador. Não guarda páginas nem
+// páginas e a rede. Este faz duas coisas: se a página não abre por falta de
+// internet, mostra a nossa tela no lugar da do navegador; e mostra os avisos
+// automáticos, mesmo com o site fechado (contas/avisos.py). Não guarda páginas nem
 // dados: uma agenda guardada mostraria vaga que já foi ocupada (2026-12-23).
 // Servido por config/pwa.py.
 
@@ -20,4 +21,24 @@ self.addEventListener('fetch', (evento) => {
       headers: { 'Content-Type': 'text/html; charset=utf-8' },
     })),
   );
+});
+
+self.addEventListener('push', (evento) => {
+  const { titulo, texto, url } = evento.data.json();
+  evento.waitUntil(self.registration.showNotification(titulo, {
+    body: texto, icon: '{{ icone|escapejs }}', lang: 'pt-BR', data: { url },
+  }));
+});
+
+// O toque abre a mesa: numa janela do site que já esteja nela, ou numa nova.
+self.addEventListener('notificationclick', (evento) => {
+  evento.notification.close();
+  const destino = new URL(evento.notification.data.url, self.location.origin).href;
+  evento.waitUntil((async () => {
+    const janelas = await self.clients.matchAll({ type: 'window' });
+    const aberta = janelas.find((janela) => janela.url.split('#')[0] === destino);
+    if (!aberta) return self.clients.openWindow(destino);
+    await aberta.focus();
+    return aberta.navigate(destino); // a página aberta ainda mostra a mesa como era
+  })());
 });

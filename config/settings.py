@@ -72,6 +72,9 @@ if dominio_railway := os.environ.get('RAILWAY_PUBLIC_DOMAIN'):
     ALLOWED_HOSTS.append(dominio_railway)
     CSRF_TRUSTED_ORIGINS.append(f'https://{dominio_railway}')
 
+# Quem assina os avisos automáticos (contas/avisos.py): o serviço de notificações pede um contato.
+ENDERECO_DO_SITE = f'https://{dominio_railway or "localhost"}'
+
 if not DEBUG:
     # O Railway recebe o HTTPS no proxy dele e repassa a requisição ao Django
     # por HTTP, com o cabeçalho X-Forwarded-Proto (sempre "https", segundo a

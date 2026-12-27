@@ -1,0 +1,40 @@
+/*
+ * Os avisos automáticos: a pergunta na página da mesa e o ligar e desligar do
+ * perfil. O static/js/avisos.js mostra só o pedaço da vez.
+ *
+ * Template: templates/cotton/avisos.html: <c-avisos onde="mesa" />
+ */
+
+.avisos {
+  padding: 1.125rem 1rem;
+  border-radius: 1.125rem;
+  background: var(--rm-superficie);
+}
+
+.avisos h2 {
+  margin-bottom: 0.25rem;
+  font-size: 1.1rem;
+}
+
+.avisos .nota {
+  margin-bottom: 0.875rem;
+}
+
+.avisos .btn-sair {
+  margin-top: 0.5rem;
+  margin-bottom: -0.625rem;
+}
+
+/* No catálogo, todos os pedaços à vista. */
+.avisos > div + div:not([hidden]) {
+  margin-top: 1.25rem;
+}
+
+.avisos > [hidden] + div:not([hidden]) {
+  margin-top: 0;
+}
+
+/* Uma pergunta por vez: com esta à vista, a do celular espera a próxima visita. */
+.avisos:not([hidden]) + .pedir-celular {
+  display: none;
+}

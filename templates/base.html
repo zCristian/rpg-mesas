@@ -44,6 +44,10 @@
   <script src="{% static 'js/envio.js' %}" defer></script>
   <script src="{% static 'js/confirmacao.js' %}" defer></script>
   <script src="{% static 'js/pwa.js' %}" defer></script>
+  {% if user.is_authenticated %}
+    <meta name="avisos" content="{{ chave_dos_avisos }}" data-pessoa="{{ user.pk }}" data-ativar="{% url 'contas:ativar_avisos' %}" data-desativar="{% url 'contas:desativar_avisos' %}">
+    <script src="{% static 'js/avisos.js' %}" defer></script>
+  {% endif %}
   {% block head %}{% endblock %}
 </head>
 {# O token CSRF vai em toda requisição do HTMX (ex.: entrar/sair da mesa, no M3); sem ele, o Django recusa o POST com 403. #}

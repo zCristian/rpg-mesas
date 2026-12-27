@@ -34,8 +34,10 @@ def manifesto(request):
 
 
 def service_worker(request):
-    """O script que mostra a tela "Você está sem internet". Ele leva a tela dentro
+    """O script que mostra a tela "Você está sem internet" e os avisos (contas/avisos.py). Ele leva a tela dentro
     dele: quando ela muda, o arquivo muda, e o navegador troca a versão sozinho."""
-    script = render_to_string('pwa/sw.js', {'pagina': render_to_string('pwa/sem_internet.html')})
+    script = render_to_string('pwa/sw.js', {
+        'pagina': render_to_string('pwa/sem_internet.html'), 'icone': static('img/icone-192.png'),
+    })
     return HttpResponse(script, content_type='text/javascript; charset=utf-8',
                         headers={'Cache-Control': 'no-cache'})

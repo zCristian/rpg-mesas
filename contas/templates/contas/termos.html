@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% comment %}
   Termos de uso (texto aprovado em 2026-12-23). Dizem só o que o site faz hoje:
-  ao mudar uma regra citada aqui (a trava de 30 min, a falta de avisos, quem
+  ao mudar uma regra citada aqui (a trava de 30 min, os avisos, quem
   cancela, a idade mínima, os pagamentos...), atualize esta página e a data.
 {% endcomment %}
 {% block title %}Termos de uso · Vai Rolar{% endblock %}
@@ -17,7 +17,7 @@
 
     <h2>Entrar numa mesa</h2>
     <p>Entre só se pretende ir. Dá para sair até 30 minutos antes do início, e a vaga passa para a lista de espera. Se abrir uma vaga, quem está na espera entra automaticamente.</p>
-    <p><strong>O site não envia avisos sozinho.</strong> Se a loja cancelar uma mesa sua, ela pode avisar pelo WhatsApp, caso você tenha deixado o celular. Antes de sair de casa, confira em <a href="{% url 'mesas:minhas_mesas' %}">Minhas mesas</a> se a mesa continua marcada.</p>
+    <p><strong>Se você ativar os avisos,</strong> o site manda uma notificação quando uma mesa sua é cancelada ou quando você ganha a vaga da lista de espera. Se a loja cancelar, ela também pode avisar pelo WhatsApp, caso você tenha deixado o celular. Um aviso pode atrasar ou não chegar. Antes de sair de casa, confira em <a href="{% url 'mesas:minhas_mesas' %}">Minhas mesas</a> se a mesa continua marcada.</p>
 
     <h2>Organizar uma mesa</h2>
     <p>Para criar uma mesa, você deixa o seu celular, e a equipe da loja pode falar com você sobre ela. Até a sua primeira mesa acontecer, dá para ter {{ mesas_de_quem_e_novo }} marcadas ao mesmo tempo.</p>
