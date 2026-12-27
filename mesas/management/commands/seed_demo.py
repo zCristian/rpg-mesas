@@ -120,6 +120,9 @@ ORGANIZADORES = [
     ('diego.martins', 'Diego', 'Martins'),    # mestre de D&D
     ('larissa.costa', 'Larissa', 'Costa'),    # organiza as mesas de tabuleiro
 ]
+# Para "Falar com quem organiza" aparecer nas mesas de exemplo (2026-12-27). O DDD 00 não existe:
+# o WhatsApp abre e diz que o número é inválido, e ninguém de verdade recebe a mensagem.
+CELULAR_DE_EXEMPLO = '5500123456789'
 JOGADORES = [
     ('ana.souza', 'Ana', 'Souza'), ('caio.ferreira', 'Caio', 'Ferreira'),
     ('eduarda.lima', 'Eduarda', 'Lima'), ('felipe.barbosa', 'Felipe', 'Barbosa'),
@@ -363,9 +366,11 @@ class Command(BaseCommand):
         if se_vazio and loja and (loja.mesas.exists() or loja.eventos.exists()):
             # Não toca nem na loja: a equipe pode ter mudado lugares ou preço no admin. Só cadastra
             # o horário, se faltar: a loja que já existia é de antes da área da loja (2026-12-25).
+            # O mesmo vale para o acervo e para o celular dos organizadores.
             self.manter = True
             self.cadastrar_horarios(loja)
             self.cadastrar_acervo(loja, self.criar_jogos())
+            self.dar_celular_aos_organizadores()
             self.stdout.write('Loja demo já tem dados; nada a fazer.')
             return
         if renovar and loja and loja.demo_renovada_em == self.hoje:
@@ -491,6 +496,11 @@ class Command(BaseCommand):
                 JogoDaLoja(loja=loja, jogo=jogos[slug], copias=copias, pessoas_de=de, pessoas_ate=ate, minutos=minutos, dificuldade=dificuldade)
                 for slug, copias, de, ate, minutos, dificuldade in ACERVO)
 
+    def dar_celular_aos_organizadores(self):
+        get_user_model().objects.filter(username__in={s.organizador for s in PROGRAMACAO}, celular='').update(
+            celular=CELULAR_DE_EXEMPLO, celular_respondido=True,
+        )
+
     def criar_usuarios(self, loja):
         User = get_user_model()
         usuarios = {
@@ -503,6 +513,7 @@ class Command(BaseCommand):
                 usuario.set_unusable_password()  # ninguém entra com usuário de demo
                 usuario.save()
                 usuarios[username] = usuario
+        self.dar_celular_aos_organizadores()
         LojaMembro.objects.get_or_create(
             loja=loja, usuario=usuarios[EQUIPE[0]], defaults={'papel': LojaMembro.Papel.DONO}
         )

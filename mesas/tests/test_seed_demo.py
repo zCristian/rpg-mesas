@@ -13,12 +13,16 @@ from unittest import mock
 
 from django.apps import apps
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.core.management import CommandError, call_command
 from django.test import TestCase
 from django.utils import timezone
 
+from contas.celular import normalizar
 from mesas.forms import DURACOES, HORARIOS
-from mesas.management.commands.seed_demo import ABERTA, LOJA, PROGRAMACAO, Sessao, datas_da_sessao, fechada
+from mesas.management.commands.seed_demo import (
+    ABERTA, CELULAR_DE_EXEMPLO, LOJA, PROGRAMACAO, Sessao, datas_da_sessao, fechada,
+)
 from mesas.models import EventoLoja, Inscricao, Loja, Mesa
 from mesas.painel import periodo_por_semanas, painel_da_loja
 from mesas.services import agenda_da_loja, pico_de_ocupacao
@@ -268,6 +272,32 @@ class SeedDemoDeNovoTests(TestCase):
         rodar('--se-vazio')
         self.assertEqual(list(Mesa.objects.order_by('pk').values_list('pk', 'inicio')), mesas_antes)
         self.assertEqual(Loja.objects.get(slug='dalaran').lugares, 30)
+
+    def test_so_quem_organiza_tem_celular_e_o_numero_nao_existe(self):
+        """O DDD 00 não é de ninguém: o próprio site o recusaria num formulário."""
+        rodar()
+        organizadores = set(Mesa.objects.values_list('organizador__username', flat=True))
+        com_celular = get_user_model().objects.exclude(celular='')
+        self.assertEqual(set(com_celular.values_list('username', flat=True)), organizadores)
+        self.assertEqual(set(com_celular.values_list('celular', flat=True)), {CELULAR_DE_EXEMPLO})
+        with self.assertRaises(ValidationError):
+            normalizar(CELULAR_DE_EXEMPLO)
+
+    def test_o_inicio_do_servidor_da_o_celular_que_falta(self):
+        rodar()
+        get_user_model().objects.update(celular='')
+        rodar('--se-vazio')
+        self.assertEqual(get_user_model().objects.exclude(celular='').count(),
+                         Mesa.objects.values('organizador').distinct().count())
+
+    def test_a_equipe_ve_falar_com_quem_organiza_nas_mesas_de_exemplo(self):
+        rodar()
+        self.client.force_login(get_user_model().objects.get(username='equipe.dalaran'))
+        mesas = Mesa.objects.filter(status=Mesa.Status.ABERTA, inicio__gt=timezone.now())
+        self.assertTrue(mesas)
+        for mesa in mesas:
+            with self.subTest(mesa.titulo):
+                self.assertContains(self.client.get(mesa.get_absolute_url()), 'Falar com quem organiza')
 
     def test_se_vazio_e_recriar_juntos_sao_recusados(self):
         with self.assertRaises(CommandError):
