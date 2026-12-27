@@ -370,11 +370,11 @@ class ParticipacaoNaPaginaTests(ParticipacaoTestCase):
         mesa = self.criar_mesa(as_(19), as_(23))
         self.entrar(mesa, 'ana')
         ana = self.pessoa('ana')
-        # 18h29: o check-in já abriu (17h30), e ainda dá para sair.
+        # 18h29: ainda dá para sair; às 18h30 a saída fecha e o check-in abre.
         self.assertEqual(self.ver(mesa, ana, agora=as_(18, 29)),
-                         services.Participacao(papel='confirmado', acao=Acao.SAIR, checkin_aberto=True, ve_chegadas=True))
+                         services.Participacao(papel='confirmado', acao=Acao.SAIR))
         depois = self.ver(mesa, ana, agora=as_(18, 30))
-        self.assertEqual((depois.acao, depois.aviso), (None, services.SAIDA_FECHADA))
+        self.assertEqual((depois.acao, depois.aviso, depois.checkin_aberto), (None, services.SAIDA_FECHADA, True))
 
     def test_na_espera_mostra_a_posicao_e_sai_a_qualquer_momento(self):
         mesa = self.criar_mesa(as_(19), as_(23), vagas=1)
@@ -401,7 +401,7 @@ class ParticipacaoNaPaginaTests(ParticipacaoTestCase):
     def test_a_equipe_da_loja_cancela_e_entra_na_mesa_como_qualquer_um(self):
         mesa = self.criar_mesa(as_(19), as_(23))
         runa = self.da_equipe('runa')
-        self.assertEqual(self.ver(mesa, runa, agora=as_(18)),
+        self.assertEqual(self.ver(mesa, runa, agora=as_(18, 30)),
                          services.Participacao(acao=Acao.ENTRAR, pode_cancelar=True, checkin_aberto=True,
                                                pode_mostrar_qr=True, ve_chegadas=True))
         self.entrar(mesa, 'runa')

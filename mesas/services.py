@@ -657,8 +657,8 @@ def fazer_checkin(mesa, usuario, token, agora=None):
     - O token precisa ser o do QR desta mesa: o de outra mesa não serve.
     - Só inscrição confirmada. Quem está na lista de espera não faz (a espera
       congelou 30 min antes), e quem organiza também não: o check-in é dos jogadores.
-    - Do check-in aberto (1h30 antes do início) até o fim. Mesa das 19h às
-      23h: às 17h29 ainda não abriu; das 17h30 às 22h59, confirma; às 23h, fechou.
+    - Do check-in aberto (30 min antes do início) até o fim. Mesa das 19h às
+      23h: às 18h29 ainda não abriu; das 18h30 às 22h59, confirma; às 23h, fechou.
     - Ler o QR de novo não muda nada: devolve o check-in que já existe, mesmo
       depois do fim (a pessoa vê que está registrado).
     """
@@ -692,7 +692,7 @@ def fazer_checkin(mesa, usuario, token, agora=None):
 
 
 def _quando_abre_o_checkin(mesa, agora):
-    """"O check-in abre às 17h30." (com o dia, se não for hoje)."""
+    """"O check-in abre às 18h30." (com o dia, se não for hoje)."""
     abre = mesa.checkin_abre_em
     if timezone.localdate(abre) == timezone.localdate(agora):
         return f'O check-in abre às {formatos.hora(abre)}.'

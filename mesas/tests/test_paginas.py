@@ -406,7 +406,7 @@ class EntrarESairPelaPaginaTests(PaginasTestCase):
         resposta = self.client.post(self.url('entrar'), headers=HTMX)
         self.assertEqual(self.inscricao().status, Inscricao.Status.CONFIRMADO)
         assert_pedaco(self, resposta, '<div id="mesa-corpo">')
-        self.assertContains(resposta, '<strong>Você está na mesa!</strong> No dia, faça <span class="text-nowrap">check-in</span> na loja a partir das 17h30.')
+        self.assertContains(resposta, '<strong>Você está na mesa!</strong> No dia, faça <span class="text-nowrap">check-in</span> na loja a partir das 18h30.')
         self.assertContains(resposta, 'class="assento assento-ocupado assento-voce"', count=1)
         self.assertNotContains(resposta, 'Caio S.')  # a peça da pessoa diz "Você"
         self.assertNotContains(resposta, 'assento-toque')  # já está dentro: o lugar livre não convida
@@ -606,7 +606,7 @@ class TextosDaMesaTests(PaginasTestCase):
 
     def test_quem_organiza_chama_gente_mesmo_com_o_checkin_aberto(self):
         agora = timezone.now()
-        Mesa.objects.filter(pk=self.mesa.pk).update(inicio=agora + timedelta(hours=1), fim=agora + timedelta(hours=5))
+        Mesa.objects.filter(pk=self.mesa.pk).update(inicio=agora + timedelta(minutes=20), fim=agora + timedelta(hours=5))
         self.client.force_login(self.mestre)
         resposta = self.pagina()
         self.assertContains(resposta, 'Chamar amigos no WhatsApp', count=1)
@@ -622,7 +622,7 @@ class TextosDaMesaTests(PaginasTestCase):
 
     def test_com_o_checkin_aberto_o_qr_vem_primeiro(self):
         agora = timezone.now()
-        Mesa.objects.filter(pk=self.mesa.pk).update(inicio=agora + timedelta(hours=1), fim=agora + timedelta(hours=5))
+        Mesa.objects.filter(pk=self.mesa.pk).update(inicio=agora + timedelta(minutes=20), fim=agora + timedelta(hours=5))
         LojaMembro.objects.create(loja=self.loja, usuario=self.mestre)
         self.client.force_login(self.mestre)
         resposta = self.pagina()
@@ -678,15 +678,15 @@ class BoasVindasTests(PaginasTestCase):
 
 
 class MesaComCheckinAberto(PaginasTestCase):
-    """Uma mesa que começa daqui a 1h (o check-in já abriu), com a Ana confirmada."""
+    """Uma mesa que começa daqui a 20 min (o check-in já abriu), com a Ana confirmada."""
 
     def setUp(self):
         agora = timezone.now()
         self.ana = get_user_model().objects.get(username='j0')
-        # Começa daqui a 1h: o check-in (1h30 antes) já está aberto.
+        # Começa daqui a 20 min: o check-in (30 min antes) já está aberto.
         self.agora = Mesa.objects.create(
             loja=self.loja, jogo=self.catan, organizador=self.mestre, vagas=3,
-            titulo='Catan agora', inicio=agora + timedelta(hours=1), fim=agora + timedelta(hours=4),
+            titulo='Catan agora', inicio=agora + timedelta(minutes=20), fim=agora + timedelta(hours=4),
         )
         Inscricao.objects.create(mesa=self.agora, usuario=self.ana, status=Inscricao.Status.CONFIRMADO)
         self.url = reverse('mesas:checkin', kwargs={'pk': self.agora.pk, 'token': self.agora.checkin_token})
@@ -720,14 +720,16 @@ class CheckinPelaPaginaTests(MesaComCheckinAberto):
         self.assertContains(resposta, 'Fale com quem organiza.')
         self.assertContains(resposta, f'href="{self.agora.get_absolute_url()}"')
 
-    def test_a_pagina_da_mesa_mostra_a_presenca_e_tira_o_sair(self):
+    def test_a_pagina_da_mesa_mostra_a_presenca_e_o_sair_ja_fechou(self):
         self.client.force_login(self.ana)
         resposta = self.client.get(self.agora.get_absolute_url())
         self.assertContains(resposta, 'O <span class="text-nowrap">check-in</span> está aberto.')
-        self.assertContains(resposta, 'Sair da mesa')
+        self.assertContains(resposta, 'A saída fechou 30 min antes do início.')
+        self.assertNotContains(resposta, 'Sair da mesa')
         self.client.get(self.url)
         resposta = self.client.get(self.agora.get_absolute_url())
         self.assertContains(resposta, 'Presença confirmada às')
+        self.assertNotContains(resposta, 'A saída fechou')
         self.assertNotContains(resposta, 'Sair da mesa')
 
     def test_minhas_mesas_diz_quem_jogou_e_quem_ficou_sem_checkin(self):
@@ -820,7 +822,7 @@ class QrDoCheckinPaginaTests(MesaComCheckinAberto):
         self.client.force_login(self.equipe)
         agora = timezone.now()
         for inicio, prazo in ((agora + timedelta(hours=3), '</span> abre às'),
-                              (agora + timedelta(hours=1), 'Check-in aberto até as'),
+                              (agora + timedelta(minutes=20), 'Check-in aberto até as'),
                               (agora - timedelta(hours=4), '</span> fechou às')):
             with self.subTest(prazo):
                 Mesa.objects.filter(pk=self.agora.pk).update(inicio=inicio, fim=inicio + timedelta(hours=3))
@@ -1155,8 +1157,8 @@ class PorNaAgendaTests(LojaTestCase):
         self.assertNotContains(self.pagina(self.jogadores[5]), self.BOTAO)  # fora da mesa
 
     def test_some_com_o_checkin_aberto_e_na_cancelada(self):
-        self.assertContains(self.pagina(self.jogadores[0], agora=as_(17, 29)), self.BOTAO)
-        self.assertNotContains(self.pagina(self.jogadores[0], agora=as_(17, 30)), self.BOTAO)
+        self.assertContains(self.pagina(self.jogadores[0], agora=as_(18, 29)), self.BOTAO)
+        self.assertNotContains(self.pagina(self.jogadores[0], agora=as_(18, 30)), self.BOTAO)
         self.mesa.status = self.mesa.Status.CANCELADA
         self.mesa.save()
         self.assertNotContains(self.pagina(self.jogadores[0]), self.BOTAO)

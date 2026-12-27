@@ -28,7 +28,7 @@ from django.utils import timezone
 
 # Janelas de tempo, contadas a partir do início da mesa (como o check-in das
 # aulas da academia). Se cada loja quiser as suas, viram campos da Loja.
-JANELA_CHECKIN = timedelta(hours=1, minutes=30)  # check-in abre 1h30 antes
+JANELA_CHECKIN = timedelta(minutes=30)  # check-in abre 30 min antes
 TRAVA_SAIDA = timedelta(minutes=30)  # 30 min antes, confirmado não sai mais
 
 CENTAVO = Decimal('0.01')
@@ -582,11 +582,11 @@ class Mesa(models.Model):
 
     @property
     def checkin_abre_em(self):
-        """Quando o check-in abre: 1h30 antes do início (mesa das 19h → 17h30)."""
+        """Quando o check-in abre: 30 min antes do início (mesa das 19h → 18h30)."""
         return self.inicio - JANELA_CHECKIN
 
     def checkin_aberto(self, agora=None):
-        """O check-in vale de 1h30 antes do início até o fim: [início − 1h30, fim)."""
+        """O check-in vale de 30 min antes do início até o fim: [início − 30 min, fim)."""
         agora = agora or timezone.now()
         return self.inicio - JANELA_CHECKIN <= agora < self.fim
 
