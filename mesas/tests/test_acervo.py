@@ -216,6 +216,13 @@ class CriarMesaComAcervoTests(AcervoTestCase):
         self.assertEqual(resposta.context['form']['jogo'].value(), 'Catan')
         self.assertContains(resposta, 'list="jogos-loja"')
 
+    def test_os_nomes_das_sugestoes_estao_na_pagina(self):
+        """É deles que o static/js/de_quem.js tira a lista que aparece ao tocar no campo."""
+        resposta = self.client.get(reverse('mesas:criar_mesa'), {'loja': 'dalaran'})
+        self.assertContains(resposta, '<datalist id="jogos-loja">')
+        self.assertContains(resposta, '<datalist id="jogos-eu">')
+        self.assertContains(resposta, '<option value="Catan"></option>')
+
     def test_jogo_da_loja(self):
         self.criar()
         mesa = Mesa.objects.get()
