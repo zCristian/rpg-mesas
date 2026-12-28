@@ -116,23 +116,3 @@
   color: var(--bs-secondary-color);
   font-size: 0.8rem;
 }
-
-/* Regularidade: uma bolinha por semana, escura se teve mesa. Na barra, em cima,
-   roxo já quer dizer "novas na loja". */
-.regularidade {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  margin-left: auto;  /* à direita, mesmo quando quebra de linha */
-}
-
-.semana {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: var(--rm-borda);
-}
-
-.semana-com-mesa {
-  background: var(--rm-tinta-suave);
-}

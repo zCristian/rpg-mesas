@@ -1,26 +1,13 @@
 /*
- * Página do painel da loja: o "hoje", os próximos 7 dias, o período, a evolução e as duas pilhas de seções.
+ * Páginas do painel da loja (hoje, próximos 7 dias, o resumo das 4 semanas) e da análise (abas, período e seções).
  */
 
 /* Lido de relance: números grandes, barras e um mapa de calor. Nos gráficos,
    roxo é o que importa e cinza (--rm-contexto) é o contexto. */
 
-/* O período (7 dias, 4 ou 12 semanas) troca pelo HTMX, como o filtro da agenda. */
+/* Análise: o período (7 dias, 4 ou 12 semanas) troca pelo HTMX, como o filtro da agenda. */
 .periodo.htmx-request {
   opacity: 0.55;
-}
-
-.periodo-topo {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
-}
-
-.secao .periodo-titulo {
-  margin: 0;
 }
 
 /* As seções do período em duas pilhas: uma embaixo da outra no celular, lado a
@@ -214,17 +201,6 @@ ul.lista-compacta.cartao-painel {
   transform: translateY(-50%);
 }
 
-.grupo-barras {
-  display: grid;
-  gap: 1.25rem;
-}
-
-@media (min-width: 576px) {
-  .grupo-barras {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
 .titulo-barras {
   margin-bottom: 0.5rem;
   font-size: 0.95rem;
@@ -254,4 +230,153 @@ ul.lista-compacta.cartao-painel {
 .tabela-painel table {
   margin: 0.5rem 0 0;
   --bs-table-bg: transparent;
+}
+
+/* Três números de apoio, lado a lado também no celular. */
+.resumo-numeros {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.evolucao .titulo-barras {
+  margin-top: 0;
+}
+
+.evolucao + .mais-mesas {
+  margin-top: 0.75rem;
+}
+
+.legenda-embaixo {
+  margin: 0.75rem 0;
+}
+
+.cartao-painel > .medidor + .mais-mesas {
+  margin-top: 1rem;
+}
+
+.cartao-painel > .mais-mesas:last-child {
+  margin-bottom: -0.625rem; /* o toque da linha já dá o respiro do fim do cartão */
+}
+
+.cartao-painel .mais-mesas summary {
+  padding-block: 0.65rem;
+  font-size: 0.95rem;
+}
+
+.cartao-painel .mais-mesas .titulo-barras {
+  margin-top: 0.5rem;
+}
+
+.cartao-painel .linha-ajuste {
+  min-height: 2.5rem;
+}
+
+.cartao-painel .linha-ajuste + .mais-mesas {
+  margin-top: 0.5rem;
+}
+
+.cartao-fechado {
+  padding-block: 0.25rem;
+}
+
+.cartao-fechado .mais-mesas {
+  border: 0;
+  margin: 0 !important;
+}
+
+.cartao-fechado summary h2 {
+  display: inline;
+}
+
+.tabela-detalhe {
+  --bs-table-bg: transparent;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabela-detalhe :is(th, td) {
+  padding-inline: 0.25rem;
+}
+
+.tabela-detalhe :is(th, td):first-child {
+  padding-left: 0;
+}
+
+.tabela-detalhe thead th {
+  color: var(--bs-secondary-color);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.tabela-detalhe tbody th {
+  font-weight: 500;
+}
+
+.tabela-detalhe :is(th, td):not(:first-child) {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* O resumo: o dinheiro e três números de um lado, o gráfico do outro. */
+.resumo {
+  display: grid;
+  gap: 1.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.resumo .indicadores {
+  margin: 0;
+}
+
+.resumo .indicador {
+  padding: 0;
+  background: none;
+}
+
+.resumo-numeros {
+  margin-top: 1rem !important;
+}
+
+.resumo-numeros .indicador-valor {
+  font-size: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .resumo {
+    grid-template-columns: 1fr 1fr;
+    gap: 1.75rem;
+  }
+}
+
+.ver-analise {
+  display: block;
+}
+
+/* As abas da análise: texto com um traço, para não competir com o filtro. */
+.abas {
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--rm-borda);
+}
+
+.aba {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-bottom: -1px;
+  border-bottom: 3px solid transparent;
+  color: var(--bs-secondary-color);
+  font-weight: 500;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.aba:hover {
+  color: var(--rm-principal);
+}
+
+.aba[aria-current] {
+  border-color: var(--rm-principal);
+  color: var(--rm-tinta);
+  font-weight: 600;
 }

@@ -26,6 +26,7 @@ urlpatterns = [
     path('', views.home, name='home'),
     path('l/<slug:slug>/', views.loja, name='loja'),
     path('l/<slug:slug>/painel/', views.painel, name='painel'),
+    path('l/<slug:slug>/painel/analise/', views.analise, name='analise'),
     # A área da loja, só para a equipe.
     path('l/<slug:slug>/dias/', views_da_loja.dias, name='dias'),
     path('l/<slug:slug>/dias/<data:data>/', views_da_loja.dia, name='dia'),

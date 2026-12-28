@@ -25,11 +25,11 @@
     },
     {
       "legenda": "Veja quanto\nas mesas *renderam*",
-      "acoes": [{"abrir": "/l/dalaran/painel/?semanas=4"}, {"rolar": "#periodo .indicadores"}, {"espera": 2.4}]
+      "acoes": [{"abrir": "/l/dalaran/painel/"}, {"rolar": ".resumo"}, {"espera": 2.4}]
     },
     {
       "legenda": "E o que fazer\npara *encher mais*",
-      "acoes": [{"rolar": "#periodo .destaques"}, {"espera": 3.4}]
+      "acoes": [{"rolar": ".destaques"}, {"espera": 3.4}]
     }
   ],
   "fechamento": {"texto": "Mais mesas\nna sua loja.", "segundos": 3.4}

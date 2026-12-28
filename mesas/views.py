@@ -31,6 +31,9 @@ from .horarios import Expediente
 from .models import Inscricao, Jogo, Loja, Mesa
 from .painel import PERIODO_PADRAO, PERIODOS, painel_da_loja, periodo_por_semanas
 
+SO_A_EQUIPE = 'Este painel é só para a equipe da loja.'
+ABAS_DA_ANALISE = {'pessoas': 'Pessoas', 'jogos': 'Jogos e mesas', 'horarios': 'Horários'}
+
 
 CELULAR_GUARDADO = 'Pronto: se a loja cancelar a mesa, ela avisa você no WhatsApp.'
 
@@ -185,16 +188,14 @@ def checkin(request, pk, token):
 
 @login_required
 def painel(request, slug):
-    """Painel da loja, só para a equipe. Com HTMX (a troca de período), devolve só o bloco do período."""
+    """Painel da loja, só para a equipe: o que ela olha toda semana, sempre das últimas 4 semanas."""
     demo.manter_em_dia()
     loja = get_object_or_404(Loja, slug=slug)
     if not loja.e_da_equipe(request.user):
-        return _sem_acesso(request, 'Este painel é só para a equipe da loja.', loja.get_absolute_url())
-    periodo = periodo_por_semanas(request.GET.get('semanas'))
-    url = reverse('mesas:painel', kwargs={'slug': loja.slug})
-    contexto = {
+        return _sem_acesso(request, SO_A_EQUIPE, loja.get_absolute_url())
+    return render(request, 'mesas/painel.html', {
         'loja': loja,
-        'painel': painel_da_loja(loja, periodo),
+        'painel': painel_da_loja(loja),
         'para_divulgar': [
             {'mesa': item.mesa, 'ocupadas': item.mesa.vagas - item.mesa.vagas_restantes,
              'link': compartilhar.link_whatsapp(compartilhar.texto_da_mesa(
@@ -202,13 +203,38 @@ def painel(request, slug):
             for item in services.mesas_que_precisam_de_gente(loja)
         ],
         'falta_avisar': sum(p.falta for item in services.mesas_para_avisar(loja) for p in item.pessoas),
-        'periodos': [
-            {'rotulo': opcao.rotulo, 'ativo': opcao == periodo,
-             'url': url if opcao == PERIODO_PADRAO else f'{url}?semanas={opcao.semanas}'}
-            for opcao in PERIODOS
-        ],
+    })
+
+
+@login_required
+def analise(request, slug):
+    """A análise completa, só para a equipe: três assuntos (?ver=) e o período (?semanas=).
+
+    Com HTMX (a troca de período), devolve só o bloco do período.
+    """
+    demo.manter_em_dia()
+    loja = get_object_or_404(Loja, slug=slug)
+    if not loja.e_da_equipe(request.user):
+        return _sem_acesso(request, SO_A_EQUIPE, loja.get_absolute_url())
+    periodo = periodo_por_semanas(request.GET.get('semanas'))
+    ver = request.GET.get('ver')
+    if ver not in ABAS_DA_ANALISE:
+        ver = next(iter(ABAS_DA_ANALISE))
+
+    def endereco(aba, opcao):
+        url = f"{reverse('mesas:analise', kwargs={'slug': loja.slug})}?ver={aba}"
+        return url if opcao == PERIODO_PADRAO else f'{url}&semanas={opcao.semanas}'
+
+    contexto = {
+        'loja': loja,
+        'painel': painel_da_loja(loja, periodo),
+        'ver': ver,
+        'abas': [{'rotulo': rotulo, 'ativo': aba == ver, 'url': endereco(aba, periodo)}
+                 for aba, rotulo in ABAS_DA_ANALISE.items()],
+        'periodos': [{'rotulo': opcao.rotulo, 'ativo': opcao == periodo, 'url': endereco(ver, opcao)}
+                     for opcao in PERIODOS],
     }
-    modelo = 'mesas/painel.html#periodo' if pedido_parcial(request) else 'mesas/painel.html'
+    modelo = 'mesas/analise.html#periodo' if pedido_parcial(request) else 'mesas/analise.html'
     resposta = render(request, modelo, contexto)
     patch_vary_headers(resposta, ['HX-Request'])
     return resposta

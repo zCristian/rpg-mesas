@@ -76,12 +76,12 @@ PERIODOS = (
     Periodo(4, 'Últimas 4 semanas', '4 semanas', '4 semanas antes', 'às 4 semanas anteriores'),
     Periodo(12, 'Últimas 12 semanas', '12 semanas', '12 semanas antes', 'às 12 semanas anteriores'),
 )
-PERIODO_PADRAO = PERIODOS[0]
+PERIODO_PADRAO = PERIODOS[1]  # o do painel, e o que a análise abre
 NIVEIS_DO_MAPA = 4  # tons do mapa de calor, do mais claro ao roxo cheio
 
 
 def periodo_por_semanas(valor):
-    """O período do endereço (?semanas=4). Vazio ou inventado: 7 dias."""
+    """O período do endereço (?semanas=4). Vazio ou inventado: 4 semanas."""
     return next((periodo for periodo in PERIODOS if str(periodo.semanas) == valor), PERIODO_PADRAO)
 
 
@@ -184,19 +184,11 @@ class Organizador:
     valor: Decimal | None   # só na cobrança por hora de mesa: na entrada e no consumo, o valor é da pessoa
     trouxe: int             # quem fez check-in nas mesas dele, uma vez cada, sem ele mesmo
     novas: int              # dessas, quem estreou na loja numa mesa dele
-    # Por semana do período em que a loja já usava o app, da mais antiga à atual: teve
-    # mesa realizada? None com uma semana só (nos 7 dias e na loja que acabou de começar).
-    regularidade: tuple | None
 
     @property
     def ja_vinham(self):
         """Quem ele trouxe e já tinha vindo à loja antes."""
         return self.trouxe - self.novas
-
-    @property
-    def semanas(self):
-        """Em quantas dessas semanas teve mesa realizada ("em 3 de 4 semanas"); None sem a regularidade."""
-        return None if self.regularidade is None else sum(self.regularidade)
 
 
 @dataclass(frozen=True)
@@ -403,8 +395,14 @@ class PainelDaLoja:
     na_espera: int
     ao_mesmo_tempo: list           # AoMesmoTempo nos próximos 7 dias
     recentes: list                 # MesaDoPainel dos últimos 7 dias, canceladas incluídas
+    sem_checkin: list              # dessas, as que tinham gente com lugar e ninguém fez check-in
     semanas_do_costume: int        # o período de "quem volta" e do mapa: o escolhido, com no mínimo 4 semanas
     mapa: MapaDeCalor | None       # None sem mesas realizadas nele
+
+    @property
+    def tem_evolucao(self):
+        """Houve mesa realizada nas 8 semanas? Sem nenhuma, o gráfico seria um espaço vazio."""
+        return any(semana.pessoas for semana in self.evolucao)
 
 
 def painel_da_loja(loja, periodo=PERIODO_PADRAO, agora=None):
@@ -445,6 +443,7 @@ def painel_da_loja(loja, periodo=PERIODO_PADRAO, agora=None):
         if (item.mesa.status == Mesa.Status.ABERTA and agora - SEMANA < item.mesa.fim <= agora)
         or (item.mesa.status == Mesa.Status.CANCELADA and agora - SEMANA < item.mesa.inicio <= agora)
     ]
+    recentes.sort(key=lambda item: item.mesa.inicio, reverse=True)
     do_costume = acabaram(agora - semanas_do_costume * SEMANA, agora)
     semanas_do_mapa = min(semanas_do_costume, semanas_de_uso)
     no_mapa = [item for item in do_costume if item.realizada]
@@ -453,7 +452,7 @@ def painel_da_loja(loja, periodo=PERIODO_PADRAO, agora=None):
 
     ultimos = _numeros(loja, no_periodo, estreias)
     anteriores = _numeros(loja, anteriores, estreias) if anteriores else None
-    organizadores = _organizadores(loja, no_periodo, estreias, min(periodo.semanas, semanas_de_uso), agora)
+    organizadores = _organizadores(loja, no_periodo, estreias)
     jogos = _jogos(no_periodo)
     return PainelDaLoja(
         periodo=periodo,
@@ -477,7 +476,9 @@ def painel_da_loja(loja, periodo=PERIODO_PADRAO, agora=None):
         na_espera=sum(item.espera for item in proximas),
         ao_mesmo_tempo=_avisos_ao_mesmo_tempo([item.mesa for item in abertas if item.mesa.fim > agora
                                                and item.mesa.inicio <= agora + SEMANA]),
-        recentes=sorted(recentes, key=lambda item: item.mesa.inicio, reverse=True),
+        recentes=recentes,
+        sem_checkin=[item for item in recentes if item.mesa.status == Mesa.Status.ABERTA
+                     and item.com_lugar and not item.realizada],
         semanas_do_costume=semanas_do_costume,
         mapa=_mapa_de_calor(medias, semanas_do_mapa, costume),
     )
@@ -598,14 +599,11 @@ def _numeros(loja, acabaram, estreias):
     )
 
 
-def _organizadores(loja, acabaram, estreias, semanas, agora):
-    """Cada organizador de mesa realizada no período: mesas, horas, R$, quem trouxe e regularidade.
+def _organizadores(loja, acabaram, estreias):
+    """Cada organizador de mesa realizada no período: mesas, horas, R$ e quem trouxe.
 
     Ex.: Bruno organizou 4 mesas e 9 pessoas jogaram nelas; 3 estavam na loja
-    pela 1ª vez. Quem estreia organizando não dá crédito a ninguém. A
-    regularidade conta blocos de 7 dias para trás a partir de agora: "em 4
-    de 4 semanas" é quem teve mesa em cada uma delas. `semanas` são as do
-    período em que a loja já usava o app.
+    pela 1ª vez. Quem estreia organizando não dá crédito a ninguém.
     """
     por_quem = defaultdict(list)
     for item in acabaram:
@@ -624,21 +622,8 @@ def _organizadores(loja, acabaram, estreias, semanas, agora):
                    if loja.modelo_cobranca == Loja.ModeloCobranca.HORA_MESA else None),
             trouxe=len(trouxe),
             novas=sum(1 for quem in trouxe if quem in estreias and estreias[quem].mesa.pk in dele),
-            regularidade=_regularidade(mesas, semanas, agora),
         ))
     return sorted(organizadores, key=lambda o: (-o.trouxe, -o.novas, -o.mesas, o.pessoa.nome_publico))
-
-
-def _regularidade(mesas, semanas, agora):
-    """Por semana, da mais antiga à atual: o organizador teve mesa realizada nela?
-
-    As semanas são blocos de 7 dias para trás a partir de agora, como na evolução.
-    Uma semana só não diz nada: None.
-    """
-    if semanas <= 1:
-        return None
-    com_mesa = {(agora - item.mesa.fim) // SEMANA for item in mesas}  # 0 = a semana atual
-    return tuple(semana in com_mesa for semana in reversed(range(semanas)))
 
 
 def _jogos(acabaram):

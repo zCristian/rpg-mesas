@@ -891,33 +891,37 @@ class QrDoCheckinPaginaTests(MesaComCheckinAberto):
 
 
 class PainelDaLojaPaginaTests(PaginasTestCase):
-    """A página /l/<slug>/painel/ (as contas estão em test_painel.py)."""
+    """As páginas /l/<slug>/painel/ e /painel/analise/ (as contas estão em test_painel.py)."""
 
     def setUp(self):
         self.equipe = get_user_model().objects.create(username='equipe', first_name='Equipe')
         LojaMembro.objects.create(loja=self.loja, usuario=self.equipe, papel=LojaMembro.Papel.DONO)
         self.url = reverse('mesas:painel', kwargs={'slug': 'dalaran'})
+        self.analise = reverse('mesas:analise', kwargs={'slug': 'dalaran'})
 
     def test_pede_login(self):
-        self.assertRedirects(self.client.get(self.url), f"{reverse('account_login')}?next={self.url}",
-                             fetch_redirect_response=False)
+        for url in (self.url, self.analise):
+            with self.subTest(url):
+                self.assertRedirects(self.client.get(url), f"{reverse('account_login')}?next={url}",
+                                     fetch_redirect_response=False)
 
     def test_so_a_equipe_da_loja(self):
         self.client.force_login(self.mestre)  # organiza mesas, mas não é da equipe
-        resposta = self.client.get(self.url)
-        self.assertContains(resposta, 'Este painel é só para a equipe da loja.', status_code=403)
+        for url in (self.url, self.analise):
+            with self.subTest(url):
+                self.assertContains(self.client.get(url), 'Este painel é só para a equipe da loja.', status_code=403)
 
     def test_equipe_ve_os_numeros_e_as_mesas_de_hoje(self):
         self.client.force_login(self.equipe)
         resposta = self.client.get(self.url)
-        self.assertContains(resposta, 'Últimos 7 dias')
+        self.assertContains(resposta, 'Últimas 4 semanas')
         self.assertContains(resposta, 'Em horas de mesa')
         self.assertContains(resposta, 'R$\u00a00')
         # Próximos 7 dias: três números grandes.
         for rotulo, numero in (('Mesas', 2), ('Inscritos', 2), ('Na espera', 0)):
             self.assertContains(resposta, f'<div class="indicador"><dt>{rotulo}</dt><dd><span class="indicador-valor">'
                                           f'{numero}</span></dd></div>', html=True)
-        self.assertContains(resposta, 'Ainda não há mesas realizadas nas últimas 4 semanas.')
+        self.assertContains(resposta, f'href="{self.analise}">Ver a análise completa</a>')
         self.assertNotContains(resposta, 'class="variacao')  # sem o período anterior, sem setas
 
     def test_mesa_que_precisa_de_gente_tem_o_botao_de_divulgar(self):
@@ -943,24 +947,76 @@ class PainelDaLojaPaginaTests(PaginasTestCase):
         self.assertContains(resposta, 'Tempo na loja')
         self.assertNotContains(resposta, 'R$')
 
-    def test_escolhe_o_periodo(self):
+    def mesa_sem_checkin(self, titulo, dias=1):
+        fim = timezone.now() - timedelta(days=dias)
+        mesa = Mesa.objects.create(loja=self.loja, jogo=self.catan, organizador=self.mestre, vagas=3, titulo=titulo,
+                                   inicio=fim - timedelta(hours=3), fim=fim)
+        Inscricao.objects.create(mesa=mesa, usuario=get_user_model().objects.get(username='j0'),
+                                 status=Inscricao.Status.CONFIRMADO)
+        return mesa
+
+    def test_avisa_no_alto_quando_ninguem_fez_checkin(self):
+        self.client.force_login(self.equipe)
+        self.assertNotContains(self.client.get(self.url), 'Ninguém fez check-in')
+        mesa = self.mesa_sem_checkin('Ontem à tarde')
+        resposta = self.client.get(self.url)
+        self.assertContains(resposta, 'Ninguém fez check-in')
+        self.assertContains(resposta, f'href="{mesa.get_absolute_url()}"')
+        self.assertContains(resposta, '1 com lugar')
+        self.assertNotContains(resposta, 'Ana')  # nunca diz quem faltou
+        html = resposta.content.decode()
+        self.assertLess(html.index('Ninguém fez check-in'), html.index('Próximos 7 dias'))
+
+    def test_com_muitas_sem_checkin_mostra_3_e_leva_para_a_lista_aberta(self):
+        for dias in (1, 2, 3, 4):
+            self.mesa_sem_checkin(f'Mesa de {dias} dias', dias)
         self.client.force_login(self.equipe)
         resposta = self.client.get(self.url)
-        self.assertContains(resposta, f'href="{self.url}?semanas=4" hx-get="{self.url}?semanas=4"')
-        self.assertContains(resposta, f'href="{self.url}" hx-get="{self.url}"')  # 7 dias, sem ?semanas=
-        self.assertContains(resposta, 'aria-current="page">7 dias</a>')
-        resposta = self.client.get(self.url, {'semanas': '4'})
-        self.assertContains(resposta, 'Últimas 4 semanas')
+        self.assertContains(resposta, 'com lugar</span>', count=3)
+        self.assertContains(resposta, f'href="{self.analise}?ver=jogos#titulo-recentes">Ver as 4 mesas</a>')
+        self.assertContains(self.client.get(self.analise, {'ver': 'jogos'}), '<details class="mais-mesas" open>', count=1)
+
+    def test_o_painel_nao_tem_periodo_e_o_endereco_antigo_abre(self):
+        self.client.force_login(self.equipe)
+        for semanas in ('1', '12'):
+            resposta = self.client.get(self.url, {'semanas': semanas})
+            self.assertContains(resposta, 'Últimas 4 semanas')
+            self.assertNotContains(resposta, 'class="filtro')
+
+    def test_analise_escolhe_o_assunto_e_o_periodo(self):
+        self.client.force_login(self.equipe)
+        resposta = self.client.get(self.analise)
+        self.assertContains(resposta, 'aria-current="page">Pessoas</a>')
         self.assertContains(resposta, 'aria-current="page">4 semanas</a>')
-        self.assertContains(self.client.get(self.url, {'semanas': '30'}), 'Últimos 7 dias')
+        self.assertContains(resposta, 'Quem traz público')
+        resposta = self.client.get(self.analise, {'ver': 'jogos', 'semanas': '12'})
+        self.assertContains(resposta, 'aria-current="page">Jogos e mesas</a>')
+        self.assertContains(resposta, 'aria-current="page">12 semanas</a>')
+        self.assertNotContains(resposta, 'Quem traz público')
+        # A aba guarda o período, e o período guarda a aba. 4 semanas é o de sempre: fica fora do endereço.
+        self.assertContains(resposta, f'href="{self.analise}?ver=horarios&amp;semanas=12"')
+        self.assertContains(resposta, f'hx-get="{self.analise}?ver=jogos"')
+        self.assertContains(resposta, f'hx-get="{self.analise}?ver=jogos&amp;semanas=1"')
+        # Endereço inventado: o de sempre.
+        resposta = self.client.get(self.analise, {'ver': 'nada', 'semanas': '30'})
+        self.assertContains(resposta, 'aria-current="page">Pessoas</a>')
+        self.assertContains(resposta, 'aria-current="page">4 semanas</a>')
+
+    def test_analise_sem_mesas(self):
+        self.client.force_login(self.equipe)
+        for ver, texto in (('pessoas', 'Nenhuma mesa realizada nas últimas 4 semanas.'),
+                           ('jogos', 'Nenhuma mesa acabou no período.'),
+                           ('horarios', 'Ainda não há mesas realizadas nas últimas 4 semanas.')):
+            with self.subTest(ver):
+                self.assertContains(self.client.get(self.analise, {'ver': ver}), texto)
 
     def test_htmx_recebe_so_o_bloco_do_periodo(self):
         self.client.force_login(self.equipe)
-        resposta = self.client.get(self.url, {'semanas': '12'}, headers={'HX-Request': 'true'})
+        resposta = self.client.get(self.analise, {'semanas': '12'}, headers={'HX-Request': 'true'})
         assert_pedaco(self, resposta, '<div id="periodo" class="periodo">')
-        self.assertContains(resposta, 'Últimas 12 semanas')
+        self.assertContains(resposta, 'aria-current="page">12 semanas</a>')
+        self.assertContains(resposta, 'ver=jogos&amp;semanas=12')  # as abas acompanham o período
         self.assertNotContains(resposta, '<html')
-        self.assertNotContains(resposta, 'Mesas dos últimos 7 dias')
         self.assertIn('HX-Request', resposta['Vary'])
 
     def test_organizadores_com_quem_trouxeram(self):
@@ -969,28 +1025,23 @@ class PainelDaLojaPaginaTests(PaginasTestCase):
                                    titulo='Catan de ontem', inicio=ontem - timedelta(hours=3), fim=ontem)
         Inscricao.objects.create(mesa=mesa, usuario=get_user_model().objects.get(username='j0'),
                                  status=Inscricao.Status.CONFIRMADO, checkin_em=mesa.inicio)
-        # A loja usa o app há 4 semanas: outra pessoa organizou a primeira mesa.
-        rita, ivo = (get_user_model().objects.create(username=nome) for nome in ('rita', 'ivo'))
-        antes = timezone.now() - timedelta(weeks=3, days=1)
-        primeira = Mesa.objects.create(loja=self.loja, jogo=self.catan, organizador=rita, vagas=3, titulo='A primeira',
-                                       inicio=antes - timedelta(hours=3), fim=antes)
-        Inscricao.objects.create(mesa=primeira, usuario=ivo, status=Inscricao.Status.CONFIRMADO, checkin_em=primeira.inicio)
         self.client.force_login(self.equipe)
-        resposta = self.client.get(self.url)
+        resposta = self.client.get(self.analise)
         self.assertContains(resposta, '<span class="ranking-nome">Bruno A.</span>', html=True)
         # O número da barra é quem ele trouxe; o leitor de tela ouve também quantas eram novas.
         self.assertContains(resposta, '<span class="ranking-numero">1<span class="visually-hidden"> pessoa, 1 nova'
                                       '</span></span>', html=True)
         self.assertContains(resposta, '<span class="parte-principal" style="flex-grow: 1"></span>', html=True)
         self.assertNotContains(resposta, 'class="parte-contexto"')  # ninguém que já tinha vindo
-        self.assertContains(resposta, '1 nova · 1 mesa · 3h · R$\u00a060')
-        self.assertNotContains(resposta, 'mesa em 1 de')  # regularidade só em 4 e 12 semanas
-        resposta = self.client.get(self.url, {'semanas': '4'})
-        self.assertContains(resposta, 'mesa em 1 de 4 semanas', count=2)
-        self.assertContains(resposta, 'class="semana semana-com-mesa"', count=2)  # uma bolinha cheia em 4, para cada
-        self.assertContains(resposta, 'class="semana"', count=6)
-        # Em 12 semanas, as 8 de antes do app não aparecem como faltas.
-        self.assertContains(self.client.get(self.url, {'semanas': '12'}), 'mesa em 1 de 4 semanas', count=2)
+        # O resto fica na tabela fechada: novas, mesas, horas e valor.
+        self.assertContains(resposta, '<summary>Mesas, horas e valor</summary>', html=True)
+        self.assertContains(resposta, '<tr><th scope="row">Bruno A.</th><td>1</td><td>1</td><td>3h</td><td>R$\u00a060</td></tr>',
+                            html=True)
+        # Por entrada, o valor é da pessoa, e não de quem organiza: sem a coluna.
+        Loja.objects.filter(pk=self.loja.pk).update(modelo_cobranca=Loja.ModeloCobranca.ENTRADA, preco_entrada=Decimal('15'))
+        resposta = self.client.get(self.analise)
+        self.assertContains(resposta, '<summary>Mesas e horas</summary>', html=True)
+        self.assertNotContains(resposta, 'R$')
 
     def test_jogos_com_os_sinais_de_gargalo(self):
         ontem = timezone.now() - timedelta(days=1)
@@ -1000,10 +1051,10 @@ class PainelDaLojaPaginaTests(PaginasTestCase):
         Inscricao.objects.create(mesa=mesa, usuario=j0, status=Inscricao.Status.CONFIRMADO, checkin_em=mesa.inicio)
         Inscricao.objects.create(mesa=mesa, usuario=j1, status=Inscricao.Status.ESPERA)
         self.client.force_login(self.equipe)
-        resposta = self.client.get(self.url)
-        self.assertContains(resposta, 'Tabuleiro: 3h')
-        self.assertNotContains(resposta, 'class="divisao"')  # um tipo só: sem a barra dividida
+        resposta = self.client.get(self.analise, {'ver': 'jogos'})
         self.assertContains(resposta, '<span class="situacao situacao-fila">1 de fora</span>', html=True)
+        # Pessoas, mesas, quem jogou 3 vezes ou mais e quem ficou de fora.
+        self.assertContains(resposta, '<tr><th scope="row">Catan</th><td>2</td><td>1</td><td>0</td><td>1</td></tr>', html=True)
 
     def test_aviso_de_mesas_do_mesmo_jogo_ao_mesmo_tempo(self):
         outro = get_user_model().objects.create(username='outro')
@@ -1020,7 +1071,7 @@ class PainelDaLojaPaginaTests(PaginasTestCase):
                                        titulo='Catan', inicio=fim - timedelta(hours=3), fim=fim)
             Inscricao.objects.create(mesa=mesa, usuario=ana, status=Inscricao.Status.CONFIRMADO, checkin_em=mesa.inicio)
         self.client.force_login(self.equipe)
-        resposta = self.client.get(self.url)
+        resposta = self.client.get(self.analise)
         self.assertContains(resposta, 'Clientes mais frequentes')
         self.assertContains(resposta, '<span class="ranking-nome">Ana S.</span>', html=True)
         self.assertContains(resposta, '<span aria-hidden="true">dias</span>', html=True)  # em cima dos números
@@ -1035,9 +1086,9 @@ class PainelDaLojaPaginaTests(PaginasTestCase):
         Inscricao.objects.create(mesa=mesa, usuario=j0, status=Inscricao.Status.CONFIRMADO, checkin_em=mesa.inicio)
         Inscricao.objects.create(mesa=mesa, usuario=j1, status=Inscricao.Status.ESPERA)
         self.client.force_login(self.equipe)
-        resposta = self.client.get(self.url)
-        self.assertContains(resposta, '<span class="medida-valor">100%</span>', html=True)
-        self.assertContains(resposta, 'das vagas preenchidas: 1 inscrito em 1')
+        resposta = self.client.get(self.analise, {'ver': 'jogos'})
+        self.assertContains(resposta, '1 de 1')
+        self.assertContains(resposta, 'vagas preenchidas')
         # As listas ficam fechadas: quem quiser ver as mesas abre.
         self.assertContains(resposta, '<summary>Mesas com fila <span class="contagem">1</span></summary>', html=True)
         self.assertNotContains(resposta, 'Mesas com vagas sobrando')
@@ -1052,19 +1103,22 @@ class PainelDaLojaPaginaTests(PaginasTestCase):
             Inscricao.objects.create(mesa=mesa, usuario=j0, status=Inscricao.Status.CONFIRMADO, checkin_em=mesa.inicio)
             Inscricao.objects.create(mesa=mesa, usuario=j1, status=Inscricao.Status.ESPERA)
         self.client.force_login(self.equipe)
-        resposta = self.client.get(self.url)
+        resposta = self.client.get(self.analise, {'ver': 'jogos'})
         self.assertContains(resposta, '<summary>Mesas com fila <span class="contagem">6</span></summary>', html=True)
         self.assertContains(resposta, '<li class="nota mais-mesas-resto">e mais 1 mesa</li>', html=True)
 
-    def test_evolucao_das_8_semanas_com_tabela(self):
+    def test_grafico_das_8_semanas(self):
         self.client.force_login(self.equipe)
-        resposta = self.client.get(self.url)
-        self.assertContains(resposta, 'Últimas 8 semanas')
-        self.assertContains(resposta, 'class="coluna"', count=14)  # 7 em cada gráfico...
-        self.assertContains(resposta, 'class="coluna coluna-atual coluna-destaque"', count=2)  # ...mais a semana atual
-        self.assertContains(resposta, 'Ver os números em tabela')
-        self.assertContains(self.client.get(self.url, {'semanas': '12'}, headers={'HX-Request': 'true'}),
-                            'coluna-destaque', count=16)  # as 8 semanas entram no período
+        horarios = {'ver': 'horarios'}
+        for resposta in (self.client.get(self.url), self.client.get(self.analise, horarios)):
+            self.assertNotContains(resposta, 'class="colunas"')  # sem mesa realizada, seria um espaço vazio
+        self.mesa_sem_checkin('Ontem').inscricoes.update(checkin_em=timezone.now() - timedelta(days=1, hours=3))
+        for resposta in (self.client.get(self.url), self.client.get(self.analise, horarios)):
+            self.assertContains(resposta, 'class="coluna-dica"', count=8)
+            self.assertContains(resposta, 'coluna-destaque', count=4)  # as 4 semanas do período
+        self.assertContains(resposta, 'Ver em tabela')
+        resposta = self.client.get(self.analise, {**horarios, 'semanas': '12'}, headers={'HX-Request': 'true'})
+        self.assertContains(resposta, 'coluna-destaque', count=8)  # todas entram no período
 
     def test_destaques_no_topo_do_periodo(self):
         ontem = timezone.now() - timedelta(days=1)
@@ -1078,22 +1132,30 @@ class PainelDaLojaPaginaTests(PaginasTestCase):
                                       '<span class="destaque-texto">pessoa nova nas mesas de Bruno A.</span></li>',
                                       html=True)
 
-    def test_mapa_de_calor_e_setas_da_variacao(self):
-        # No mesmo dia da semana e hora, nas 3 últimas semanas: uma célula do mapa, e há período anterior.
+    def test_mapa_de_calor(self):
+        # No mesmo dia da semana e hora, nas 3 últimas semanas: uma célula do mapa.
         j0 = get_user_model().objects.get(username='j0')
-        for semanas, horas in ((1, 3), (2, 2), (3, 2)):  # 3h nos últimos 7 dias, 2h nos 7 antes
+        for semanas in (1, 2, 3):
             inicio = timezone.now() - timedelta(weeks=semanas, hours=1)
             mesa = Mesa.objects.create(loja=self.loja, jogo=self.catan, organizador=self.mestre, vagas=3,
-                                       titulo='Catan', inicio=inicio, fim=inicio + timedelta(hours=horas))
+                                       titulo='Catan', inicio=inicio, fim=inicio + timedelta(hours=3))
             Inscricao.objects.create(mesa=mesa, usuario=j0, status=Inscricao.Status.CONFIRMADO, checkin_em=mesa.inicio)
         self.client.force_login(self.equipe)
-        resposta = self.client.get(self.url)
+        resposta = self.client.get(self.analise, {'ver': 'horarios', 'semanas': '1'})
         self.assertContains(resposta, '<table class="mapa">')
         self.assertContains(resposta, '<th scope="row">Seg</th>', html=True)
         self.assertContains(resposta, '<td class="calor-4">2</td>', html=True)  # 2 pessoas em cada uma das 3 semanas
-        self.assertContains(resposta, 'nas últimas 3 semanas.')  # as da média: a loja usa o app há 3
-        self.assertContains(resposta, '<span>últimas 4 semanas</span>', html=True)  # "Quem volta", em 7 dias
-        self.assertContains(resposta, '<span class="visually-hidden">subiu</span> 50%')  # 3h contra 2h
+        self.assertContains(resposta, '<span>últimas 4 semanas</span>', html=True)  # em 7 dias, o mapa olha 4 semanas
+
+    def test_seta_da_variacao_nas_4_semanas(self):
+        j0 = get_user_model().objects.get(username='j0')
+        for semanas in (1, 5, 8):  # 1 mesa nas 4 semanas, 2 nas 4 antes
+            fim = timezone.now() - timedelta(weeks=semanas) + timedelta(hours=1)
+            mesa = Mesa.objects.create(loja=self.loja, jogo=self.catan, organizador=self.mestre, vagas=3,
+                                       titulo='Catan', inicio=fim - timedelta(hours=3), fim=fim)
+            Inscricao.objects.create(mesa=mesa, usuario=j0, status=Inscricao.Status.CONFIRMADO, checkin_em=mesa.inicio)
+        self.client.force_login(self.equipe)
+        self.assertContains(self.client.get(self.url), '<span class="visually-hidden">caiu</span> 50%')
 
     def test_sem_destaques_sem_a_lista(self):
         self.client.force_login(self.equipe)

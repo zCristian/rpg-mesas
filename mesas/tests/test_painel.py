@@ -155,6 +155,25 @@ class MesasRecentesTests(PainelTestCase):
         self.assertEqual((recentes[0].vieram, recentes[0].com_lugar), (3, 4))  # "3 de 4 vieram"
         self.assertFalse(recentes[2].realizada)  # "Ninguém fez check-in"
 
+    def sem_checkin(self):
+        return [item.mesa.titulo for item in self.painel().sem_checkin]
+
+    def test_avisa_a_mesa_com_gente_em_que_ninguem_fez_checkin(self):
+        # Só o Catan: na Tormenta alguém veio, a Cancelada não conta e a de hoje ainda não acabou.
+        self.assertEqual(self.sem_checkin(), ['Catan'])
+        Inscricao.objects.filter(mesa=self.mesa_catan).update(checkin_em=self.mesa_catan.inicio)
+        self.assertEqual(self.sem_checkin(), [])
+
+    def test_nao_avisa_a_mesa_sem_ninguem_com_lugar_nem_a_de_mais_de_7_dias(self):
+        self.mesa('Só quem organiza', dia(-1, 10), dia(-1, 12))
+        self.mesa('Há 8 dias', dia(-8, 15), dia(-8, 18), faltaram=[self.jogadores[1]])
+        self.assertEqual(self.sem_checkin(), ['Catan'])
+
+    def test_a_mesa_so_entra_no_aviso_quando_acaba(self):
+        self.mesa('Agora mesmo', AGORA - timedelta(hours=1), AGORA + timedelta(minutes=1), faltaram=[self.jogadores[1]])
+        self.mesa('Acabou agora', AGORA - timedelta(hours=2), AGORA, faltaram=[self.jogadores[2]])
+        self.assertEqual(self.sem_checkin(), ['Acabou agora', 'Catan'])
+
 
 def celula(painel, dia, horario):
     """A célula do mapa de calor: celula(painel, 'Qua', '19h')."""
@@ -220,14 +239,15 @@ class ConsultasDoPainelTests(PainelTestCase):
 
 
 class PeriodoTests(PainelTestCase):
-    """7 dias (padrão), 4 ou 12 semanas, sempre comparados com o período de mesmo tamanho antes."""
+    """7 dias, 4 (padrão) ou 12 semanas, sempre comparados com o período de mesmo tamanho antes."""
 
     def test_periodo_pelo_endereco(self):
         self.assertEqual(periodo_por_semanas('4').semanas, 4)
         self.assertEqual(periodo_por_semanas('12').semanas, 12)
-        for valor in (None, '', '1', '30', 'abc'):
+        for valor in (None, '', '30', 'abc'):
             self.assertEqual(periodo_por_semanas(valor), PERIODO_PADRAO)
-        self.assertEqual(PERIODO_PADRAO.semanas, 1)
+        self.assertEqual(periodo_por_semanas('1').semanas, 1)
+        self.assertEqual(PERIODO_PADRAO.semanas, 4)
 
     def test_4_semanas_juntam_as_mesas_das_ultimas_4_semanas(self):
         ultimos = self.painel(semanas=4).ultimos
@@ -294,14 +314,8 @@ class OrganizadoresTests(PainelTestCase):
         self.assertEqual((rita.mesas, rita.horas, rita.valor, rita.trouxe, rita.novas),
                          (1, timedelta(hours=3), Decimal('60.00'), 2, 2))
 
-    def test_regularidade_em_semanas(self):
-        self.assertIsNone(self.painel().organizadores[0].semanas)  # em 7 dias não diz nada
+    def test_quem_ja_vinha_e_quem_estreou(self):
         mestre, rita = self.painel(semanas=4).organizadores
-        # O mestre teve mesa nesta semana (Tormenta e Ordem) e na anterior (Antiga): 2 de 4.
-        self.assertEqual((mestre.semanas, rita.semanas), (2, 1))
-        # Uma bolinha por semana, da mais antiga à atual.
-        self.assertEqual(mestre.regularidade, (False, False, True, True))
-        self.assertEqual(rita.regularidade, (False, False, False, True))
         self.assertEqual((mestre.ja_vinham, rita.ja_vinham), (mestre.trouxe - 3, 0))
         # Em 4 semanas, a estreia de j0 (a Antiga, do mestre) entra no período.
         self.assertEqual(mestre.novas, 3)
@@ -869,16 +883,6 @@ class LojaNovaTests(PainelTestCase):
         self.mesa('Na 8ª semana', dia(-50, 19), dia(-50, 23), vieram=[self.jogadores[0]])
         self.assertEqual(self.painel(semanas=4).variacoes['horas'], Variacao(44))  # 11h30 contra 8h
         self.assertIsNone(self.painel(semanas=12).anteriores)
-
-    def test_bolinhas_comecam_na_primeira_semana_da_loja(self):
-        self.assertEqual(self.painel(semanas=4).organizadores[0].regularidade, (True, True))
-        self.mesa('Na 5ª semana', dia(-33, 19), dia(-33, 23), vieram=[self.jogadores[0]])
-        self.assertEqual(self.painel(semanas=12).organizadores[0].regularidade, (True, False, False, True, True))
-        self.assertEqual(self.painel(semanas=4).organizadores[0].regularidade, (False, False, True, True))
-
-    def test_na_primeira_semana_uma_bolinha_so_nao_diz_nada(self):
-        self.antiga.delete()
-        self.assertIsNone(self.painel(semanas=4).organizadores[0].regularidade)
 
     def test_a_media_do_mapa_conta_so_as_semanas_de_uso(self):
         painel = self.painel(semanas=4)

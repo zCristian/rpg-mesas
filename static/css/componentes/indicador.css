@@ -63,8 +63,6 @@
 
 .indicador-principal {
   grid-column: 1 / -1;
-  border-color: transparent;
-  background: var(--rm-principal-fundo);
 }
 
 .indicador-principal dt,
@@ -95,8 +93,4 @@
 
 .indicadores-linha .indicador-valor {
   font-size: 1.25rem;
-}
-
-.indicador-principal .variacao {
-  background: var(--rm-superficie);
 }

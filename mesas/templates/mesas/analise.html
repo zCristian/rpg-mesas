@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% load formatos %}
+{% comment %}
+  Análise da loja (views.analise): o que se olha de vez em quando, em três
+  assuntos. Só para a equipe, e só números, como no painel: nunca quem faltou.
+  O pedaço "periodo" é o que o HTMX troca com o período; as abas vão dentro
+  dele, porque o endereço delas leva o período escolhido.
+{% endcomment %}
+{% block title %}Análise · {{ loja.nome }} · Vai Rolar{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+  <a class="voltar" href="{% url 'mesas:painel' loja.slug %}">← Painel da loja</a>
+  <c-cabecalho titulo="Análise" detalhe="{{ loja.nome }} · mesas marcadas pelo app" />
+
+  {% partialdef periodo inline %}
+  <div id="periodo" class="periodo">
+    <nav class="abas" aria-label="Assunto da análise">
+      {% for aba in abas %}<a class="aba" href="{{ aba.url }}"{% if aba.ativo %} aria-current="page"{% endif %}>{{ aba.rotulo }}</a>{% endfor %}
+    </nav>
+    <c-filtros :opcoes="periodos" alvo="#periodo" rotulo="Período da análise" />
+
+    {% if ver == "jogos" %}
+      <div class="painel-grade">
+        <div class="painel-pilha">
+        <c-secao titulo="Jogos" nome="jogos" classe="cartao-painel" aparte="pessoas">
+          {% if painel.jogos %}
+            <ol class="ranking">
+              {% with maior=painel.jogos.0.pessoas %}{% for item in painel.jogos %}
+                <c-ranking.item :nome="item.jogo.nome" :numero="item.pessoas" leitura=" pessoa{{ item.pessoas|pluralize }}" :valor="item.pessoas" :maior="maior" :tabuleiro="item.tabuleiro">
+                  {% if item.de_fora %}<span class="ranking-detalhe"><span class="situacao situacao-fila">{{ item.de_fora }} de fora</span></span>{% endif %}
+                </c-ranking.item>
+              {% endfor %}{% endwith %}
+            </ol>
+            <p class="legenda legenda-embaixo">{% for tipo in painel.tipos %}<span><span class="chave chave-{{ tipo.chave }}" aria-hidden="true"></span>{{ tipo.rotulo }}</span>{% endfor %}</p>
+            <details class="mais-mesas">
+              <summary>Todos os jogos <span class="contagem">{{ painel.jogos|length }}</span></summary>
+              <table class="table table-sm tabela-detalhe">
+                <thead><tr><th scope="col">Jogo</th><th scope="col">Pessoas</th><th scope="col">Mesas</th><th scope="col">3+ vezes</th><th scope="col">De fora</th></tr></thead>
+                <tbody>{% for item in painel.jogos %}<tr><th scope="row">{{ item.jogo.nome }}</th><td>{{ item.pessoas }}</td><td>{{ item.mesas }}</td><td>{{ item.repetiram }}</td><td>{{ item.de_fora }}</td></tr>{% endfor %}</tbody>
+              </table>
+            </details>
+          {% else %}<p class="vazio">Nenhuma mesa realizada no período.</p>{% endif %}
+        </c-secao>
+        </div>
+        <div class="painel-pilha">
+        <c-secao titulo="Procura" nome="demanda" classe="cartao-painel">
+          {% with demanda=painel.demanda %}{% if demanda.vagas %}
+              <c-medida valor="{{ demanda.inscritos }} de {{ demanda.vagas }}" fracao>vagas preenchidas</c-medida>
+              <c-medidor :percentual="demanda.preenchidas" />
+              {% if demanda.com_fila %}
+                <c-mais-mesas titulo="Mesas com fila" :contagem="demanda.total_com_fila" :resto="demanda.mais_com_fila">
+                  {% for item in demanda.com_fila %}
+                    <c-lista-compacta.item :mesa="item.mesa" quando="{{ item.mesa.inicio|dia_curto }} · {{ item.mesa.inicio|hora }}">
+                      <span class="situacao situacao-fila">{{ item.espera }} de fora</span>
+                    </c-lista-compacta.item>
+                  {% endfor %}
+                </c-mais-mesas>
+              {% endif %}
+              {% if demanda.com_sobra %}
+                <c-mais-mesas titulo="Mesas com vagas sobrando" :contagem="demanda.total_com_sobra" :resto="demanda.mais_com_sobra">
+                  {% for item in demanda.com_sobra %}
+                    <c-lista-compacta.item :mesa="item.mesa" quando="{{ item.mesa.inicio|dia_curto }} · {{ item.mesa.inicio|hora }}">
+                      <span class="nota">{{ item.livres }} de {{ item.mesa.vagas }} livre{{ item.livres|pluralize }}</span>
+                    </c-lista-compacta.item>
+                  {% endfor %}
+                </c-mais-mesas>
+              {% endif %}
+          {% else %}<p class="vazio">Nenhuma mesa acabou no período.</p>{% endif %}{% endwith %}
+        </c-secao>
+        </div>
+      </div>
+      {% if painel.recentes %}
+        <section class="secao cartao-painel cartao-fechado" aria-labelledby="titulo-recentes">
+          <details class="mais-mesas"{% if painel.sem_checkin|length > 3 %} open{% endif %}>
+            <summary><h2 id="titulo-recentes">Mesas dos últimos 7 dias</h2> <span class="contagem">{{ painel.recentes|length }}</span></summary>
+            <ul class="lista-compacta">
+              {% for item in painel.recentes %}
+                <c-lista-compacta.item :mesa="item.mesa" quando="{{ item.mesa.inicio|dia_curto }} · {{ item.mesa.inicio|hora }} · {{ item.mesa.organizador.nome_publico }}">
+                  {% if item.mesa.status == "cancelada" %}
+                    <span class="situacao situacao-cancelada">Cancelada</span>
+                  {% elif not item.com_lugar %}
+                    <span class="nota">Ninguém se inscreveu</span>
+                  {% elif not item.vieram %}
+                    <span class="situacao situacao-fila">Ninguém fez check-in</span>
+                  {% else %}
+                    <span class="nota">{{ item.vieram }} de {{ item.com_lugar }} vieram</span>
+                  {% endif %}
+                </c-lista-compacta.item>
+              {% endfor %}
+            </ul>
+          </details>
+        </section>
+      {% endif %}
+    {% elif ver == "horarios" %}
+      <div class="painel-grade">
+        <div class="painel-pilha">
+        <c-secao titulo="Quando a loja enche" nome="cheios" classe="cartao-painel" aparte="{% if painel.semanas_do_costume != painel.periodo.semanas %}últimas {{ painel.semanas_do_costume }} semanas{% endif %}">{% if painel.mapa %}<p class="nota">Média de pessoas por horário de início.{% if painel.mapa.fora_do_costume %} No tom mais claro, horário com mesa em poucas semanas.{% endif %}</p><c-mapa-de-calor :mapa="painel.mapa" />{% else %}<p class="vazio">Ainda não há mesas realizadas nas últimas {{ painel.semanas_do_costume }} semanas.</p>{% endif %}</c-secao>
+        </div>
+        <div class="painel-pilha">
+        {% if painel.vazias %}<c-secao titulo="Tempo em uso" nome="vazias" classe="cartao-painel" aparte="{% if painel.semanas_do_costume != painel.periodo.semanas %}últimas {{ painel.semanas_do_costume }} semanas{% endif %}">
+          <c-medida valor="{{ painel.vazias.percentual }}%">do tempo aberto com mesa ou evento</c-medida><c-medidor :percentual="painel.vazias.percentual" />
+          {% if painel.vazias.sempre %}<h3 class="titulo-barras">Vazios toda semana</h3>{% for dias, horario in painel.vazias.sempre %}<div class="linha-ajuste"><span>{{ dias }}</span><strong>{{ horario }}</strong></div>{% endfor %}{% endif %}
+        </c-secao>{% endif %}
+        </div>
+      </div>
+      {% if painel.tem_evolucao %}<section class="secao cartao-painel" aria-labelledby="titulo-evolucao">
+        <h2 id="titulo-evolucao">Últimas 8 semanas</h2>
+        <figure class="evolucao">
+          <figcaption class="titulo-barras">Horas de mesa por semana</figcaption>
+          <ol class="colunas">{% for semana in painel.evolucao %}<c-coluna :semana="semana" :altura="semana.altura_horas" valor="{{ semana.horas|duracao }}" :atual="forloop.last" :destaque="semana.no_periodo" :maior="semana.maior_em_horas" />{% endfor %}</ol>
+        </figure>
+        <details class="mais-mesas">
+          <summary>Ver em tabela</summary>
+          <table class="table table-sm tabela-detalhe">
+            <thead>
+              <tr><th scope="col">Semana</th><th scope="col">Horas de mesa</th><th scope="col">Pessoas</th></tr>
+            </thead>
+            <tbody>
+              {% for semana in painel.evolucao %}
+                <tr>
+                  <td>{{ semana.inicio|dia_e_mes }} a {{ semana.fim|dia_e_mes }}</td>
+                  <td>{{ semana.horas|duracao }}</td>
+                  <td>{{ semana.pessoas }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </details>
+      </section>{% endif %}
+    {% else %}
+      <div class="painel-grade">
+        <div class="painel-pilha">
+        <c-secao titulo="Quem traz público" nome="organizadores" classe="cartao-painel" aparte="pessoas">
+          {% if painel.organizadores %}
+            <ol class="ranking">
+              {% with maior=painel.organizadores.0.trouxe %}{% for organizador in painel.organizadores %}
+                <c-ranking.item :nome="organizador.pessoa.nome_publico" :numero="organizador.trouxe" leitura=" pessoa{{ organizador.trouxe|pluralize }}, {{ organizador.novas }} nova{{ organizador.novas|pluralize }}"
+                                :valor="organizador.trouxe" :maior="maior" :principal="organizador.novas" :contexto="organizador.ja_vinham" />
+              {% endfor %}{% endwith %}
+            </ol>
+            <p class="legenda legenda-embaixo"><span><span class="chave chave-principal" aria-hidden="true"></span>novas na loja</span><span><span class="chave chave-contexto" aria-hidden="true"></span>já tinham vindo</span></p>
+            <details class="mais-mesas">
+              <summary>{% if painel.organizadores.0.valor is None %}Mesas e horas{% else %}Mesas, horas e valor{% endif %}</summary>
+              <table class="table table-sm tabela-detalhe">
+                <thead><tr><th scope="col">Quem</th><th scope="col">Novas</th><th scope="col">Mesas</th><th scope="col">Horas</th>{% if painel.organizadores.0.valor is not None %}<th scope="col">Valor</th>{% endif %}</tr></thead>
+                <tbody>{% for o in painel.organizadores %}<tr><th scope="row">{{ o.pessoa.nome_publico }}</th><td>{{ o.novas }}</td><td>{{ o.mesas }}</td><td>{{ o.horas|duracao }}</td>{% if o.valor is not None %}<td>{{ o.valor|reais }}</td>{% endif %}</tr>{% endfor %}</tbody>
+              </table>
+            </details>
+          {% else %}<p class="vazio">Nenhuma mesa realizada no período.</p>{% endif %}
+        </c-secao>
+        {% if painel.origens %}{% with origens=painel.origens %}
+            <c-secao titulo="Como acharam a mesa" nome="origens" classe="cartao-painel">
+              <c-divisao :partes="origens.partes" />
+              <p class="legenda mb-0"><span><span class="chave chave-principal" aria-hidden="true"></span>no site: {{ origens.agenda }}</span><span><span class="chave chave-contexto" aria-hidden="true"></span>por um link: {{ origens.link }}</span></p>
+            </c-secao>
+        {% endwith %}{% endif %}
+        </div>
+        <div class="painel-pilha">
+        <c-secao titulo="Quem volta" nome="frequencia" classe="cartao-painel" aparte="{% if painel.semanas_do_costume != painel.periodo.semanas %}últimas {{ painel.semanas_do_costume }} semanas{% endif %}">
+          {% with frequencia=painel.frequencia %}{% if frequencia.pessoas %}
+              <c-medida valor="{{ frequencia.voltaram }} de {{ frequencia.pessoas }}" fracao>pessoas vieram em 2 dias ou mais</c-medida>
+              <c-medidor :percentual="frequencia.percentual" />
+              {% with primeira=painel.primeira_visita %}{% if primeira %}
+                  <h3 class="titulo-barras">Depois da 1ª visita</h3>
+                  <c-medida valor="{{ primeira.voltaram }} de {{ primeira.pessoas }}" fracao>voltaram em até 14 dias</c-medida>
+              {% endif %}{% endwith %}
+              {% if frequencia.frequentes %}
+                <div class="ranking-cabecalho"><h3 class="titulo-barras">Clientes mais frequentes</h3><span aria-hidden="true">dias</span></div>
+                <ol class="ranking ranking-curto">
+                  {% with maior=frequencia.frequentes.0.dias %}
+                    {% for frequente in frequencia.frequentes %}
+                      <c-ranking.item :nome="frequente.pessoa.nome_publico" :numero="frequente.dias" leitura=" dias"
+                                      :valor="frequente.dias" :maior="maior" :contexto="frequente.dias" />
+                    {% endfor %}
+                  {% endwith %}
+                </ol>
+              {% endif %}
+          {% else %}<p class="vazio">Nenhuma mesa realizada nas últimas {{ painel.semanas_do_costume }} semanas.</p>{% endif %}{% endwith %}
+        </c-secao>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+  {% endpartialdef %}
+{% endblock %}
