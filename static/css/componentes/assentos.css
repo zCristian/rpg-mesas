@@ -131,6 +131,10 @@ span.assento-face {
 
 @media (prefers-reduced-motion: no-preference) {
   .assento-face {
-    transition: transform 0.08s;
+    transition: transform 0.24s ease-out; /* como as outras peças (base/pecas.css) */
+  }
+
+  .assento-toque:active ~ .assento-peca .assento-face {
+    transition-duration: 0.09s;
   }
 }

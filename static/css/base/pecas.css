@@ -32,17 +32,28 @@
 .barra-criar:active,
 .escolha > :active + label,
 .cartao-link:active {
-  box-shadow: none;
+  box-shadow: 0 0 0 var(--peca-lado); /* zerada, e não "none": a cor da lateral não some no caminho */
   transform: translateY(var(--peca-altura));
 }
 
+/* Desce rápido, para responder ao dedo, e volta devagar. O tempo que vale é o do
+   estado de chegada: o da peça solta é o da volta. A sombra e o movimento andam
+   juntos, senão a base da peça sairia do lugar. */
 @media (prefers-reduced-motion: no-preference) {
   .btn,
   .filtro,
   .barra-criar,
   .escolha > label,
   .cartao-link {
-    transition: transform 0.08s, box-shadow 0.08s, background-color 0.15s;
+    transition: transform 0.24s ease-out, box-shadow 0.24s ease-out, background-color 0.2s, color 0.2s;
+  }
+
+  .btn:active,
+  .filtro:active,
+  .barra-criar:active,
+  .escolha > :active + label,
+  .cartao-link:active {
+    transition-duration: 0.09s;
   }
 }
 

@@ -57,7 +57,7 @@
 .filtro.ativo,
 .escolha > :checked + label {
   background: var(--rm-principal);
-  box-shadow: none;
+  box-shadow: 0 0 0 var(--peca-lado);
   color: var(--rm-sobre-cor);
   transform: translateY(var(--peca-altura));
 }
