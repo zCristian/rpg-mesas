@@ -144,6 +144,17 @@ ul.lista-compacta.cartao-painel {
   }
 }
 
+/* Algo que a equipe precisa conferir: âmbar, como os outros avisos de cuidado. */
+.linha-atencao {
+  background: var(--rm-ambar-fundo);
+}
+
+.linha-atencao .linha-painel-mesa,
+.linha-atencao .linha-painel-mesa .horario,
+.linha-atencao .nota {
+  color: var(--rm-ambar-texto);
+}
+
 /* Próximos 7 dias: o título, os três números e o link. No computador, uma linha
    só; no celular, os números descem para a segunda. */
 .proximos-topo {

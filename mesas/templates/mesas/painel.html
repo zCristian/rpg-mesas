@@ -102,7 +102,7 @@
       <h3 class="titulo-barras">Mesmo jogo ao mesmo tempo</h3>
       <ul class="lista-painel lista-de-mesas">
         {% for aviso in painel.ao_mesmo_tempo %}
-          <li class="linha-painel">
+          <li class="linha-painel linha-atencao">
             <span class="linha-painel-mesa"><span><span class="horario">{{ aviso.quando|dia_curto }} · {{ aviso.quando|hora }}</span>{{ aviso.mesas }} mesas de {{ aviso.jogo.nome }}</span></span>
             <span class="nota">Confira se há {{ aviso.mesas }} exemplares livres.</span>
           </li>
