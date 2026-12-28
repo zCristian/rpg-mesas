@@ -21,6 +21,7 @@ Hoje e depois:
 
 from datetime import time, timedelta
 from decimal import Decimal
+from types import SimpleNamespace
 
 from django.contrib.auth import get_user_model
 from django.db import connection
@@ -28,7 +29,7 @@ from django.test.utils import CaptureQueriesContext
 
 from mesas.models import DataDiferente, EventoLoja, HorarioDaSemana, Inscricao, Jogo, Loja, Mesa
 from mesas.painel import (
-    PERIODO_PADRAO, PERIODOS, Celula, Variacao, _mais_cheios, _mapa_de_calor, _medias, painel_da_loja,
+    PERIODO_PADRAO, PERIODOS, Celula, Variacao, _de_costume, _mais_cheios, _mapa_de_calor, _medias, painel_da_loja,
     periodo_por_semanas, variacao,
 )
 
@@ -42,6 +43,11 @@ AGORA = as_(12)
 def dia(n, hora, minuto=0):
     """N dias depois de quinta, 10/12 (negativo = antes), no horário dado."""
     return as_(hora, minuto) + timedelta(days=n)
+
+
+def _item(mesa):
+    """O mínimo que o `_de_costume` olha."""
+    return SimpleNamespace(mesa=mesa)
 
 
 class PainelTestCase(LojaTestCase):
@@ -184,6 +190,12 @@ class MapaDeCalorTests(PainelTestCase):
         pessoas = [1, 8, 9, 14, 15, 20, 21, 24]
         mapa = _mapa_de_calor({(0, 10 + n): p for n, p in enumerate(pessoas)}, 4)
         self.assertEqual([c.nivel for c in mapa.linhas[0].celulas], [1, 1, 2, 2, 3, 3, 4, 4])
+
+    def test_fora_do_costume_fica_no_tom_mais_claro(self):
+        medias = {(1, 19): 4, (2, 19): 5, (3, 19): 2}
+        mapa = _mapa_de_calor(medias, 4, {(1, 19), (3, 19)})
+        self.assertEqual([mapa.linhas[d].celulas[0] for d in (1, 2, 3)], [Celula(4, 4), Celula(5, 1), Celula(2, 2)])
+        self.assertTrue(mapa.fora_do_costume)
 
     def test_so_as_ultimas_4_semanas(self):
         self.mesa('Velha', dia(-29, 14), dia(-29, 18), vieram=self.jogadores[0:3])  # quarta, 11/11
@@ -551,6 +563,10 @@ class HorasVaziasTests(PainelTestCase):
         self.criar_evento(dia(-7, 19), dia(-7, 22), lugares=0)
         self.assertEqual(self.vazias(), (29, 32))
 
+    def test_o_percentual_e_o_do_tempo_em_uso(self):
+        self.mesa('Das 14h', dia(-7, 14), dia(-7, 22), vieram=self.jogadores[1:2])
+        self.assertEqual(self.painel().vazias.percentual, 25)  # 8 de 32
+
     def test_dia_fechado_nao_conta(self):
         quinta = (AGORA - timedelta(days=7)).date()
         DataDiferente.objects.create(loja=self.loja, tipo=DataDiferente.Tipo.FECHADA, de=quinta, ate=quinta)
@@ -650,6 +666,11 @@ class EvolucaoTests(PainelTestCase):
         self.assertEqual(len(evolucao), 8)
         self.assertEqual((evolucao[0].inicio, evolucao[0].fim), (dia(-56, 12).date(), dia(-49, 12).date()))
         self.assertEqual((evolucao[-1].inicio, evolucao[-1].fim), (dia(-7, 12).date(), dia(0, 12).date()))
+
+    def test_as_do_periodo_ficam_em_destaque(self):
+        for semanas, quantas in ((1, 1), (4, 4), (12, 8)):
+            destaque = [s.no_periodo for s in self.painel(semanas=semanas).evolucao]
+            self.assertEqual(destaque, [False] * (8 - quantas) + [True] * quantas)
 
     def test_horas_e_pessoas_de_cada_semana(self):
         evolucao = self.painel().evolucao
@@ -757,6 +778,24 @@ class DestaquesTests(PainelTestCase):
         self.assertEqual(_mais_cheios({quinta: 6, sexta: 6}), ([], None))              # todos iguais
         self.assertEqual(_mais_cheios({quinta: 6}), ([], None))                        # um horário só
         self.assertEqual(_mais_cheios({}), ([], None))
+
+    def test_mais_cheio_so_entre_os_de_costume(self):
+        terca, quarta, quinta = (1, 19), (2, 19), (3, 19)
+        medias = {terca: 4, quarta: 5, quinta: 3}
+        self.assertEqual(_mais_cheios(medias, {terca, quinta}), ([1], 19))
+        self.assertEqual(_mais_cheios(medias, {quinta}), ([3], 19))
+        self.assertEqual(_mais_cheios(medias, set()), ([], None))
+
+    def test_costume_e_mesa_em_mais_da_metade_das_semanas(self):
+        def costume(*dias, semanas=4):
+            Mesa.objects.all().delete()
+            for d in dias:
+                self.mesa(f'Mesa {d}', dia(d, 19), dia(d, 22), vieram=self.jogadores[:1])
+            return _de_costume([_item(mesa) for mesa in Mesa.objects.all()], semanas)
+
+        self.assertEqual(costume(-7, -14, -21), {(3, 19)})        # 3 de 4 quintas
+        self.assertEqual(costume(-7, -14), set())                 # metade não basta
+        self.assertEqual(costume(-7, -7, -7), set())              # 3 mesas na mesma noite são uma semana
 
     def test_dois_dias_empatados_no_mesmo_horario(self):
         self.quartas_cheias()

@@ -40,4 +40,5 @@
 
 .divisao-link {
   background: var(--rm-contexto);
+  color: var(--rm-tinta); /* 5:1; o branco daria 3,4:1 */
 }

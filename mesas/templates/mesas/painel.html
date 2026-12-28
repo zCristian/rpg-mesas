@@ -21,8 +21,8 @@
   </div>
   {% if falta_avisar %}<div class="acoes"><a class="btn btn-primary" href="{% url 'mesas:avisar' loja.slug %}">Avisar {{ falta_avisar }} pessoa{{ falta_avisar|pluralize }} de mesa cancelada</a></div>{% endif %}
 
+  {% if painel.hoje %}
   <c-secao titulo="Hoje" nome="hoje">
-    {% if painel.hoje %}
       <ul class="lista-painel">
         {% for item in painel.hoje %}
           <li class="linha-painel">
@@ -35,26 +35,9 @@
           </li>
         {% endfor %}
       </ul>
-    {% else %}
-      <p class="vazio">Nenhuma mesa hoje.</p>
-    {% endif %}
   </c-secao>
-
-  {% if para_divulgar %}
-    <c-secao titulo="Precisam de gente" nome="divulgar" aparte="próximos 7 dias">
-      <ul class="lista-painel">
-        {% for item in para_divulgar %}
-          <li class="linha-painel">
-            <a class="linha-painel-mesa" href="{{ item.mesa.get_absolute_url }}">
-              <span><span class="horario">{{ item.mesa.inicio|dia_curto }} · {{ item.mesa.inicio|hora }}</span>{{ item.mesa.titulo_com_jogo }}</span>
-              <c-icone nome="seta" />
-            </a>
-            <span class="nota">{{ item.ocupadas }} de {{ item.mesa.vagas }} vagas ocupadas</span>
-            <a class="btn btn-light btn-sm" href="{{ item.link }}" target="_blank" rel="noopener" aria-label="Divulgar {{ item.mesa.titulo_com_jogo }} no WhatsApp">Divulgar no WhatsApp</a>
-          </li>
-        {% endfor %}
-      </ul>
-    </c-secao>
+  {% else %}
+    <p class="nota hoje-vazio">Nenhuma mesa hoje.</p>
   {% endif %}
 
   {% partialdef periodo inline %}
@@ -111,6 +94,76 @@
         {% if a %}<p class="nota">As setas são em relação {{ painel.periodo.anteriores }}.</p>{% endif %}
       </section>
     {% endwith %}
+
+    <c-secao titulo="Últimas 8 semanas" nome="evolucao">
+      <p class="nota">Cada coluna é uma semana{% if painel.periodo.semanas == 1 %}; em roxo, os últimos 7 dias{% elif painel.periodo.semanas == 4 %}; em roxo, as últimas 4{% endif %}.</p>
+      {# Duas medidas, dois gráficos: horas e pessoas têm escalas diferentes. #}
+      <div class="grupo-barras">
+        <figure class="evolucao">
+          <figcaption class="titulo-barras">Horas de mesa</figcaption>
+          <ol class="colunas">
+            {% for semana in painel.evolucao %}
+              <c-coluna :semana="semana" :altura="semana.altura_horas" valor="{{ semana.horas|duracao }}" :atual="forloop.last" :destaque="semana.no_periodo" :maior="semana.maior_em_horas" />
+            {% endfor %}
+          </ol>
+        </figure>
+        <figure class="evolucao">
+          <figcaption class="titulo-barras">Pessoas</figcaption>
+          <ol class="colunas">
+            {% for semana in painel.evolucao %}
+              <c-coluna :semana="semana" :altura="semana.altura_pessoas" :valor="semana.pessoas" :atual="forloop.last" :destaque="semana.no_periodo" :maior="semana.maior_em_pessoas" />
+            {% endfor %}
+          </ol>
+        </figure>
+      </div>
+      <details class="tabela-painel">
+        <summary>Ver os números em tabela</summary>
+        <table class="table table-sm">
+          <thead>
+            <tr><th scope="col">Semana</th><th scope="col">Horas de mesa</th><th scope="col">Pessoas</th></tr>
+          </thead>
+          <tbody>
+            {% for semana in painel.evolucao %}
+              <tr>
+                <td>{{ semana.inicio|dia_e_mes }} a {{ semana.fim|dia_e_mes }}</td>
+                <td>{{ semana.horas|duracao }}</td>
+                <td>{{ semana.pessoas }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </details>
+    </c-secao>
+
+    <c-secao titulo="Próximos 7 dias" nome="proximos">
+      <dl class="indicadores indicadores-trio">
+        <c-indicador rotulo="Mesas" :valor="painel.proximas" />
+        <c-indicador rotulo="Inscritos" :valor="painel.inscritos" />
+        <c-indicador rotulo="Na espera" :valor="painel.na_espera" />
+      </dl>
+      {% if para_divulgar %}
+        <h3 class="titulo-barras mt-3">Precisam de gente</h3>
+        <ul class="lista-painel">
+          {% for item in para_divulgar %}
+            <li class="linha-painel">
+              <a class="linha-painel-mesa" href="{{ item.mesa.get_absolute_url }}">
+                <span><span class="horario">{{ item.mesa.inicio|dia_curto }} · {{ item.mesa.inicio|hora }}</span>{{ item.mesa.titulo_com_jogo }}</span>
+                <c-icone nome="seta" />
+              </a>
+              <span class="nota">{{ item.ocupadas }} de {{ item.mesa.vagas }} vagas ocupadas</span>
+              <a class="btn btn-light btn-sm" href="{{ item.link }}" target="_blank" rel="noopener" aria-label="Divulgar {{ item.mesa.titulo_com_jogo }} no WhatsApp">Divulgar no WhatsApp</a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+      {% for aviso in painel.ao_mesmo_tempo %}
+        <p class="aviso-painel">
+          {{ aviso.quando|dia_e_data }}, às {{ aviso.quando|hora }}: {{ aviso.mesas }} mesas de {{ aviso.jogo.nome }} ao mesmo tempo.
+          Confira se há {{ aviso.mesas }} exemplares livres.
+        </p>
+      {% endfor %}
+      <p class="ver-agenda"><a href="{{ loja.get_absolute_url }}">Ver a agenda</a></p>
+    </c-secao>
 
     {# Duas pilhas: uma coluna no celular (nesta ordem), lado a lado no computador. #}
     <div class="painel-grade">
@@ -205,7 +258,7 @@
               {% with primeira=painel.primeira_visita %}
                 {% if primeira %}
                   <h3 class="titulo-barras">Depois da 1ª visita</h3>
-                  <c-medida valor="{{ primeira.voltaram }} de {{ primeira.pessoas }}">voltaram em até 14 dias</c-medida>
+                  <c-medida valor="{{ primeira.voltaram }} de {{ primeira.pessoas }}" fracao>voltaram em até 14 dias</c-medida>
                   <p class="nota">Quem estreou de {{ primeira.de|dia_e_mes }} a {{ primeira.ate|dia_e_mes }}.</p>
                 {% endif %}
               {% endwith %}
@@ -219,7 +272,7 @@
                   {% with maior=frequencia.frequentes.0.dias %}
                     {% for frequente in frequencia.frequentes %}
                       <c-ranking.item :nome="frequente.pessoa.nome_publico" :numero="frequente.dias" leitura=" dias"
-                                      :valor="frequente.dias" :maior="maior" />
+                                      :valor="frequente.dias" :maior="maior" :contexto="frequente.dias" />
                     {% endfor %}
                   {% endwith %}
                 </ol>
@@ -261,7 +314,7 @@
 
         <c-secao titulo="Quando a loja enche" nome="cheios" classe="cartao-painel">
           {% if painel.mapa %}
-            <p class="nota">Média de pessoas por dia e horário de início, {% if painel.mapa.semanas > 1 %}nas últimas {{ painel.mapa.semanas }} semanas{% else %}nos últimos 7 dias{% endif %}.</p>
+            <p class="nota">Média de pessoas por dia e horário de início, {% if painel.mapa.semanas > 1 %}nas últimas {{ painel.mapa.semanas }} semanas{% else %}nos últimos 7 dias{% endif %}.{% if painel.mapa.fora_do_costume %} Horário com mesa em poucas semanas fica no tom mais claro.{% endif %}</p>
             <c-mapa-de-calor :mapa="painel.mapa" />
           {% else %}
             <p class="vazio">Ainda não há mesas realizadas nas últimas {{ painel.semanas_do_costume }} semanas.</p>
@@ -269,9 +322,9 @@
         </c-secao>
 
         {% if painel.vazias %}
-          <c-secao titulo="Horas vazias" nome="vazias" classe="cartao-painel"
+          <c-secao titulo="Tempo em uso" nome="vazias" classe="cartao-painel"
                    aparte="{% if painel.semanas_do_costume != painel.periodo.semanas %}últimas {{ painel.semanas_do_costume }} semanas{% endif %}">
-            <c-medida valor="{{ painel.vazias.percentual }}%">do tempo aberto sem mesa nem evento: {{ painel.vazias.vazias|duracao }} de {{ painel.vazias.abertas|duracao }}</c-medida>
+            <c-medida valor="{{ painel.vazias.percentual }}%">do tempo aberto com mesa ou evento: {{ painel.vazias.em_uso|duracao }} de {{ painel.vazias.abertas|duracao }}</c-medida>
             <c-medidor :percentual="painel.vazias.percentual" />
             {% if painel.vazias.sempre %}
               <h3 class="titulo-barras">Vazias toda semana</h3>
@@ -285,61 +338,6 @@
     </div>
   </div>
   {% endpartialdef %}
-
-  <c-secao titulo="Últimas 8 semanas" nome="evolucao">
-    <p class="nota">Cada coluna é uma semana; em roxo, os últimos 7 dias.</p>
-    {# Duas medidas, dois gráficos: horas e pessoas têm escalas diferentes. #}
-    <div class="grupo-barras">
-      <figure class="evolucao">
-        <figcaption class="titulo-barras">Horas de mesa</figcaption>
-        <ol class="colunas">
-          {% for semana in painel.evolucao %}
-            <c-coluna :semana="semana" :altura="semana.altura_horas" valor="{{ semana.horas|duracao }}" :atual="forloop.last" :maior="semana.maior_em_horas" />
-          {% endfor %}
-        </ol>
-      </figure>
-      <figure class="evolucao">
-        <figcaption class="titulo-barras">Pessoas</figcaption>
-        <ol class="colunas">
-          {% for semana in painel.evolucao %}
-            <c-coluna :semana="semana" :altura="semana.altura_pessoas" :valor="semana.pessoas" :atual="forloop.last" :maior="semana.maior_em_pessoas" />
-          {% endfor %}
-        </ol>
-      </figure>
-    </div>
-    <details class="tabela-painel">
-      <summary>Ver os números em tabela</summary>
-      <table class="table table-sm">
-        <thead>
-          <tr><th scope="col">Semana</th><th scope="col">Horas de mesa</th><th scope="col">Pessoas</th></tr>
-        </thead>
-        <tbody>
-          {% for semana in painel.evolucao %}
-            <tr>
-              <td>{{ semana.inicio|dia_e_mes }} a {{ semana.fim|dia_e_mes }}</td>
-              <td>{{ semana.horas|duracao }}</td>
-              <td>{{ semana.pessoas }}</td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </details>
-  </c-secao>
-
-  <c-secao titulo="Próximos 7 dias" nome="proximos">
-    <dl class="indicadores indicadores-trio">
-      <c-indicador rotulo="Mesas" :valor="painel.proximas" />
-      <c-indicador rotulo="Inscritos" :valor="painel.inscritos" />
-      <c-indicador rotulo="Na espera" :valor="painel.na_espera" />
-    </dl>
-    {% for aviso in painel.ao_mesmo_tempo %}
-      <p class="aviso-painel">
-        {{ aviso.quando|dia_e_data }}, às {{ aviso.quando|hora }}: {{ aviso.mesas }} mesas de {{ aviso.jogo.nome }} ao mesmo tempo.
-        Confira se há {{ aviso.mesas }} exemplares livres.
-      </p>
-    {% endfor %}
-    <p class="ver-agenda"><a href="{{ loja.get_absolute_url }}">Ver a agenda</a></p>
-  </c-secao>
 
   <c-secao titulo="Mesas dos últimos 7 dias" nome="recentes">
     {% if painel.recentes %}

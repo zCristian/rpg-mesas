@@ -17,6 +17,12 @@
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+/* "25 de 29" é mais comprido que "76%". */
+.medida-fracao .medida-valor {
+  font-size: 1.75rem;
 }
 
 .medida-texto {

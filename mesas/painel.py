@@ -299,8 +299,13 @@ class HorasVazias:
     sempre: list   # ('Terça a sexta', '14h–19h'): vazias em todas as semanas
 
     @property
+    def em_uso(self):
+        return self.abertas - self.vazias
+
+    @property
     def percentual(self):
-        return math.floor(100 * (self.vazias / self.abertas) + 0.5)
+        """Do tempo aberto, quanto teve mesa ou evento: no painel, barra cheia é sempre boa notícia."""
+        return math.floor(100 * (self.em_uso / self.abertas) + 0.5)
 
 
 @dataclass(frozen=True)
@@ -343,6 +348,7 @@ class SemanaDaEvolucao:
     altura_pessoas: int   # em % da semana com mais pessoas
     maior_em_horas: bool = False    # a coluna mais alta, se for maior que a atual: também leva o número
     maior_em_pessoas: bool = False
+    no_periodo: bool = False        # faz parte do período escolhido: em roxo
 
 
 @dataclass(frozen=True)
@@ -371,6 +377,7 @@ class MapaDeCalor:
     horarios: list  # '14h', '19h': só os horários em que alguma mesa começou
     linhas: list    # LinhaDoMapa
     semanas: int    # as da média: o período, sem as de antes de a loja usar o app
+    fora_do_costume: bool = False  # algum horário com mesa em metade das semanas ou menos
 
 
 @dataclass(frozen=True)
@@ -440,7 +447,9 @@ def painel_da_loja(loja, periodo=PERIODO_PADRAO, agora=None):
     ]
     do_costume = acabaram(agora - semanas_do_costume * SEMANA, agora)
     semanas_do_mapa = min(semanas_do_costume, semanas_de_uso)
-    medias = _medias(_por_dia_e_hora([item for item in do_costume if item.realizada]), semanas_do_mapa)
+    no_mapa = [item for item in do_costume if item.realizada]
+    medias = _medias(_por_dia_e_hora(no_mapa), semanas_do_mapa)
+    costume = _de_costume(no_mapa, semanas_do_mapa)
 
     ultimos = _numeros(loja, no_periodo, estreias)
     anteriores = _numeros(loja, anteriores, estreias) if anteriores else None
@@ -449,7 +458,7 @@ def painel_da_loja(loja, periodo=PERIODO_PADRAO, agora=None):
     return PainelDaLoja(
         periodo=periodo,
         # Em 7 dias, o horário mais cheio viria de outras 4 semanas: fica só no mapa, que diz de quando é.
-        destaques=_destaques(organizadores, jogos, medias if periodo.semanas >= MINIMO_DO_COSTUME else {}),
+        destaques=_destaques(organizadores, jogos, medias if periodo.semanas >= MINIMO_DO_COSTUME else {}, costume),
         ultimos=ultimos,
         anteriores=anteriores,
         variacoes=_variacoes(ultimos, anteriores),
@@ -461,7 +470,7 @@ def painel_da_loja(loja, periodo=PERIODO_PADRAO, agora=None):
         demanda=_demanda(no_periodo),
         origens=_origens(no_periodo, estreias),
         vazias=_horas_vazias(loja, na_janela, semanas_do_mapa, agora),
-        evolucao=_evolucao(abertas, agora),
+        evolucao=_evolucao(abertas, agora, periodo.semanas),
         hoje=[item for item in abertas if item.mesa.fim > agora and item.mesa.inicio < amanha],
         proximas=len(proximas),
         inscritos=sum(item.com_lugar for item in proximas),
@@ -470,7 +479,7 @@ def painel_da_loja(loja, periodo=PERIODO_PADRAO, agora=None):
                                                and item.mesa.inicio <= agora + SEMANA]),
         recentes=sorted(recentes, key=lambda item: item.mesa.inicio, reverse=True),
         semanas_do_costume=semanas_do_costume,
-        mapa=_mapa_de_calor(medias, semanas_do_mapa),
+        mapa=_mapa_de_calor(medias, semanas_do_mapa, costume),
     )
 
 
@@ -489,13 +498,13 @@ def _semanas_de_uso(acabaram, agora):
     return (agora - primeira) // SEMANA + 1 if primeira else 0
 
 
-def _destaques(organizadores, jogos, medias):
+def _destaques(organizadores, jogos, medias, costume=None):
     """Os destaques do topo do painel, nesta ordem, só quando valem a pena (decisão de 2026-12-22):
 
     1. fila: o jogo com mais gente de fora, a partir de 3;
     2. pessoas novas: o organizador que mais trouxe gente nova, a partir de 1;
     3. horário mais cheio: o dia da semana e a hora de início com mais gente em média (só em 4
-       e 12 semanas). Empatados no mesmo horário aparecem juntos: "19h de quinta e sexta";
+       e 12 semanas), entre os que tiveram mesa em mais da metade delas. Empatados no mesmo horário aparecem juntos: "19h de quinta e sexta";
     4. expansões: o jogo com mais gente que jogou em 3 dias ou mais, a partir de 3.
 
     Cada um começa pelo número (o painel é lido de relance): "11 pessoas ficaram
@@ -519,7 +528,7 @@ def _destaques(organizadores, jogos, medias):
         ponto = '' if nome.endswith('.') else '.'  # "Bruno A." já termina em ponto
         destaques.append(Destaque(str(quem.novas), f'{novas} nas mesas de {nome}{ponto}', tom='bom'))
 
-    dias, hora = _mais_cheios(medias)
+    dias, hora = _mais_cheios(medias, costume)
     if dias:
         nomes = [formatos.DIAS[dia].lower() for dia in dias]
         quais = ' e '.join(filter(None, [', '.join(nomes[:-1]), nomes[-1]]))
@@ -869,7 +878,7 @@ def _demanda(acabaram):
     )
 
 
-def _evolucao(abertas, agora):
+def _evolucao(abertas, agora, do_periodo=1):
     """Horas de mesa e pessoas nas últimas 8 semanas, em blocos de 7 dias até agora."""
     semanas = []
     for n in reversed(range(SEMANAS_DA_EVOLUCAO)):
@@ -895,6 +904,7 @@ def _evolucao(abertas, agora):
             inicio=timezone.localdate(de), fim=timezone.localdate(ate), horas=horas, pessoas=pessoas,
             altura_horas=round(100 * horas / mais_horas), altura_pessoas=round(100 * pessoas / mais_pessoas),
             maior_em_horas=n == maior_em_horas, maior_em_pessoas=n == maior_em_pessoas,
+            no_periodo=n >= SEMANAS_DA_EVOLUCAO - do_periodo,
         )
         for n, (de, ate, horas, pessoas) in enumerate(semanas)
     ]
@@ -925,42 +935,64 @@ def _medias(por_dia_e_hora, semanas):
     return {quando: (2 * total + semanas) // (2 * semanas) for quando, total in por_dia_e_hora.items()}
 
 
-def _mais_cheios(medias):
+def _de_costume(realizadas, semanas):
+    """Os (dia, hora) com mesa em mais da metade das semanas (decisão de 2026-12-27).
+
+    Em 4 semanas: quinta às 19h com mesa em 3 é costume; quarta às 19h só em
+    23/12, não, mesmo que tenham vindo 19 pessoas.
+    """
+    datas = defaultdict(set)
+    for item in realizadas:
+        inicio = timezone.localtime(item.mesa.inicio)
+        datas[inicio.weekday(), inicio.hour].add(inicio.date())
+    return {quando for quando, dias in datas.items() if 2 * len(dias) > semanas}
+
+
+def _mais_cheios(medias, costume=None):
     """(dias, hora) do horário com a maior média; ([], None) quando nenhum se destaca.
+
+    Só concorrem os de costume (`_de_costume`; None: todos).
 
     Vale o número que aparece no mapa: 24 e 23 pessoas em 4 semanas são 6 e 6, um
     empate. No mesmo horário, os dias saem juntos; em horários diferentes, ou se
     todos empatam, não há "o mais cheio".
     """
-    maior = max(medias.values(), default=0)
-    empatados = sorted(quando for quando, media in medias.items() if media == maior)
+    concorrem = {quando: media for quando, media in medias.items() if costume is None or quando in costume}
+    maior = max(concorrem.values(), default=0)
+    empatados = sorted(quando for quando, media in concorrem.items() if media == maior)
     horas = {hora for _, hora in empatados}
     if not maior or len(horas) > 1 or len(empatados) == len(medias):
         return [], None
     return [dia for dia, _ in empatados], horas.pop()
 
 
-def _mapa_de_calor(medias, semanas):
+def _mapa_de_calor(medias, semanas, costume=None):
     """O mapa de "quando a loja enche": de segunda a domingo, nos horários em que alguma mesa começou.
 
     O número é a média de pessoas por semana, e o tom sai dele: o quarto mais
     próximo da célula mais cheia, de 1 a 4 (com 24 na mais cheia: até 8 pessoas
     → 1, 9 a 14 → 2, 15 a 20 → 3, 21 a 24 → 4). Sem ninguém, a célula fica vazia (0).
+    Horário fora do costume fica no 1, por mais gente que tenha vindo. Se nenhum
+    é de costume (poucas mesas), todos contam.
     """
     if not medias:
         return None
     horas = sorted({hora for _, hora in medias})
-    maior = max(medias.values()) or 1
+    costume = (medias.keys() if costume is None else medias.keys() & costume) or medias.keys()
+    maior = max(medias[quando] for quando in costume) or 1
 
     def celula(quando):
         if quando not in medias:
             return Celula(0, 0)
         # 4 × pessoas ÷ maior, arredondado (meio para cima), sem float; quem tem gente fica no 1 ou mais.
         pessoas = medias[quando]
+        if quando not in costume:
+            return Celula(pessoas, 1)
         return Celula(pessoas, max(1, (2 * NIVEIS_DO_MAPA * pessoas + maior) // (2 * maior)))
 
     return MapaDeCalor(
         horarios=[f'{hora}h' for hora in horas],
         linhas=[LinhaDoMapa(formatos.DIAS_CURTOS[dia], [celula((dia, hora)) for hora in horas]) for dia in range(7)],
         semanas=semanas,
+        fora_do_costume=len(costume) < len(medias),
     )

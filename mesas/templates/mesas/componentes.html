@@ -490,15 +490,15 @@
 
     <article class="catalogo-item" id="c-coluna">
       <h3><code>&lt;c-coluna&gt;</code></h3>
-      <p class="catalogo-descricao">Uma coluna da evolução (<code>painel.SemanaDaEvolucao</code>) em <code>&lt;ol class="colunas"&gt;</code>. A atual fica roxa e mostra o número; a mais alta também, em cinza; as outras, ao passar o mouse.</p>
+      <p class="catalogo-descricao">Uma coluna da evolução (<code>painel.SemanaDaEvolucao</code>) em <code>&lt;ol class="colunas"&gt;</code>. As do período escolhido ficam roxas (<code>destaque</code>); a atual mostra o número; a mais alta também, em cinza; as outras, ao passar o mouse.</p>
       <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
-        <c-coluna :semana="semana" :altura="semana.altura_horas" valor="{{ semana.horas|duracao }}" :atual="forloop.last" :maior="semana.maior_em_horas" />
+        <c-coluna :semana="semana" :altura="semana.altura_horas" valor="{{ semana.horas|duracao }}" :atual="forloop.last" :destaque="forloop.last" :maior="semana.maior_em_horas" />
       {% endverbatim %}{% endfilter %}</code></pre>
       <figure class="catalogo-exemplo evolucao">
         <figcaption class="titulo-barras">Horas de mesa</figcaption>
         <ol class="colunas">
           {% for semana in semanas %}
-            <c-coluna :semana="semana" :altura="semana.altura_horas" valor="{{ semana.horas|duracao }}" :atual="forloop.last" :maior="semana.maior_em_horas" />
+            <c-coluna :semana="semana" :altura="semana.altura_horas" valor="{{ semana.horas|duracao }}" :atual="forloop.last" :destaque="forloop.last" :maior="semana.maior_em_horas" />
           {% endfor %}
         </ol>
       </figure>

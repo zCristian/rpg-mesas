@@ -44,7 +44,7 @@
   background: var(--rm-contexto);
 }
 
-.coluna-atual .coluna-valor {
+.coluna-destaque .coluna-valor {
   background: var(--rm-principal);
 }
 

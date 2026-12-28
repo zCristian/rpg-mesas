@@ -63,6 +63,11 @@ ul.lista-compacta.cartao-painel {
   padding: 0.25rem 1rem;
 }
 
+/* Sem mesa hoje, uma linha só: os números sobem para a primeira tela. */
+.hoje-vazio {
+  margin: 1rem 0 0;
+}
+
 /* Hoje: as mesas do dia, com o botão do QR. */
 .lista-painel {
   display: grid;

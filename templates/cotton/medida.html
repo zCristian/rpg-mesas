@@ -1,9 +1,10 @@
 {% comment %}
   Um número grande com a frase ao lado (quem voltou, vagas preenchidas).
-  Recebe: valor (já formatado, ex. "76%"). A frase vai entre as tags.
+  Recebe: valor (já formatado, ex. "76%"); fracao (para "25 de 29", mais
+  comprido: letra menor). A frase vai entre as tags.
 {% endcomment %}
-<c-vars valor />
-<p class="medida">
+<c-vars valor fracao />
+<p class="medida{% if fracao %} medida-fracao{% endif %}">
   <span class="medida-valor">{{ valor }}</span>
   <span class="medida-texto">{{ slot }}</span>
 </p>

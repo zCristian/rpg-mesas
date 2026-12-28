@@ -960,7 +960,7 @@ class PainelDaLojaPaginaTests(PaginasTestCase):
         assert_pedaco(self, resposta, '<div id="periodo" class="periodo">')
         self.assertContains(resposta, 'Últimas 12 semanas')
         self.assertNotContains(resposta, '<html')
-        self.assertNotContains(resposta, 'Próximos 7 dias')
+        self.assertNotContains(resposta, 'Mesas dos últimos 7 dias')
         self.assertIn('HX-Request', resposta['Vary'])
 
     def test_organizadores_com_quem_trouxeram(self):
@@ -1061,10 +1061,10 @@ class PainelDaLojaPaginaTests(PaginasTestCase):
         resposta = self.client.get(self.url)
         self.assertContains(resposta, 'Últimas 8 semanas')
         self.assertContains(resposta, 'class="coluna"', count=14)  # 7 em cada gráfico...
-        self.assertContains(resposta, 'class="coluna coluna-atual"', count=2)  # ...mais a semana atual
+        self.assertContains(resposta, 'class="coluna coluna-atual coluna-destaque"', count=2)  # ...mais a semana atual
         self.assertContains(resposta, 'Ver os números em tabela')
         self.assertContains(self.client.get(self.url, {'semanas': '12'}, headers={'HX-Request': 'true'}),
-                            'Últimas 8 semanas', count=0)  # a evolução não muda com o período
+                            'coluna-destaque', count=16)  # as 8 semanas entram no período
 
     def test_destaques_no_topo_do_periodo(self):
         ontem = timezone.now() - timedelta(days=1)
