@@ -127,6 +127,12 @@
     --rm-borda-campo: transparent;
   }
 
+  /* Sem as setinhas do navegador: já há o − e o +. O Firefox só as tira com
+     textfield; o Chrome e o Safari, com a regra seguinte. */
+  .passos > input[type="number"] {
+    appearance: textfield;
+  }
+
   .passos > input::-webkit-inner-spin-button {
     appearance: none;
   }
