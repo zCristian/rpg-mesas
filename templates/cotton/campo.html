@@ -4,12 +4,13 @@
   Recebe: campo; rotulo e ajuda (no lugar dos do formulário); sem_rotulo (o
   rótulo fica só para os leitores de tela); passos (número ou lista curta, com
   − e + dos lados: a página carrega o static/js/passos.js); calendario (uma lista
-  de dias, com valores "2027-01-15", vira um calendário: static/js/calendario.js).
-  Um campo de RadioSelect vira uma peça por opção.
+  de dias, com valores "2027-01-15", vira um calendário: static/js/calendario.js);
+  em_grade (opções demais para uma linha: três por linha).
+  Um campo de RadioSelect (ou CheckboxSelectMultiple) vira uma peça por opção.
   O Django liga o campo à ajuda e aos erros (aria-describedby) por estes ids:
   <id do campo>_helptext e <id do campo>_error.
 {% endcomment %}
-<c-vars campo rotulo ajuda sem_rotulo passos calendario />
+<c-vars campo rotulo ajuda sem_rotulo passos calendario em_grade />
 {% if campo.is_hidden %}
   {{ campo }}
 {% elif campo|e_caixa %}
@@ -21,7 +22,7 @@
 {% elif campo|e_escolha %}
   <fieldset class="campo escolhas"{% if campo.aria_describedby %} aria-describedby="{{ campo.aria_describedby }}"{% endif %}>
     <legend class="form-label{% if sem_rotulo %} visually-hidden{% endif %}">{{ rotulo|default:campo.label }}</legend>
-    <div class="escolhas-opcoes">
+    <div class="escolhas-opcoes{% if em_grade %} escolhas-em-grade{% endif %}">
       {% for opcao in campo %}
         <div class="escolha">{{ opcao.tag }}<label for="{{ opcao.id_for_label }}">{{ opcao.choice_label }}</label></div>
       {% endfor %}

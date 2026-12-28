@@ -23,6 +23,7 @@ from .models import Jogo, JogoDaLoja, Mesa
 NOME_MAXIMO = Jogo._meta.get_field('nome').max_length
 LINHAS_MAXIMO = 500
 SEM_LIMITE = 99  # pessoas
+NA_FRENTE = 3  # os mais jogados que abrem a lista
 RECENTE = timedelta(weeks=4)  # os "mais jogados" olham as últimas 4 semanas
 
 
@@ -61,12 +62,13 @@ def pessoas_do_jogo(item):
     return str(de) if de == ate else f'{de} a {ate}'
 
 
-def procurar(loja, busca='', pessoas=None, ou_mais=False, minutos=None, facil=False, agora=None):
-    """Os jogos na estante que servem, em ordem alfabética, com a próxima mesa de cada um.
+def na_estante(loja):
+    """Os jogos que dá para pegar agora."""
+    return list(loja.acervo.filter(na_estante=True).select_related('jogo'))
 
-    Um jogo sem a informação pedida fica de fora: não dá para prometer que ele serve.
-    Com `ou_mais`, `pessoas` é "6 ou mais": basta o jogo aceitar esse tanto.
-    """
+
+def filtrar(itens, busca='', pessoas=None, minutos=None, facil=False, tag=''):
+    """Os itens que servem. Um jogo sem a informação pedida fica de fora: não dá para prometer que ele serve."""
     termo = chave(busca) if busca.strip() else ''
 
     def serve(item):
@@ -74,17 +76,26 @@ def procurar(loja, busca='', pessoas=None, ou_mais=False, minutos=None, facil=Fa
             return False
         if pessoas:
             de, ate = item.pessoas_de or item.pessoas_ate, item.pessoas_ate or item.pessoas_de
-            if not de or ate < pessoas or (de > pessoas and not ou_mais):
+            if not de or not de <= pessoas <= ate:
                 return False
         if minutos and not (item.minutos and item.minutos <= minutos):
             return False
+        if tag and tag not in item.jogo.tags:
+            return False
         return item.facil or not facil
 
-    itens = [item for item in loja.acervo.filter(na_estante=True).select_related('jogo') if serve(item)]
+    return [item for item in itens if serve(item)]
+
+
+def procurar(loja, itens=None, agora=None, **filtros):
+    """Os jogos que servem: os mais jogados na frente (até 3) e o resto em ordem alfabética, com a próxima mesa de cada um."""
+    itens = filtrar(na_estante(loja) if itens is None else itens, **filtros)
     itens.sort(key=lambda item: chave(item.jogo.nome))
     agora = agora or timezone.now()
     proximas, vezes = (_proximas_mesas(loja, agora), vezes_jogado(loja, agora)) if itens else ({}, {})
-    return [NaLista(item, ficha(item), proximas.get(item.jogo_id, ''), vezes.get(item.jogo_id, 0)) for item in itens]
+    jogos = [NaLista(item, ficha(item), proximas.get(item.jogo_id, ''), vezes.get(item.jogo_id, 0)) for item in itens]
+    na_frente = mais_jogados(jogos)
+    return na_frente + [jogo for jogo in jogos if jogo not in na_frente]
 
 
 def vezes_jogado(loja, agora=None):
@@ -95,8 +106,8 @@ def vezes_jogado(loja, agora=None):
     ).order_by().values('jogo').annotate(vezes=Count('pk', distinct=True)).values_list('jogo', 'vezes'))
 
 
-def mais_jogados(jogos, quantos=3):
-    """Dos jogos de `procurar`, os que tiveram mais mesas; no empate, a ordem alfabética."""
+def mais_jogados(jogos, quantos=NA_FRENTE):
+    """Destes jogos, os que tiveram mais mesas; no empate, a ordem alfabética."""
     return sorted((jogo for jogo in jogos if jogo.vezes), key=lambda jogo: -jogo.vezes)[:quantos]
 
 
@@ -184,13 +195,25 @@ def ler_lista(loja, texto):
     return list(linhas.values())
 
 
+def completar(jogo, descricao='', tags=()):
+    """Descrição e tags, só onde o jogo ainda não tem: valem para todas as lojas, e uma não muda a da outra.
+
+    Confere no próprio UPDATE: se duas lojas salvam juntas, fica o que chegou primeiro.
+    """
+    if descricao:
+        Jogo.objects.filter(pk=jogo.pk, descricao='').update(descricao=descricao)
+    if tags:
+        Jogo.objects.filter(pk=jogo.pk, tags=[]).update(tags=list(tags))
+
+
 @transaction.atomic
-def por_no_acervo(loja, nome, copias=None, **ficha_do_jogo):
+def por_no_acervo(loja, nome, copias=None, descricao='', tags=(), **ficha_do_jogo):
     """Põe um jogo no acervo ou atualiza o que já está lá. Só muda o que veio preenchido."""
     jogo = guardar_jogo(Jogo(nome=nome, tipo=Jogo.Tipo.TABULEIRO))
     if jogo.sugerido:
         jogo.sugerido = False  # a loja tem o jogo: passa a valer como sugestão para todos
         jogo.save(update_fields=['sugerido'])
+    completar(jogo, descricao, tags)
     item = JogoDaLoja.objects.filter(loja=loja, jogo=jogo).first() or JogoDaLoja(loja=loja, jogo=jogo)
     if copias:
         item.copias = copias

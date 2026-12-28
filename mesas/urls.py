@@ -40,7 +40,7 @@ urlpatterns = [
     path('l/<slug:slug>/ajustes/semana/', views_da_loja.semana, name='semana'),
     path('l/<slug:slug>/ajustes/datas/<int:pk>/remover/', views_da_loja.remover_data, name='remover_data'),
     # O acervo: primeiro para quem joga, depois para a equipe.
-    path('l/<slug:slug>/jogos/', views_do_acervo.perguntas, name='jogos'),
+    path('l/<slug:slug>/jogos/', views_do_acervo.jogos, name='jogos'),
     path('l/<slug:slug>/jogos/todos/', views_do_acervo.todos, name='jogos_todos'),
     path('l/<slug:slug>/jogos/j/<slug:jogo>/', views_do_acervo.jogo, name='jogo'),
     path('l/<slug:slug>/acervo/', views_do_acervo.cuidar, name='acervo'),

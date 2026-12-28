@@ -15,6 +15,7 @@ from django.utils import timezone
 
 from . import services
 from .management.commands.seed_demo import LOJA as LOJA_DA_DEMO
+from .forms_do_acervo import TagsField
 from .models import DataDiferente, EventoLoja, HorarioDaSemana, Inscricao, Jogo, JogoDaLoja, Loja, LojaMembro, Mesa
 
 admin.site.site_header = 'Vai Rolar — administração'
@@ -116,12 +117,25 @@ class LojaAdmin(admin.ModelAdmin):
 
 # --- Jogo ---
 
+class JogoAdminForm(forms.ModelForm):
+    tags = TagsField(label='Tags')
+
+    class Meta:
+        model = Jogo
+        fields = '__all__'
+
+
 @admin.register(Jogo)
 class JogoAdmin(admin.ModelAdmin):
-    list_display = ['nome', 'tipo', 'variados']
-    list_filter = ['tipo', 'variados']
+    form = JogoAdminForm
+    list_display = ['nome', 'tipo', 'descricao', 'estilo', 'variados']
+    list_filter = ['tipo', 'variados', ('descricao', admin.EmptyFieldListFilter)]
     search_fields = ['nome']
     prepopulated_fields = {'slug': ['nome']}
+
+    @admin.display(description='tags')
+    def estilo(self, jogo):
+        return ', '.join(jogo.nomes_das_tags)
 
 
 # --- Mesa e inscrições ---

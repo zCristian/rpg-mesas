@@ -1,33 +1,98 @@
 {% extends "base.html" %}
 {% load static %}
 {% comment %}
-  "O que dá para jogar?" (views_do_acervo.perguntas): três perguntas, e embaixo
-  só os jogos que servem. A cada resposta, o HTMX troca o "#resultado".
+  Os jogos da loja (views_do_acervo.jogos): a busca, as tags e a lista inteira numa
+  página só. Quem não sabe o que jogar abre as três perguntas em "O que jogar?".
+
+  Cada tag e cada resposta é um link com os outros filtros no endereço, e por isso
+  funciona sem JavaScript. O HTMX troca o "#jogos", com tudo menos o campo da busca,
+  para quem escreve não perder o cursor: os filtros que a busca leva junto são campos
+  escondidos, ligados a ela pelo form="".
 {% endcomment %}
-{% block title %}O que dá para jogar? · {{ loja.nome }} · Vai Rolar{% endblock %}
+{% block title %}Jogos · {{ loja.nome }} · Vai Rolar{% endblock %}
 {% block head %}{% if loja.demonstracao %}<meta name="robots" content="noindex">{% endif %}
-  <script src="{% static 'js/passos.js' %}" defer></script>{% endblock %}
+  <script src="{% static 'js/passos.js' %}" defer></script>
+  <script src="{% static 'js/perguntas.js' %}" defer></script>{% endblock %}
 {% block faixa %}{% if loja.demonstracao %}<c-aviso-demo />{% endif %}{% endblock %}
 
 {% block content %}
   <div class="area-da-loja">
     <a class="voltar" href="{{ loja.get_absolute_url }}">← Agenda da {{ loja.nome }}</a>
-    <c-cabecalho titulo="O que dá para jogar?" />
-    <form class="formulario cartao-painel perguntas" method="get" hx-get="{% url 'mesas:jogos' loja.slug %}" hx-target="#resultado"
-          hx-swap="outerHTML" hx-trigger="change" hx-replace-url="true">
-      <c-campo :campo="form.pessoas" passos />
-      <c-campo :campo="form.tempo" />
-      <c-campo :campo="form.comecando" />
-      <noscript><button type="submit" class="btn btn-primary w-100">Procurar</button></noscript>
+    <div class="jogos-titulo">
+      <h1>Jogos da loja</h1>
+      <a class="btn btn-light btn-sm" href="{{ url_das_perguntas }}" data-abrir-perguntas aria-haspopup="dialog">O que jogar?</a>
+    </div>
+    <form id="form-busca" method="get" role="search" hx-get="{% url 'mesas:jogos' loja.slug %}" hx-target="#jogos" hx-swap="outerHTML"
+          hx-trigger="submit, input changed delay:300ms from:#id_busca" hx-replace-url="true" hx-sync="this:replace">
+      <input class="form-control" type="search" name="busca" id="id_busca" value="{{ busca }}" maxlength="60" placeholder="Buscar um jogo" aria-label="Buscar um jogo" autocomplete="off">
     </form>
-    {% partialdef resultado inline %}
-    <section id="resultado" class="secao">
-      <h2 role="status">{% if not total %}Nenhum jogo serve assim{% else %}{{ total }} jogo{{ total|pluralize }} para vocês{% endif %}</h2>
-      {% if jogos %}{% include "mesas/jogos_todos.html#linhas" %}{% else %}<p class="nota">Mude uma das respostas, ou leve o seu jogo.</p>{% endif %}
-      {% if faltam %}<div class="acoes mt-3"><a class="btn btn-light" href="?{{ consulta }}" hx-get="?{{ consulta }}" hx-target="#resultado" hx-swap="outerHTML">Ver mais {{ faltam }}</a></div>{% endif %}
-    </section>
+    {% partialdef jogos inline %}
+    <div id="jogos" hx-target="#jogos" hx-swap="outerHTML">
+      {% for nome, valor in escondidos %}<input type="hidden" name="{{ nome }}" value="{{ valor }}" form="form-busca">{% endfor %}
+      {% if tags %}
+        <ul class="jogos-tags" aria-label="Estilo">
+          {% for tag in tags %}
+            <li><a id="tag-{{ tag.valor }}" class="filtro{% if tag.ativa %} ativo{% endif %}" href="{{ tag.url }}" hx-get="{{ tag.url }}" hx-replace-url="true"{% if tag.ativa %} aria-current="true"{% endif %}>{{ tag.rotulo }}{% if tag.ativa %} <span aria-hidden="true">×</span><span class="visually-hidden">: tirar</span>{% endif %}</a></li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+      {% if respostas %}
+        <ul class="jogos-tags jogos-respostas" aria-label="Suas respostas">
+          {% for resposta in respostas %}
+            <li><a class="filtro ativo" href="{{ resposta.url }}" hx-get="{{ resposta.url }}" hx-replace-url="true">{{ resposta.rotulo }} <span aria-hidden="true">×</span><span class="visually-hidden">: tirar</span></a></li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      {% if jogos %}
+        <div class="jogos-conta">
+          <h2 role="status">{{ jogos|length }} jogo{{ jogos|length|pluralize }}</h2>
+          {% if filtrada %}<a class="jogos-limpar" href="{% url 'mesas:jogos' loja.slug %}">Limpar</a>
+          {% elif na_frente %}<span class="nota">{% if na_frente == 1 %}o mais jogado primeiro{% else %}os {{ na_frente }} mais jogados primeiro{% endif %}</span>{% endif %}
+        </div>
+        <ul class="lista-jogos cartao-painel">
+          {% for jogo in jogos %}
+            <li><a href="{% url 'mesas:jogo' loja.slug jogo.item.jogo.slug %}">
+              <c-capa :jogo="jogo.item.jogo" />
+              <span class="lista-jogos-nome">
+                <strong>{{ jogo.item.jogo.nome }}</strong>
+                {% if jogo.ficha %}<span class="nota">{{ jogo.ficha }}</span>{% endif %}
+                {% if jogo.item.jogo.tags or jogo.mesa %}<span class="tags">{% for tag in jogo.item.jogo.nomes_das_tags %}<span class="selo">{{ tag }}</span>{% endfor %}{% if jogo.mesa %}<span class="lista-jogos-mesa">{{ jogo.mesa }}</span>{% endif %}</span>{% endif %}
+              </span>
+              <c-icone nome="seta" />
+            </a></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <section class="jogos-nenhum">
+          <h2 role="status">Nenhum jogo serve assim</h2>
+          {% for saida in saidas %}
+            <a class="btn btn-light" href="{{ saida.url }}"{% if saida.troca %} hx-get="{{ saida.url }}" hx-replace-url="true"{% endif %}>Tirar {{ saida.rotulo }}<span>{{ saida.jogos }} jogo{{ saida.jogos|pluralize }}</span></a>
+          {% endfor %}
+          <p><a href="{% url 'mesas:jogos' loja.slug %}">Ver todos os jogos</a></p>
+        </section>
+      {% endif %}
+
+      {# Sem JavaScript, "O que jogar?" abre esta mesma página com as perguntas à vista (open). #}
+      <dialog class="folha" data-perguntas aria-labelledby="titulo-perguntas"{% if perguntas_abertas %} open{% endif %}>
+        <form method="get" class="folha-conteudo" action="{% url 'mesas:jogos' loja.slug %}" hx-get="{% url 'mesas:jogos' loja.slug %}" hx-replace-url="true">
+          <div class="folha-topo">
+            <h2 id="titulo-perguntas">O que jogar?</h2>
+            <a class="jogos-limpar" href="{{ url_atual }}" data-fechar-perguntas>Fechar</a>
+          </div>
+          {% if busca %}<input type="hidden" name="busca" value="{{ busca }}">{% endif %}
+          {% if tag %}<input type="hidden" name="tag" value="{{ tag }}">{% endif %}
+          <c-campo :campo="perguntas.pessoas" passos />
+          <c-campo :campo="perguntas.tempo" />
+          <c-campo :campo="perguntas.comecando" />
+          {% partialdef contagem inline %}
+          <button type="submit" id="ver-jogos" class="btn btn-primary btn-lg w-100" hx-get="{% url 'mesas:jogos' loja.slug %}" hx-vals='{"contar": "1"}' hx-include="closest form"
+                  hx-trigger="change from:closest form" hx-target="this" hx-swap="outerHTML" hx-replace-url="false" hx-sync="this:replace">{% if quantos %}Ver {{ quantos }} jogo{{ quantos|pluralize }}{% else %}Nenhum jogo serve{% endif %}</button>
+          {% endpartialdef %}
+        </form>
+      </dialog>
+    </div>
     {% endpartialdef %}
-    <p class="text-center mt-3"><a href="{% url 'mesas:jogos_todos' loja.slug %}">Ver todos os jogos</a></p>
     {% if loja.demonstracao %}<p class="nota mt-4">Demonstração: a loja ainda não conferiu esta lista.</p>{% endif %}
   </div>
 {% endblock %}

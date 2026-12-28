@@ -1,0 +1,28 @@
+/*
+ * A capa de um jogo, ou o lugar dela: um quadrado com o dado do tipo. Chapada,
+ * porque quem se toca é a linha ou o botão, e não ela.
+ *
+ * Template: templates/cotton/capa.html: <c-capa :jogo="item.jogo" />
+ */
+
+.capa {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--capa, 3rem);
+  aspect-ratio: 1;
+  border-radius: calc(var(--capa, 3rem) / 5);
+  background: var(--rm-principal-fundo);
+  color: var(--rm-principal);
+  font-size: calc(var(--capa, 3rem) / 2);
+}
+
+.capa > .icone {
+  width: 1em;
+  height: 1em;
+}
+
+.cabecalho-peca > .capa {
+  --capa: var(--peca);
+}

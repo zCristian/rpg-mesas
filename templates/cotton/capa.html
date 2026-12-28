@@ -1,0 +1,7 @@
+{% comment %}
+  A capa de um jogo. Por enquanto, todas são o lugar da capa: um quadrado com o
+  dado do tipo (2026-12-28). A imagem virá de uma foto da caixa, tirada pela loja.
+  Recebe: jogo (models.Jogo). A largura é a de quem está em volta (--capa).
+{% endcomment %}
+<c-vars jogo />
+<span class="capa capa-{{ jogo.tipo }}" aria-hidden="true"><c-icone nome="{{ jogo.tipo }}" /></span>

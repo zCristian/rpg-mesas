@@ -1,5 +1,7 @@
 """O acervo da loja: as páginas de quem procura um jogo e as da equipe, que cuida dele. Regras em acervo.py."""
 
+from urllib.parse import parse_qsl, urlencode, urlsplit
+
 from django.contrib import messages
 from django.db.models import Count, Q, Sum
 from django.http import Http404
@@ -10,11 +12,9 @@ from django.views.decorators.http import require_POST
 
 from . import acervo, services
 from .forms_do_acervo import BuscaForm, ColarForm, FichaForm, JogoNovoForm, PerguntasForm
-from .models import JogoDaLoja, Loja
+from .models import Jogo, JogoDaLoja, Loja
 from .views import _ir_para, pedido_parcial
 from .views_da_loja import da_equipe
-
-POUCOS = 10  # quantos jogos a página das perguntas mostra antes de "Ver mais"
 
 
 def _loja_com_acervo(slug):
@@ -31,32 +31,82 @@ def _responder(request, template, pedaco, contexto):
     return resposta
 
 
-def perguntas(request, slug):
-    """"O que dá para jogar?": três perguntas e só os jogos que servem.
+def _endereco(loja, filtros, **extra):
+    """O endereço da lista com estes filtros: "/l/dalaran/jogos/?pessoas=4&tag=blefe"."""
+    nomes = {'minutos': 'tempo', 'facil': 'comecando'}
+    consulta = {nomes.get(nome, nome): 'sim' if nome == 'facil' else valor for nome, valor in filtros.items()} | extra
+    url = reverse('mesas:jogos', args=[loja.slug])
+    return f'{url}?{urlencode(consulta)}' if consulta else url
 
-    Primeiro os que já têm mesa marcada, depois os mais jogados.
-    """
+
+def _rotulo(nome, valor):
+    match nome:
+        case 'pessoas':
+            return '1 pessoa' if valor == 1 else f'{valor} pessoas'
+        case 'minutos':
+            return f'Até {_horas(valor)}'
+        case 'facil':
+            return 'Fácil'
+        case 'tag':
+            return Jogo.Tag(valor).label
+    return f'"{valor}"'
+
+
+def _horas(minutos):
+    horas = minutos // 60
+    return f'{horas} hora' if horas == 1 else f'{horas} horas'
+
+
+def jogos(request, slug):
+    """A busca, as tags e a lista inteira numa página só (2026-12-28). As perguntas abrem por cima dela."""
     loja = _loja_com_acervo(slug)
-    form = PerguntasForm(request.GET if 'pessoas' in request.GET else None)
-    jogos = sorted(acervo.procurar(loja, **form.filtros()), key=lambda jogo: (not jogo.mesa, -jogo.vezes))
-    mais = 'mais' in request.GET or len(jogos) == POUCOS + 1  # não esconde um jogo só
-    consulta = request.GET.copy()
-    consulta['mais'] = '1'
-    return _responder(request, 'mesas/jogos.html', 'resultado', {
-        'loja': loja, 'form': form, 'total': len(jogos), 'jogos': jogos if mais else jogos[:POUCOS],
-        'faltam': 0 if mais else max(len(jogos) - POUCOS, 0), 'consulta': consulta.urlencode(),
+    filtros = BuscaForm(request.GET).filtros()
+    itens = acervo.na_estante(loja)
+    if pedido_parcial(request) and 'contar' in request.GET:  # só o botão das perguntas: "Ver 11 jogos"
+        resposta = render(request, 'mesas/jogos.html#contagem', {'loja': loja, 'quantos': len(acervo.filtrar(itens, **filtros))})
+        patch_vary_headers(resposta, ['HX-Request'])
+        return resposta
+
+    def sem(nome):
+        return {n: valor for n, valor in filtros.items() if n != nome}
+
+    lista = acervo.procurar(loja, itens, **filtros)
+    respostas = [nome for nome in ('pessoas', 'minutos', 'facil') if nome in filtros]
+    # As perguntas abrem com o que está ligado; sem nenhuma resposta, com as sugeridas (4 pessoas, 2 horas, começando).
+    iniciais = {'pessoas': filtros.get('pessoas', 4), 'tempo': str(filtros.get('minutos', '')),
+                'comecando': 'sim' if 'facil' in filtros else 'nao'} if respostas else {}
+    sugeridas = {nome: filtros[nome] for nome in ('busca', 'tag') if nome in filtros} | (
+        {'pessoas': iniciais['pessoas'], 'minutos': filtros.get('minutos'), 'facil': 'facil' in filtros} if respostas
+        else {'pessoas': 4, 'minutos': 120, 'facil': True})
+    escolhida = filtros.get('tag', '')
+    # Só as tags que algum jogo da estante tem. A escolhida vem primeiro: no celular, a fila desliza.
+    usadas = {tag for item in itens for tag in item.jogo.tags} | {escolhida}
+    tags = [{'valor': tag.value, 'rotulo': tag.label, 'ativa': tag == escolhida,
+             'url': _endereco(loja, sem('tag') if tag == escolhida else sem('tag') | {'tag': tag.value})}
+            for tag in sorted(Jogo.Tag, key=lambda tag: tag != escolhida) if tag in usadas]
+    saidas = []
+    if not lista:
+        for nome, valor in filtros.items():
+            if quantos := len(acervo.filtrar(itens, **sem(nome))):
+                # Tirar a busca carrega a página: o campo dela fica fora do pedaço que o HTMX troca.
+                saidas.append({'rotulo': _rotulo(nome, valor), 'url': _endereco(loja, sem(nome)), 'jogos': quantos, 'troca': nome != 'busca'})
+    return _responder(request, 'mesas/jogos.html', 'jogos', {
+        'loja': loja, 'jogos': lista, 'filtrada': bool(filtros), 'na_frente': len(acervo.mais_jogados(lista)),
+        'busca': filtros.get('busca', ''), 'tag': escolhida, 'tags': tags, 'saidas': saidas,
+        'respostas': [{'rotulo': _rotulo(nome, filtros[nome]), 'url': _endereco(loja, sem(nome))} for nome in respostas],
+        'escondidos': [(nome, valor) for nome, valor in parse_qsl(urlsplit(_endereco(loja, sem('busca'))).query)],
+        'perguntas': PerguntasForm(initial=iniciais), 'perguntas_abertas': 'perguntas' in request.GET,
+        'quantos': len(acervo.filtrar(itens, **sugeridas)),
+        'url_atual': _endereco(loja, filtros), 'url_das_perguntas': _endereco(loja, filtros, perguntas=1) + '#titulo-perguntas',
     })
 
 
 def todos(request, slug):
-    loja = _loja_com_acervo(slug)
-    form = BuscaForm(request.GET or None)
-    filtros = form.filtros()
-    jogos = acervo.procurar(loja, **filtros)
-    return _responder(request, 'mesas/jogos_todos.html', 'resultado', {
-        'loja': loja, 'form': form, 'jogos': jogos,
-        'mais_jogados': [] if any(filtros.values()) else acervo.mais_jogados(jogos),  # com filtro, só o que a pessoa pediu
-    })
+    """A lista era uma página à parte até 2026-12-28: os links antigos continuam valendo, com os filtros."""
+    antigos = {'hora': ('tempo', '60'), 'facil': ('comecando', 'sim')}
+    consulta = dict(antigos.get(nome, (nome, valor)) for nome, valor in request.GET.items() if valor)
+    url = reverse('mesas:jogos', args=[slug])
+    return redirect(f'{url}?{urlencode(consulta)}' if consulta else url)
 
 
 def jogo(request, slug, jogo):
@@ -126,6 +176,7 @@ def editar(request, loja, pk):
     form = FichaForm(request.POST or None, instance=item)
     if request.method == 'POST' and form.is_valid():
         form.save()
+        acervo.completar(item.jogo, form.cleaned_data.get('descricao', ''), form.cleaned_data.get('tags', ()))
         messages.success(request, f'{item.jogo.nome} atualizado.')
         return redirect('mesas:acervo', loja.slug)
     return render(request, 'mesas/acervo_jogo.html', {'loja': loja, 'form': form, 'item': item})

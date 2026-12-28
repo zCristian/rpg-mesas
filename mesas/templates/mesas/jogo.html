@@ -8,7 +8,11 @@
 {% block content %}
   <div class="area-da-loja">
     <a class="voltar" href="{% url 'mesas:jogos' loja.slug %}">← Jogos da {{ loja.nome }}</a>
-    <c-cabecalho :titulo="item.jogo.nome" />
+    <c-cabecalho :titulo="item.jogo.nome">
+      <c-slot name="peca"><c-capa :jogo="item.jogo" /></c-slot>
+      {% if item.jogo.tags %}<div class="tags">{% for tag in item.jogo.nomes_das_tags %}<span class="selo">{{ tag }}</span>{% endfor %}</div>{% endif %}
+    </c-cabecalho>
+    {% if item.jogo.descricao %}<p>{{ item.jogo.descricao }}</p>{% endif %}
     <dl class="ficha ficha-jogo">
       {% if pessoas %}<div><dt>Pessoas</dt><dd class="ficha-valor">{{ pessoas }}</dd></div>{% endif %}
       {% if item.minutos %}<div><dt>Tempo</dt><dd class="ficha-valor">{{ item.duracao|duracao }}</dd></div>{% endif %}

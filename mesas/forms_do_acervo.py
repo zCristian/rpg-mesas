@@ -5,46 +5,62 @@ from django import forms
 from config.palavras import sem_palavra_impropria
 
 from .acervo import NOME_MAXIMO
-from .models import JogoDaLoja
+from .models import Jogo, JogoDaLoja, conferir_tags
 
 
 class PerguntasForm(forms.Form):
-    """"O que dá para jogar?": quantos somos, quanto tempo temos e se alguém está começando."""
+    """"O que jogar?": quantos somos, quanto tempo temos e se alguém está começando."""
 
-    pessoas = forms.IntegerField(label='Quantas pessoas', min_value=1, max_value=30, initial=4,
+    pessoas = forms.IntegerField(label='Quantas pessoas', required=False, min_value=1, max_value=30, initial=4,
                                  widget=forms.NumberInput(attrs={'inputmode': 'numeric'}))
     tempo = forms.TypedChoiceField(label='Quanto tempo', coerce=int, empty_value=None, required=False, initial='120', widget=forms.RadioSelect,
                                    choices=[('60', '1 hora'), ('120', '2 horas'), ('', 'Sem pressa')])
-    comecando = forms.ChoiceField(label='Alguém está começando?', initial='sim', widget=forms.RadioSelect,
+    comecando = forms.ChoiceField(label='Alguém está começando?', required=False, initial='sim', widget=forms.RadioSelect,
                                   choices=[('sim', 'Sim'), ('nao', 'Não')])
 
-    def filtros(self):
-        """Os argumentos do acervo.procurar; com algo que não dá para entender, os das respostas sugeridas."""
-        if not (self.is_bound and self.is_valid()):
-            return {'pessoas': 4, 'minutos': 120, 'facil': True}
-        dados = self.cleaned_data
-        return {'pessoas': dados['pessoas'], 'minutos': dados['tempo'], 'facil': dados['comecando'] == 'sim'}
 
+class BuscaForm(PerguntasForm):
+    """Tudo o que filtra os jogos da loja, lido do endereço: a busca, a tag e as respostas."""
 
-class BuscaForm(forms.Form):
-    """A lista inteira, com busca e filtros."""
-
-    busca = forms.CharField(label='Buscar um jogo', required=False, max_length=60,
-                            widget=forms.TextInput(attrs={'type': 'search', 'placeholder': 'Buscar um jogo', 'autocomplete': 'off'}))
-    pessoas = forms.TypedChoiceField(label='Quantas pessoas', coerce=int, empty_value=None, required=False, initial='', widget=forms.RadioSelect,
-                                     choices=[('', 'Todos'), *((str(n), str(n)) for n in range(2, 6)), ('6', '6+')])
-    hora = forms.BooleanField(label='Até 1 hora', required=False)
-    facil = forms.BooleanField(label='Fácil de aprender', required=False)
+    busca = forms.CharField(required=False, max_length=60)
+    tag = forms.ChoiceField(required=False, choices=Jogo.Tag.choices)
 
     def filtros(self):
-        if not (self.is_bound and self.is_valid()):
-            return {}
+        """Os argumentos do acervo.filtrar que estão ligados. O que não dá para entender não filtra."""
+        self.is_valid()  # o cleaned_data guarda só os campos válidos
         dados = self.cleaned_data
-        return {'busca': dados['busca'], 'pessoas': dados['pessoas'], 'ou_mais': dados['pessoas'] == 6,
-                'minutos': 60 if dados['hora'] else None, 'facil': dados['facil']}
+        filtros = {'busca': dados.get('busca'), 'tag': dados.get('tag'), 'pessoas': dados.get('pessoas'),
+                   'minutos': dados.get('tempo'), 'facil': dados.get('comecando') == 'sim'}
+        return {nome: valor for nome, valor in filtros.items() if valor}
+
+
+class TagsField(forms.MultipleChoiceField):
+    """Uma peça por tag, e até 2 marcadas (também no admin)."""
+
+    widget = forms.CheckboxSelectMultiple
+    default_validators = [conferir_tags]
+
+    def __init__(self, **opcoes):
+        super().__init__(**{'label': 'Estilo', 'choices': Jogo.Tag.choices, 'required': False,
+                            'help_text': f'Até {Jogo.MAXIMO_DE_TAGS}.'} | opcoes)
 
 
 class FichaForm(forms.ModelForm):
+    """A ficha é da loja; a descrição e as tags são do jogo, e só aparecem onde ele ainda não tem."""
+
+    descricao = forms.CharField(
+        label='Descrição', required=False, max_length=Jogo._meta.get_field('descricao').max_length, validators=[sem_palavra_impropria],
+        help_text='Uma frase sua, sem copiar a da caixa. Vale para todas as lojas: depois de salvar, só o Vai Rolar muda.',
+        widget=forms.TextInput(attrs={'placeholder': 'Ex.: Junte cartas e ligue cidades de trem.'}))
+    tags = TagsField(help_text=f'Até {Jogo.MAXIMO_DE_TAGS}. Também vale para todas as lojas.')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.jogo_id:
+            for campo in ('descricao', 'tags'):
+                if getattr(self.instance.jogo, campo):
+                    del self.fields[campo]
+
     class Meta:
         model = JogoDaLoja
         fields = ['copias', 'pessoas_de', 'pessoas_ate', 'minutos', 'dificuldade']

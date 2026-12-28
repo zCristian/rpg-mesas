@@ -2,8 +2,182 @@
  * O acervo da loja: procurar um jogo, a ficha dele e as telas da equipe.
  */
 
-.perguntas {
-  padding: 1.125rem 1rem 1.375rem;
+.jogos-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.875rem;
+}
+
+.jogos-titulo h1 {
+  margin: 0;
+}
+
+.jogos-titulo .btn {
+  --bs-btn-color: var(--rm-principal);
+  flex: none;
+  margin-bottom: var(--peca-altura);
+}
+
+@media (max-width: 23rem) {
+  .jogos-titulo h1 {
+    font-size: 1.5rem;
+  }
+}
+
+/* As tags numa fila: no celular ela desliza, até a borda da tela. */
+.jogos-tags {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.625rem calc(var(--bs-gutter-x, 1.5rem) * -0.5) 0;
+  padding: 0 calc(var(--bs-gutter-x, 1.5rem) * 0.5) 5px; /* a lateral das peças */
+  overflow-x: auto;
+  scrollbar-width: none;
+  list-style: none;
+}
+
+.jogos-tags .filtro {
+  position: relative; /* prende aqui o texto só dos leitores de tela */
+  gap: 0.4rem;
+  padding: 0 0.875rem;
+  white-space: nowrap;
+}
+
+/* As respostas numa linha própria: não empurram as tags. */
+.jogos-respostas {
+  margin-top: 0.375rem;
+}
+
+/* O contorno do foco apareceria cortado pela fila que desliza. */
+.jogos-tags .filtro:focus-visible {
+  outline-offset: -3px;
+}
+
+.jogos-tags .filtro.ativo:focus-visible {
+  outline-color: var(--rm-sobre-cor);
+}
+
+@media (min-width: 40rem) {
+  .jogos-tags {
+    flex-wrap: wrap;
+    row-gap: 0.75rem;
+  }
+}
+
+.jogos-conta {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem 0.625rem;
+  min-height: 2rem;
+  margin: 1.125rem 0 0.5rem;
+}
+
+.jogos-conta h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.jogos-limpar {
+  position: relative;
+  margin-left: auto;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+/* 44px de altura para o dedo. */
+.jogos-limpar::after {
+  content: "";
+  position: absolute;
+  inset: 50% -8px auto;
+  height: 2.75rem;
+  transform: translateY(-50%);
+}
+
+.jogos-nenhum {
+  display: grid;
+  gap: 0.875rem;
+  margin-top: 1.25rem;
+}
+
+.jogos-nenhum h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.jogos-nenhum .btn {
+  display: flex;
+  justify-content: space-between;
+}
+
+.jogos-nenhum .btn > span {
+  color: var(--rm-tinta-suave);
+  font-weight: 400;
+}
+
+/* As perguntas: uma folha no pé da tela do celular, um cartão no meio do
+   computador, como a janela de confirmação. Sem JavaScript, no fim da página. */
+.folha {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  border-radius: 1.25rem;
+  background: var(--rm-superficie);
+  color: var(--rm-tinta);
+}
+
+.folha:not(:modal) {
+  position: static;
+  margin-top: 1.25rem;
+}
+
+.folha:modal {
+  max-height: 100dvh;
+  margin: auto 0 0;
+  border-radius: 1.25rem 1.25rem 0 0;
+}
+
+.folha::backdrop {
+  background: var(--rm-fundo-escuro);
+}
+
+.folha-conteudo {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem 1rem calc(1.75rem + env(safe-area-inset-bottom));
+}
+
+.folha-topo {
+  display: flex;
+  align-items: center;
+}
+
+.folha-topo h2 {
+  margin: 0;
+  font-size: 1.375rem;
+}
+
+.folha .btn-primary {
+  margin-top: 0.375rem;
+}
+
+@media (min-width: 576px) {
+  .folha:modal {
+    max-width: 26rem;
+    margin: auto;
+    border-radius: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .folha:modal {
+    animation: confirmacao-sobe 0.22s cubic-bezier(0.2, 0.9, 0.3, 1); /* de confirmacao.css */
+  }
+
+  .folha:modal::backdrop {
+    animation: confirmacao-escurece 0.22s;
+  }
 }
 
 ul.lista-jogos.cartao-painel,
@@ -54,9 +228,18 @@ ul.lista-colada.cartao-painel {
   font-weight: 500;
 }
 
-.lista-jogos .icone {
+.lista-jogos a > .icone {
   flex: none;
   color: var(--rm-contexto);
+}
+
+/* O estilo do jogo: até duas tags. */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.625rem;
+  margin-top: 0.375rem;
 }
 
 .ficha.ficha-jogo {
@@ -123,15 +306,6 @@ ul.lista-colada.cartao-painel {
 }
 
 /* Dentro do cartão branco, a peça fica com a cor da página. */
-.perguntas .escolha > :not(:checked) + label {
+.folha .escolha > :not(:checked) + label {
   background: var(--bs-body-bg);
-}
-
-/* A lista completa, depois dos mais jogados. */
-.lista-jogos + h2 {
-  margin-top: 1.75rem;
-}
-
-h2 > .nota {
-  font-weight: 400;
 }

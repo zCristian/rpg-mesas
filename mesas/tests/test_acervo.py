@@ -59,11 +59,6 @@ class ProcurarTests(AcervoTestCase):
         self.assertEqual(self.nomes(pessoas=2), ['Azul', 'Marte'])
         self.assertEqual(self.nomes(pessoas=4), ['Azul', 'Catan', 'Marte'])
         self.assertEqual(self.nomes(pessoas=5), ['Marte'])
-        self.assertEqual(self.nomes(pessoas=6, ou_mais=True), [])
-
-    def test_seis_ou_mais_aceita_o_jogo_que_comeca_em_mais(self):
-        acervo.por_no_acervo(self.loja, 'Festa', pessoas_de=8, pessoas_ate=16)
-        self.assertEqual(self.nomes(pessoas=6, ou_mais=True), ['Festa'])
         self.assertEqual(self.nomes(pessoas=6), [])
 
     def test_tempo_e_dificuldade_deixam_de_fora_quem_nao_diz(self):
@@ -91,6 +86,64 @@ class ProcurarTests(AcervoTestCase):
             acervo.por_no_acervo(self.loja, f'Jogo {n} da lista')
         with self.assertNumQueries(3):
             acervo.procurar(self.loja, agora=CEDO)
+
+
+class DescricaoETagsTests(AcervoTestCase):
+    """A descrição e as tags são do jogo, iguais em todas as lojas; uma loja só completa o que falta (2026-12-28)."""
+
+    def setUp(self):
+        super().setUp()
+        acervo.completar(self.itens['Azul'].jogo, 'Monte o mosaico.', ['casual', 'estrategia'])
+        self.client.force_login(self.dono)
+
+    def do_catalogo(self, nome):
+        return Jogo.objects.get(nome=nome)
+
+    def ficha(self, **mudar):
+        return {'copias': 1, 'pessoas_de': 1, 'pessoas_ate': 5, 'minutos': 120} | mudar
+
+    def test_filtro_por_tag(self):
+        self.assertEqual(self.nomes(tag='casual'), ['Azul'])
+        self.assertEqual(self.nomes(tag='estrategia'), ['Azul'])
+        self.assertEqual(self.nomes(tag='blefe'), [])
+        resposta = self.client.get(self.url('jogos'), {'tag': 'casual'}, headers=HTMX)
+        self.assertContains(resposta, '1 jogo')
+        self.assertContains(resposta, '<span class="selo">Estratégia</span>')
+
+    def test_so_aparecem_as_tags_que_algum_jogo_tem(self):
+        def tags(**consulta):
+            return [tag['valor'] for tag in self.client.get(self.url('jogos'), consulta).context['tags']]
+        self.assertEqual(tags(), ['estrategia', 'casual'])
+        self.assertEqual(tags(tag='casual'), ['casual', 'estrategia'])  # a escolhida vem para a frente
+        Jogo.objects.update(tags=[])
+        self.assertEqual(tags(), [])
+
+    def test_a_pagina_do_jogo(self):
+        resposta = self.client.get(self.url('jogo', jogo='azul'))
+        self.assertContains(resposta, 'Monte o mosaico.')
+        self.assertContains(resposta, '<span class="selo">Casual</span>')
+
+    def test_a_loja_completa_o_que_falta(self):
+        url = self.url('acervo_editar', pk=self.itens['Marte'].pk)
+        self.assertContains(self.client.get(url), 'name="descricao"')
+        self.client.post(url, self.ficha(descricao='Marte habitável.', tags=['estrategia']))
+        self.assertEqual((self.do_catalogo('Marte').descricao, self.do_catalogo('Marte').tags), ('Marte habitável.', ['estrategia']))
+
+    def test_a_loja_nao_muda_o_que_ja_existe(self):
+        url = self.url('acervo_editar', pk=self.itens['Azul'].pk)
+        self.assertNotContains(self.client.get(url), 'name="descricao"')
+        self.assertNotContains(self.client.get(url), 'name="tags"')
+        self.client.post(url, self.ficha(descricao='Outra', tags=['blefe']))
+        self.client.post(self.url('acervo_adicionar'), self.ficha(nome='AZUL', descricao='Outra', tags=['blefe']))
+        self.assertEqual((self.do_catalogo('Azul').descricao, self.do_catalogo('Azul').tags), ('Monte o mosaico.', ['casual', 'estrategia']))
+
+    def test_ate_duas_tags_da_lista_e_sem_palavra_impropria(self):
+        url = self.url('acervo_editar', pk=self.itens['Marte'].pk)
+        for dados, erro in [({'tags': ['casual', 'party', 'blefe']}, 'Escolha até 2.'), ({'tags': ['festa']}, 'invalid-feedback'),
+                            ({'descricao': 'Que merda'}, 'Palavras impróprias são proibidas.'), ({'descricao': 'x' * 101}, 'invalid-feedback')]:
+            with self.subTest(dados):
+                self.assertContains(self.client.post(url, self.ficha(**dados)), erro)
+        self.assertEqual((self.do_catalogo('Marte').descricao, self.do_catalogo('Marte').tags), ('', []))
 
 
 class MaisJogadosTests(AcervoTestCase):
@@ -122,61 +175,82 @@ class MaisJogadosTests(AcervoTestCase):
         outra.save()
         self.assertEqual(self.vezes(), {'Catan': 1})
 
-    def test_o_ranking_abre_a_lista_e_some_com_filtro(self):
-        for nome, dias in [('Catan', 2), ('Marte', 3), ('Marte', 4)]:
+    def test_os_tres_mais_jogados_abrem_a_lista_e_o_resto_e_alfabetico(self):
+        acervo.por_no_acervo(self.loja, 'Zumbi')
+        self.itens['Zumbi'] = self.loja.acervo.get(jogo__nome='Zumbi')
+        for nome, dias in [('Zumbi', 2), ('Zumbi', 3), ('Zumbi', 4), ('Marte', 5), ('Marte', 6), ('Catan', 7), ('Catan', 8), ('Bruto', 9)]:
             self.aconteceu(nome, dias)
-        resposta = self.client.get(self.url('jogos_todos'))
-        self.assertEqual([jogo.item.jogo.nome for jogo in resposta.context['mais_jogados']], ['Marte', 'Catan'])
-        self.assertContains(resposta, 'Mais jogados')
-        self.assertNotContains(self.client.get(self.url('jogos_todos'), {'busca': 'catan'}), 'Mais jogados')
+        resposta = self.client.get(self.url('jogos'))
+        self.assertEqual([jogo.item.jogo.nome for jogo in resposta.context['jogos']], ['Zumbi', 'Catan', 'Marte', 'Azul', 'Bruto'])
+        self.assertContains(resposta, 'os 3 mais jogados primeiro')
         self.assertContains(self.client.get(self.url('jogo', jogo='marte')), 'Últimas 4 semanas')
 
-    def test_sem_historico_nao_tem_ranking(self):
-        self.assertNotContains(self.client.get(self.url('jogos_todos')), 'Mais jogados')
-
-    def test_nas_perguntas_vem_quem_tem_mesa_e_depois_o_mais_jogado(self):
-        self.aconteceu('Marte', 2)
-        self.criar_mesa(as_(19), as_(22), jogo=self.catan)
-        resposta = self.client.get(self.url('jogos'), {'pessoas': 4, 'tempo': '', 'comecando': 'nao'})
-        self.assertEqual([jogo.item.jogo.nome for jogo in resposta.context['jogos']], ['Catan', 'Marte', 'Azul'])
+    def test_sem_historico_e_so_alfabetico(self):
+        resposta = self.client.get(self.url('jogos'))
+        self.assertEqual([jogo.item.jogo.nome for jogo in resposta.context['jogos']], ['Azul', 'Bruto', 'Catan', 'Marte'])
+        self.assertNotContains(resposta, 'primeiro</span>')
 
 
 class PaginasDoAcervoTests(AcervoTestCase):
-    def test_as_perguntas_ja_abrem_com_jogos(self):
-        resposta = self.client.get(self.url('jogos'))  # 4 pessoas, 2 horas, alguém começando
-        self.assertContains(resposta, '2 jogos para vocês')
-        self.assertContains(resposta, 'href="/l/dalaran/jogos/todos/"')
+    def ver(self, headers=None, **consulta):
+        return self.client.get(self.url('jogos'), consulta, headers=headers)
 
-    def test_a_resposta_troca_so_o_resultado(self):
-        resposta = self.client.get(self.url('jogos'), {'pessoas': 5, 'tempo': '', 'comecando': 'nao'}, headers=HTMX)
-        assert_pedaco(self, resposta, '<section id="resultado"')
-        self.assertContains(resposta, '1 jogo para vocês')
-        self.assertContains(resposta, 'Marte')
+    def test_abre_com_a_lista_inteira(self):
+        for n in range(20):
+            acervo.por_no_acervo(self.loja, f'Jogo {n} da lista')
+        self.assertContains(self.ver(), '24 jogos</h2>')
 
-    def test_resposta_estranha_nao_quebra(self):
-        for dados in ({'pessoas': 'x'}, {'pessoas': 0, 'tempo': '7'}, {'pessoas': ''}):
+    def test_as_respostas_filtram_e_cada_uma_se_tira(self):
+        resposta = self.ver(pessoas=4, tempo=120, comecando='sim', busca='a')
+        self.assertContains(resposta, '2 jogos</h2>')
+        self.assertEqual([(r['rotulo'], r['url']) for r in resposta.context['respostas']], [
+            ('4 pessoas', '/l/dalaran/jogos/?busca=a&tempo=120&comecando=sim'),
+            ('Até 2 horas', '/l/dalaran/jogos/?busca=a&pessoas=4&comecando=sim'),
+            ('Fácil', '/l/dalaran/jogos/?busca=a&pessoas=4&tempo=120')])
+        self.assertContains(resposta, 'Limpar</a>')
+
+    def test_o_htmx_troca_so_os_jogos_e_a_busca_leva_os_filtros(self):
+        resposta = self.ver(HTMX, pessoas=5, comecando='nao')
+        assert_pedaco(self, resposta, '<div id="jogos"')
+        self.assertContains(resposta, '1 jogo</h2>')
+        self.assertContains(resposta, '<input type="hidden" name="pessoas" value="5" form="form-busca">')
+
+    def test_as_perguntas_dizem_quantos_jogos_vao_aparecer(self):
+        self.assertContains(self.ver(), 'Ver 2 jogos</button>')  # as sugeridas: 4 pessoas, 2 horas, começando
+        resposta = self.ver(HTMX, contar=1, pessoas=5, tempo='', comecando='nao')
+        assert_pedaco(self, resposta, '<button type="submit" id="ver-jogos"')
+        self.assertContains(resposta, 'Ver 1 jogo</button>')
+        self.assertContains(self.ver(HTMX, contar=1, pessoas=20), 'Nenhum jogo serve</button>')
+
+    def test_as_perguntas_abrem_com_o_que_esta_ligado(self):
+        iniciais = self.ver(pessoas=5).context['perguntas']
+        self.assertEqual([iniciais[campo].value() for campo in ('pessoas', 'tempo', 'comecando')], [5, '', 'nao'])
+        self.assertContains(self.ver(pessoas=5), 'Ver 1 jogo</button>')
+
+    def test_sem_javascript_as_perguntas_abrem_na_pagina(self):
+        self.assertContains(self.ver(), 'href="/l/dalaran/jogos/?perguntas=1#titulo-perguntas"')
+        self.assertNotContains(self.ver(), 'aria-labelledby="titulo-perguntas" open>')
+        self.assertContains(self.ver(perguntas=1), 'aria-labelledby="titulo-perguntas" open>')
+
+    def test_nada_encontrado_diz_o_que_tirar(self):
+        resposta = self.ver(pessoas=5, tempo=60)
+        self.assertContains(resposta, 'Nenhum jogo serve assim')
+        self.assertEqual([(s['rotulo'], s['jogos'], s['url']) for s in resposta.context['saidas']], [
+            ('5 pessoas', 1, '/l/dalaran/jogos/?tempo=60'), ('Até 1 hora', 1, '/l/dalaran/jogos/?pessoas=5')])
+
+    def test_o_que_nao_da_para_entender_nao_filtra(self):
+        for dados in ({'pessoas': 'x'}, {'pessoas': 0, 'tempo': '7'}, {'pessoas': '', 'tag': 'festa'}):
             with self.subTest(dados):
-                self.assertEqual(self.client.get(self.url('jogos'), dados).status_code, 200)
+                self.assertContains(self.ver(**dados), '4 jogos</h2>')
 
-    def test_mostra_dez_e_ver_mais(self):
-        for n in range(12):
-            acervo.por_no_acervo(self.loja, f'Jogo {n} da lista', pessoas_de=2, pessoas_ate=6, minutos=30, dificuldade='leve')
-        dados = {'pessoas': 5, 'tempo': '60', 'comecando': 'sim'}
-        self.assertContains(self.client.get(self.url('jogos'), dados), 'Ver mais 2')
-        self.assertEqual(len(self.client.get(self.url('jogos'), dados | {'mais': 1}).context['jogos']), 12)
+    def test_as_consultas_nao_crescem_com_os_filtros(self):
+        with self.assertNumQueries(5):  # a loja, se tem acervo, a estante, as próximas mesas e os mais jogados
+            self.ver(HTMX, pessoas=4, tempo=120)
 
-    def test_nao_esconde_um_jogo_so(self):
-        for n in range(11):
-            acervo.por_no_acervo(self.loja, f'Jogo {n} da lista', pessoas_de=2, pessoas_ate=6, minutos=30, dificuldade='leve')
-        resposta = self.client.get(self.url('jogos'), {'pessoas': 5, 'tempo': '60', 'comecando': 'sim'})
-        self.assertEqual(len(resposta.context['jogos']), 11)
-        self.assertNotContains(resposta, 'Ver mais')
-
-    def test_todos_com_filtro(self):
-        self.assertContains(self.client.get(self.url('jogos_todos')), '4 jogos')
-        resposta = self.client.get(self.url('jogos_todos'), {'hora': 'on', 'pessoas': '4'}, headers=HTMX)
-        assert_pedaco(self, resposta, '<section id="resultado"')
-        self.assertContains(resposta, '1 jogo')
+    def test_o_endereco_antigo_da_lista_leva_os_filtros(self):
+        resposta = self.client.get(self.url('jogos_todos'), {'busca': '', 'hora': 'on', 'facil': 'on', 'tag': 'casual'})
+        self.assertRedirects(resposta, '/l/dalaran/jogos/?tempo=60&comecando=sim&tag=casual')
+        self.assertRedirects(self.client.get(self.url('jogos_todos')), '/l/dalaran/jogos/')
 
     def test_a_pagina_de_um_jogo(self):
         mesa = self.criar_mesa(as_(19), as_(22), jogo=self.catan, titulo='Revanche')
