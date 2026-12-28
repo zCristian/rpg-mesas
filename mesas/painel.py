@@ -47,6 +47,7 @@ MAIS_FREQUENTES = 5         # quantos clientes mais frequentes o painel mostra
 MESAS_COM_FILA = 5          # quantas mesas com gente de fora a demanda lista
 MESAS_COM_SOBRA = 3         # e quantas com mais vagas sobrando
 SEMANAS_DA_EVOLUCAO = 8
+PRAZO_PARA_VOLTAR = 14      # dias depois da 1ª visita: curto, para caber num mês de teste na loja
 
 # Destaques: cada frase só aparece quando vale a pena dizer.
 FILA_QUE_IMPORTA = 3         # pessoas de fora num jogo
@@ -255,6 +256,16 @@ class Frequencia:
 
 
 @dataclass(frozen=True)
+class PrimeiraVisita:
+    """De quem veio pela 1ª vez entre `de` e `ate`, quantos voltaram em até 14 dias."""
+
+    de: date
+    ate: date      # quem estreou depois disso ainda está no prazo, e não entra
+    pessoas: int
+    voltaram: int
+
+
+@dataclass(frozen=True)
 class Demanda:
     """A procura nas mesas que acabaram no período: as vagas que encheram, a fila e a sobra."""
 
@@ -336,6 +347,7 @@ class PainelDaLoja:
     jogos: list                    # JogoDoPainel, do que juntou mais gente para o que juntou menos
     tipos: list                    # TipoDoPainel: RPG e tabuleiro
     frequencia: Frequencia
+    primeira_visita: PrimeiraVisita | None  # None se ninguém estreou nesses dias
     demanda: Demanda
     evolucao: list                 # SemanaDaEvolucao das últimas 8 semanas, da mais antiga para a mais recente
     hoje: list                     # MesaDoPainel de hoje que ainda não acabaram (com o QR)
@@ -405,6 +417,7 @@ def painel_da_loja(loja, periodo=PERIODO_PADRAO, agora=None):
         jogos=jogos,
         tipos=_tipos(no_periodo),
         frequencia=_frequencia(do_costume, usuarios),
+        primeira_visita=_primeira_visita(na_janela, estreias, semanas_do_costume, agora),
         demanda=_demanda(no_periodo),
         evolucao=_evolucao(abertas, agora),
         hoje=[item for item in abertas if item.mesa.fim > agora and item.mesa.inicio < amanha],
@@ -692,6 +705,29 @@ def _frequencia(acabaram, usuarios):
         voltaram=sum(1 for dias in na_loja.values() if len(dias) >= DIAS_PARA_VOLTAR),
         frequentes=frequentes[:MAIS_FREQUENTES],
     )
+
+
+def _primeira_visita(acabaram, estreias, semanas, agora):
+    """Quem estreou na loja e voltou, noutro dia, em até 14 dias (combinado em 2026-12-27).
+
+    Ex.: Ana veio pela 1ª vez em 5/1 e de novo em 15/1 → voltou. Caio veio em
+    5/1 e não apareceu até 19/1 → não voltou. Quem estreou em 25/1 só entra na
+    conta em 9/2, quando os 14 dias acabam. São `semanas` semanas de estreias,
+    as mais recentes que já tiveram o prazo inteiro.
+    """
+    ate = timezone.localdate(agora) - timedelta(days=PRAZO_PARA_VOLTAR + 1)
+    de = ate - semanas * SEMANA + timedelta(days=1)
+    dias = defaultdict(set)
+    for item in acabaram:
+        for pessoa in item.presentes:
+            dias[pessoa].add(timezone.localdate(item.mesa.inicio))
+    primeiras = {pessoa: timezone.localdate(item.mesa.inicio) for pessoa, item in estreias.items()}
+    primeiras = {pessoa: dia for pessoa, dia in primeiras.items() if de <= dia <= ate}
+    if not primeiras:
+        return None
+    prazo = timedelta(days=PRAZO_PARA_VOLTAR)
+    voltaram = sum(1 for pessoa, dia in primeiras.items() if any(dia < outro <= dia + prazo for outro in dias[pessoa]))
+    return PrimeiraVisita(de, ate, len(primeiras), voltaram)
 
 
 def _demanda(acabaram):

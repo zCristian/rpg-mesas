@@ -920,6 +920,20 @@ class PainelDaLojaPaginaTests(PaginasTestCase):
         self.assertContains(resposta, 'Ainda não há mesas realizadas nas últimas 4 semanas.')
         self.assertNotContains(resposta, 'class="variacao')  # sem o período anterior, sem setas
 
+    def test_mesa_que_precisa_de_gente_tem_o_botao_de_divulgar(self):
+        self.client.force_login(self.equipe)
+        inicio = timezone.now() + timedelta(days=2)
+        mesa = Mesa.objects.create(loja=self.loja, organizador=self.mestre, jogo=Jogo.objects.first(), titulo='Quase vazia',
+                                   inicio=inicio, fim=inicio + timedelta(hours=3), vagas=4)
+        resposta = self.client.get(self.url)
+        self.assertContains(resposta, 'Precisam de gente')
+        self.assertContains(resposta, '0 de 4 vagas ocupadas')
+        item = next(item for item in resposta.context['para_divulgar'] if item['mesa'] == mesa)
+        self.assertTrue(item['link'].startswith('https://wa.me/?text=Bora%20jogar'))
+        self.assertIn(f'%2Fm%2F{mesa.pk}%2F', item['link'])
+        Mesa.objects.update(status=Mesa.Status.CANCELADA)
+        self.assertNotContains(self.client.get(self.url), 'Precisam de gente')
+
     def test_a_linha_em_reais_segue_a_cobranca_da_loja(self):
         self.client.force_login(self.equipe)
         Loja.objects.filter(pk=self.loja.pk).update(modelo_cobranca=Loja.ModeloCobranca.ENTRADA, preco_entrada=Decimal('15'))

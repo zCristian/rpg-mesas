@@ -26,11 +26,13 @@ from django.contrib.auth import get_user_model
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
-from mesas.models import Inscricao, Jogo, Loja, Mesa
+from mesas.models import EventoLoja, Inscricao, Jogo, Loja, Mesa
 from mesas.painel import (
     PERIODO_PADRAO, PERIODOS, Celula, Variacao, _mais_cheios, _mapa_de_calor, _medias, painel_da_loja,
     periodo_por_semanas, variacao,
 )
+
+from mesas.services import mesas_que_precisam_de_gente
 
 from .base import LojaTestCase, as_
 
@@ -439,6 +441,91 @@ class FrequenciaTests(PainelTestCase):
         self.assertEqual([(f.pessoa.username, f.dias) for f in frequencia.frequentes],
                          [('jogador0', 3), ('jogador11', 3), ('jogador10', 2), ('jogador5', 2), ('jogador6', 2)])
         self.assertEqual((frequencia.pessoas, frequencia.voltaram), (12, 9))
+
+
+class PrimeiraVisitaTests(PainelTestCase):
+    """Quem estreou voltou em até 14 dias? Hoje é 10/12: a última estreia que conta é a de 25/11 (há 15 dias)."""
+
+    def setUp(self):
+        super().setUp()
+        self.ana, self.caio = (get_user_model().objects.create(username=nome) for nome in ('ana', 'caio'))
+
+    def voltaram(self, semanas=1):
+        primeira = self.painel(semanas=semanas).primeira_visita
+        return primeira and (primeira.voltaram, primeira.pessoas)
+
+    def estreia(self, ha, *pessoas):
+        """Uma mesa há `ha` dias. Quem organiza é o pioneiro, que já tinha vindo: só os jogadores estreiam."""
+        pioneiro = get_user_model().objects.get(username='pioneiro')
+        self.mesa(f'Há {ha}', dia(-ha, 19), dia(-ha, 22), vieram=pessoas, organizador=pioneiro)
+
+    def test_sem_estreias_com_o_prazo_inteiro_nao_aparece(self):
+        self.assertIsNone(self.voltaram())  # as do cenário são de 1/12 para cá
+
+    def test_ana_voltou_em_10_dias_e_caio_nao(self):
+        self.estreia(20, self.ana, self.caio)
+        self.estreia(10, self.ana)
+        self.assertEqual(self.voltaram(), (1, 2))
+
+    def test_o_14o_dia_vale_e_o_15o_nao(self):
+        self.estreia(20, self.ana, self.caio)
+        self.estreia(6, self.ana)
+        self.estreia(5, self.caio)
+        self.assertEqual(self.voltaram(), (1, 2))
+
+    def test_quem_ainda_esta_no_prazo_nao_entra(self):
+        self.estreia(14, self.ana)
+        self.assertIsNone(self.voltaram())
+        self.estreia(15, self.caio)
+        self.assertEqual(self.voltaram(), (0, 1))
+
+    def test_outra_mesa_no_mesmo_dia_nao_e_voltar(self):
+        self.estreia(20, self.ana)
+        self.mesa('Manhã', dia(-20, 9), dia(-20, 12), vieram=[self.ana],
+                  organizador=get_user_model().objects.get(username='pioneiro'))
+        self.assertEqual(self.voltaram(), (0, 1))
+
+    def test_voltar_organizando_conta(self):
+        self.estreia(20, self.ana)
+        self.mesa('Da Ana', dia(-10, 14), dia(-10, 17), vieram=[self.caio], organizador=self.ana)
+        self.assertEqual(self.voltaram(), (1, 1))
+
+    def test_4_semanas_de_estreias_e_12_no_periodo_maior(self):
+        self.estreia(42, self.ana)  # 29/10, o primeiro dia das 4 semanas
+        self.estreia(43, self.caio)
+        primeira = self.painel().primeira_visita
+        self.assertEqual((f'{primeira.de:%d/%m}', f'{primeira.ate:%d/%m}', primeira.pessoas), ('29/10', '25/11', 1))
+        self.assertEqual(self.voltaram(semanas=12), (0, 2))
+
+
+class PrecisamDeGenteTests(PainelTestCase):
+    """Menos da metade das vagas ocupadas, nos próximos 7 dias."""
+
+    def titulos(self):
+        return [item.mesa.titulo for item in mesas_que_precisam_de_gente(self.loja, agora=AGORA)]
+
+    def setUp(self):
+        super().setUp()
+        Mesa.objects.filter(pk=self.hoje.pk).update(vagas=2)  # lotada
+
+    def test_com_1_de_3_aparece_e_com_2_de_4_nao(self):
+        j = self.jogadores
+        self.mesa('2 de 4', dia(1, 14), dia(1, 17), faltaram=j[0:2], vagas=4)
+        self.mesa('1 de 3', dia(3, 14), dia(3, 17), faltaram=j[0:1], vagas=3)
+        self.mesa('Vazia', dia(1, 18), dia(1, 21), vagas=1)
+        self.assertEqual(self.titulos(), ['Vazia', '1 de 3'])  # a mais próxima primeiro
+
+    def test_nem_a_cancelada_nem_a_que_ja_comecou_nem_a_de_depois(self):
+        self.mesa('Cancelada', dia(1, 14), dia(1, 17), status=Mesa.Status.CANCELADA)
+        self.mesa('Em andamento', dia(0, 11), dia(0, 14))
+        self.mesa('Daqui a 9 dias', dia(9, 14), dia(9, 17))
+        self.assertEqual(self.titulos(), [])
+
+    def test_com_a_loja_cheia_nao_adianta_divulgar(self):
+        self.mesa('Sem lugar', dia(1, 14), dia(1, 17), vagas=4)
+        EventoLoja.objects.create(loja=self.loja, titulo='Torneio', inicio=dia(1, 13), fim=dia(1, 18),
+                                  lugares=self.loja.lugares - 1)
+        self.assertEqual(self.titulos(), [])
 
 
 class DemandaTests(PainelTestCase):

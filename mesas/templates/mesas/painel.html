@@ -39,6 +39,23 @@
     {% endif %}
   </c-secao>
 
+  {% if para_divulgar %}
+    <c-secao titulo="Precisam de gente" nome="divulgar" aparte="próximos 7 dias">
+      <ul class="lista-painel">
+        {% for item in para_divulgar %}
+          <li class="linha-painel">
+            <a class="linha-painel-mesa" href="{{ item.mesa.get_absolute_url }}">
+              <span><span class="horario">{{ item.mesa.inicio|dia_curto }} · {{ item.mesa.inicio|hora }}</span>{{ item.mesa.titulo_com_jogo }}</span>
+              <c-icone nome="seta" />
+            </a>
+            <span class="nota">{{ item.ocupadas }} de {{ item.mesa.vagas }} vagas ocupadas</span>
+            <a class="btn btn-light btn-sm" href="{{ item.link }}" target="_blank" rel="noopener" aria-label="Divulgar {{ item.mesa.titulo_com_jogo }} no WhatsApp">Divulgar no WhatsApp</a>
+          </li>
+        {% endfor %}
+      </ul>
+    </c-secao>
+  {% endif %}
+
   {% partialdef periodo inline %}
   {% comment %}
     O bloco do painel que muda com o período (7 dias, 4 ou 12 semanas). Na troca
@@ -171,6 +188,13 @@
             {% if frequencia.pessoas %}
               <c-medida valor="{{ frequencia.percentual }}%">voltaram: {{ frequencia.voltaram }} de {{ frequencia.pessoas }} pessoa{{ frequencia.pessoas|pluralize }} vieram em 2 dias ou mais</c-medida>
               <c-medidor :percentual="frequencia.percentual" />
+              {% with primeira=painel.primeira_visita %}
+                {% if primeira %}
+                  <h3 class="titulo-barras">Depois da 1ª visita</h3>
+                  <c-medida valor="{{ primeira.voltaram }} de {{ primeira.pessoas }}">voltaram em até 14 dias</c-medida>
+                  <p class="nota">Quem estreou de {{ primeira.de|dia_e_mes }} a {{ primeira.ate|dia_e_mes }}.</p>
+                {% endif %}
+              {% endwith %}
               {% if frequencia.frequentes %}
                 {# "dias" fica em cima da coluna dos números; o leitor de tela ouve "7 dias" em cada linha. #}
                 <div class="ranking-cabecalho">

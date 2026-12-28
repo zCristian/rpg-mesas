@@ -195,6 +195,12 @@ def painel(request, slug):
     contexto = {
         'loja': loja,
         'painel': painel_da_loja(loja, periodo),
+        'para_divulgar': [
+            {'mesa': item.mesa, 'ocupadas': item.mesa.vagas - item.mesa.vagas_restantes,
+             'link': compartilhar.link_whatsapp(compartilhar.texto_da_mesa(
+                 item.mesa, item.estado, request.build_absolute_uri(item.mesa.get_absolute_url())))}
+            for item in services.mesas_que_precisam_de_gente(loja)
+        ],
         'falta_avisar': sum(p.falta for item in services.mesas_para_avisar(loja) for p in item.pessoas),
         'periodos': [
             {'rotulo': opcao.rotulo, 'ativo': opcao == periodo,

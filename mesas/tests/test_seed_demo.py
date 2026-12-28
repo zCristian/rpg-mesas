@@ -175,6 +175,9 @@ class HistoriaDoPainelTests(TestCase):
         frequencia = self.painel.frequencia
         self.assertGreater(frequencia.voltaram, frequencia.pessoas / 2)
         self.assertEqual(len(frequencia.frequentes), 5)
+        primeira = self.painel.primeira_visita
+        self.assertGreater(primeira.voltaram, primeira.pessoas / 2)
+        self.assertLess(primeira.voltaram, primeira.pessoas)
         self.assertLessEqual(frequencia.frequentes[0].dias, 12)  # realista: até 3 dias por semana
 
 

@@ -361,6 +361,19 @@ def agenda_da_loja(loja, tipo=None, agora=None, usuario=None):
     return [DiaDaAgenda(dia, tuple(dias.get(dia, ())), avisos.get(dia, ())) for dia in com_algo]
 
 
+def mesas_que_precisam_de_gente(loja, agora=None):
+    """As mesas da agenda com menos da metade das vagas ocupadas, para a loja divulgar (combinado em 2026-12-27).
+
+    Com 1 de 3, precisa; com 2 de 4, não. Quem organiza não ocupa vaga. Fica de
+    fora a mesa em que ninguém consegue entrar agora: loja cheia ou já começou.
+    """
+    return [
+        item for dia in agenda_da_loja(loja, agora=agora) for item in dia.itens
+        if item.mesa and item.estado.situacao == Situacao.VAGAS
+        and 2 * (item.mesa.vagas - item.mesa.vagas_restantes) < item.mesa.vagas
+    ]
+
+
 def _dias(hoje, quantos):
     """Hoje e os `quantos` dias seguintes."""
     return [hoje + timedelta(days=n) for n in range(quantos + 1)]
