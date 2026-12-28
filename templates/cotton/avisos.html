@@ -3,14 +3,15 @@
   static/js/avisos.js mostra só o pedaço da vez (data-quando).
   Recebe: onde ("mesa": a pergunta depois de ter lugar, que some com "Agora não";
   "perfil": sempre à vista, com ativar, desativar e o porquê quando não dá);
-  detalhe (o que a pessoa vai receber); exemplo (só o catálogo usa: tudo à
+  detalhe (o que a pessoa vai receber; o lembrete entra sozinho onde ele
+  existe, menos com sem_lembrete); exemplo (só o catálogo usa: tudo à
   vista e sem ação).
 {% endcomment %}
-<c-vars onde="perfil" detalhe="Se uma mesa sua for cancelada, ou se você ganhar a vaga da lista de espera." exemplo />
+<c-vars onde="perfil" sem_lembrete detalhe="Se uma mesa sua for cancelada, ou se você ganhar a vaga da lista de espera." exemplo />
 <section class="avisos"{% if not exemplo %} data-avisos="{{ onde }}" hidden{% endif %}>
   <div data-quando="pedir"{% if not exemplo %} hidden{% endif %}>
     <h2>Receber avisos neste aparelho?</h2>
-    <p class="nota">{{ detalhe }}</p>
+    <p class="nota">{{ detalhe }}{% if avisos_pelo_relogio and not sem_lembrete %} E um lembrete 3h antes da mesa.{% endif %}</p>
     <button type="button" class="btn btn-light w-100"{% if not exemplo %} data-avisos-acao="ativar"{% endif %}>Ativar avisos</button>
     {% if onde == "mesa" %}<button type="button" class="btn btn-sair w-100"{% if not exemplo %} data-avisos-acao="agora_nao"{% endif %}>Agora não</button>{% endif %}
   </div>
@@ -26,7 +27,7 @@
   {% if onde == "perfil" %}
     <div data-quando="ativo"{% if not exemplo %} hidden{% endif %}>
       <h2>Avisos ativados neste aparelho</h2>
-      <p class="nota">{{ detalhe }}</p>
+      <p class="nota">{{ detalhe }}{% if avisos_pelo_relogio and not sem_lembrete %} E um lembrete 3h antes da mesa.{% endif %}</p>
       <button type="button" class="btn btn-light w-100"{% if not exemplo %} data-avisos-acao="desativar"{% endif %}>Desativar</button>
     </div>
     <div data-quando="bloqueado"{% if not exemplo %} hidden{% endif %}>

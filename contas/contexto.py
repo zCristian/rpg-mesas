@@ -10,5 +10,6 @@ def login(request):
     return {
         'login_com_google': settings.LOGIN_COM_GOOGLE,
         'login_por_email': settings.LOGIN_POR_EMAIL,
+        'avisos_pelo_relogio': settings.AVISOS_PELO_RELOGIO,  # só promete o lembrete onde ele sai
         'chave_dos_avisos': chave_publica(),  # calculada uma vez só
     }

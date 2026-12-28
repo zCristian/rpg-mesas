@@ -419,6 +419,9 @@ class Mesa(models.Model):
     checkin_token = models.CharField(
         max_length=32, unique=True, default=gerar_checkin_token, editable=False
     )
+    # Os avisos pelo relógio que já saíram (avisos.py): cada um sai uma vez só.
+    lembrete_em = models.DateTimeField(null=True, blank=True, editable=False)
+    checkin_avisado_em = models.DateTimeField(null=True, blank=True, editable=False)
     criado_em = models.DateTimeField(auto_now_add=True)
 
     objects = MesaQuerySet.as_manager()

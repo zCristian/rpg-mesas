@@ -10,13 +10,16 @@ import http_ece
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from django.core.exceptions import ValidationError
+from django.core.management import call_command
+from django.test import override_settings
 from django.urls import reverse
 from pywebpush import WebPushException
 
 from contas import avisos
 from contas.models import Aparelho
+from mesas import avisos as avisos_da_mesa
 from mesas import services
-from mesas.models import Inscricao, LojaMembro
+from mesas.models import Inscricao, LojaMembro, Mesa
 
 from .base import ANTES, LojaTestCase, as_
 
@@ -105,6 +108,110 @@ class QuemRecebeTests(AvisosTestCase):
         with self.enviados() as saiu, self.assertRaises(services.OperacaoRecusada):
             services.cancelar_mesa(mesa, self.jogadores[0], agora=ANTES)
         self.assertEqual(saiu, [])
+
+
+class LembreteTests(AvisosTestCase):
+    """A mesa é às 19h: o lembrete sai às 16h, uma vez só."""
+
+    def mesa(self, criada=ANTES, **extra):
+        mesa = self.criar_mesa(as_(19), as_(22), titulo='A torre', **extra)
+        Mesa.objects.filter(pk=mesa.pk).update(criado_em=criada)
+        return mesa
+
+    def lembrar(self, *momento):
+        with self.enviados() as saiu:
+            avisos_da_mesa.lembrar(as_(*momento))
+        return saiu
+
+    def test_3h_antes_a_quem_tem_lugar_e_a_quem_organiza_uma_vez_so(self):
+        mesa = self.mesa(confirmados=1, espera=1)
+        self.assertEqual(self.lembrar(15, 59), [])
+        onde, url = 'Tormenta20: A torre, na Dalaran. Não vai?', mesa.get_absolute_url()
+        self.assertEqual(self.lembrar(16), [
+            ('jogador0', 'Sua mesa é às 19h', f'{onde} Saia até 18h30 para liberar o lugar.', url),
+            ('mestre', 'Sua mesa é às 19h', f'{onde} Cancele a mesa, para ninguém ir à toa.', url),
+        ])
+        self.assertEqual(self.lembrar(16, 1), [])
+
+    def test_se_o_servidor_atrasar_ainda_sai_ate_a_trava(self):
+        self.mesa()
+        self.assertEqual(self.lembrar(18, 30), [])
+        self.assertEqual(len(self.lembrar(18, 29)), 1)
+
+    def test_mesa_criada_em_cima_da_hora_ou_cancelada_nao_tem_lembrete(self):
+        self.mesa(criada=as_(16, 1))
+        self.mesa(status=Mesa.Status.CANCELADA)
+        self.assertEqual(self.lembrar(16, 2), [])
+
+
+class CheckinAbertoTests(AvisosTestCase):
+    """A mesa é às 19h: o check-in abre às 18h30, e a equipe da loja mostra o QR."""
+
+    def setUp(self):
+        super().setUp()
+        self.equipe = self.jogadores[11]
+        LojaMembro.objects.create(loja=self.loja, usuario=self.equipe)
+        self.ativar(self.equipe)
+
+    def chamar(self, *momento):
+        with self.enviados() as saiu:
+            avisos_da_mesa.chamar_para_o_checkin(as_(*momento))
+        return saiu
+
+    def test_uma_mesa_abre_o_qr_e_so_a_equipe_recebe(self):
+        mesa = self.criar_mesa(as_(19), as_(22), confirmados=4, titulo='A torre')
+        self.assertEqual(self.chamar(18, 29), [])
+        self.assertEqual(self.chamar(18, 30), [(
+            'jogador11', 'Check-in aberto', 'Às 19h: Tormenta20: A torre (5 pessoas).', reverse('mesas:qr_da_mesa', args=[mesa.pk]),
+        )])
+        self.assertEqual(self.chamar(18, 31), [])
+
+    def test_mesas_do_mesmo_horario_sao_um_aviso_so_que_abre_o_painel(self):
+        self.criar_mesa(as_(19), as_(22), confirmados=4, titulo='A torre')
+        self.criar_mesa(as_(19), as_(21), confirmados=3, jogo=self.catan, titulo='Catan')
+        self.criar_mesa(as_(19, 30), as_(21), confirmados=1)
+        self.assertEqual(self.chamar(18, 30), [(
+            'jogador11', 'Check-in aberto para 2 mesas', 'Às 19h: Tormenta20: A torre (5 pessoas) e Catan (4 pessoas).',
+            reverse('mesas:painel', args=['dalaran']),
+        )])
+        self.assertEqual(len(self.chamar(19)), 1)  # a das 19h30, no horário dela
+
+    def test_mesa_so_com_quem_organiza_espera_a_primeira_pessoa(self):
+        mesa = self.criar_mesa(as_(19), as_(22))
+        self.assertEqual(self.chamar(18, 40), [])
+        services.entrar_na_mesa(mesa, self.jogadores[5], agora=as_(18, 45))
+        self.assertEqual(len(self.chamar(18, 46)), 1)
+
+    def test_cancelada_ou_ja_comecada_ha_tempo_nao_avisa(self):
+        self.criar_mesa(as_(19), as_(22), confirmados=1, status=Mesa.Status.CANCELADA)
+        self.criar_mesa(as_(18), as_(22), confirmados=1)
+        self.assertEqual(self.chamar(18, 30), [])
+
+    def test_muitas_mesas_cabem_na_notificacao(self):
+        self.assertEqual(avisos_da_mesa._em_lista(['A']), 'A')
+        self.assertEqual(avisos_da_mesa._em_lista(['A', 'B', 'C']), 'A, B e C')
+        self.assertEqual(avisos_da_mesa._em_lista(['A', 'B', 'C', 'D']), 'A, B e mais 2')
+
+
+class RelogioTests(LojaTestCase):
+    def test_desligado_termina_na_hora(self):
+        with mock.patch.object(avisos_da_mesa, 'lembrar') as lembrar, override_settings(AVISOS_PELO_RELOGIO=False):
+            call_command('relogio', stdout=mock.Mock())
+        lembrar.assert_not_called()
+
+    def test_se_um_falhar_o_outro_sai(self):
+        with (mock.patch.object(avisos_da_mesa, 'lembrar', side_effect=OSError, __name__='lembrar'),
+              mock.patch.object(avisos_da_mesa, 'chamar_para_o_checkin') as chamar, self.assertLogs('mesas', 'ERROR')):
+            call_command('relogio', '--uma-vez')
+        chamar.assert_called_once()
+
+    def test_a_pagina_so_promete_o_lembrete_onde_ele_sai(self):
+        self.client.force_login(self.mestre)
+        for ligado in (True, False):
+            with self.subTest(ligado), override_settings(AVISOS_PELO_RELOGIO=ligado):
+                conferir = self.assertContains if ligado else self.assertNotContains
+                conferir(self.client.get(reverse('contas:perfil')), 'E um lembrete 3h antes da mesa.')
+                conferir(self.client.get(reverse('contas:termos')), 'um lembrete 3 horas antes')
 
 
 class EnvioTests(AvisosTestCase):

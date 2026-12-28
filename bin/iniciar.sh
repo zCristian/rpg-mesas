@@ -11,6 +11,9 @@ python manage.py migrate --noinput         # aplica as migrações pendentes
 python manage.py garantir_admin            # cria o admin pelas variáveis DJANGO_SUPERUSER_*, se faltar
 python manage.py seed_demo --se-vazio      # dados da demo, só se a loja demo estiver vazia
 
+# Ao lado do site: o lembrete e o "check-in aberto". Sem AVISOS_PELO_RELOGIO=True, termina na hora.
+python manage.py relogio &
+
 # exec: o gunicorn assume este processo e recebe direto o sinal de parada.
 # Escuta em 0.0.0.0:$PORT (a hospedagem define PORT).
 exec gunicorn config.wsgi --workers 2 --access-logfile -

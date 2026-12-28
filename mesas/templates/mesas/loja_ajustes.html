@@ -38,5 +38,6 @@
       {% endif %}
     </c-secao>
     <div class="acoes"><a class="btn btn-primary btn-lg" href="{% url 'mesas:fechar' loja.slug %}">Fechar ou mudar uma data</a></div>
+    {% if avisos_pelo_relogio %}<div class="mt-4"><c-avisos detalhe="Quando o check-in de uma mesa abrir, para mostrar o QR." sem_lembrete /></div>{% endif %}
   </div>
 {% endblock %}

@@ -75,6 +75,10 @@ if dominio_railway := os.environ.get('RAILWAY_PUBLIC_DOMAIN'):
 # Quem assina os avisos automáticos (contas/avisos.py): o serviço de notificações pede um contato.
 ENDERECO_DO_SITE = f'https://{dominio_railway or "localhost"}'
 
+# O lembrete 3h antes e o "check-in aberto" (comando relogio). Não deixa o servidor dormir:
+# ligue só num plano da hospedagem que fique sempre ligado.
+AVISOS_PELO_RELOGIO = env_bool('AVISOS_PELO_RELOGIO')
+
 if not DEBUG:
     # O Railway recebe o HTTPS no proxy dele e repassa a requisição ao Django
     # por HTTP, com o cabeçalho X-Forwarded-Proto (sempre "https", segundo a

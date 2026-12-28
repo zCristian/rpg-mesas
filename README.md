@@ -64,6 +64,7 @@ Variáveis do serviço web no Railway:
 | `SECRET_KEY` | chave nova, só da produção |
 | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` (referência ao banco do projeto) |
 | `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_PASSWORD`, `DJANGO_SUPERUSER_EMAIL` | só no primeiro deploy; depois apague a senha |
+| `AVISOS_PELO_RELOGIO` | `True` liga o lembrete 3h antes da mesa e o "check-in aberto" para a equipe da loja. Não deixa o servidor dormir: só num plano sempre ligado |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | do cliente OAuth do Google Cloud (login com o Google) |
 | `NOME_DO_RESPONSAVEL` | nome de quem mantém o site, mostrado em `/privacidade/` e `/termos/` (a LGPD pede) |
 | `EMAIL_DE_CONTATO` | e-mail para pedidos sobre dados pessoais e denúncias, mostrado em `/privacidade/` e `/termos/` |
