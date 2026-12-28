@@ -180,16 +180,20 @@ def semana_agrupada(loja):
     }
     if not horarios:
         return []
+    return dias_juntos([horarios.get(dia, 'Fechada') for dia in range(7)])
+
+
+def dias_juntos(textos):
+    """De segunda a domingo, um texto por dia → os dias seguidos com o mesmo texto, juntos."""
     grupos = []
-    for dia, nome in enumerate(formatos.DIAS):
-        horario = horarios.get(dia, 'Fechada')
-        if grupos and grupos[-1][1] == horario:
+    for nome, texto in zip(formatos.DIAS, textos):
+        if grupos and grupos[-1][1] == texto:
             grupos[-1][0].append(nome)
         else:
-            grupos.append(([nome], horario))
+            grupos.append(([nome], texto))
     return [
-        (nomes[0] if len(nomes) == 1 else f'{nomes[0]} {"e" if len(nomes) == 2 else "a"} {nomes[-1].lower()}', horario)
-        for nomes, horario in grupos
+        (nomes[0] if len(nomes) == 1 else f'{nomes[0]} {"e" if len(nomes) == 2 else "a"} {nomes[-1].lower()}', texto)
+        for nomes, texto in grupos
     ]
 
 

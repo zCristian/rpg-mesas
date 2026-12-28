@@ -16,7 +16,8 @@
   <div class="area-atalhos">
     <a class="btn btn-light" href="{% url 'mesas:dias' loja.slug %}">Próximos dias</a>
     <a class="btn btn-light" href="{% url 'mesas:ajustes' loja.slug %}">Ajustes</a>
-    <a class="btn btn-light btn-sm" href="{% url 'mesas:acervo' loja.slug %}">Jogos</a>
+    <a class="btn btn-light" href="{% url 'mesas:eventos' loja.slug %}">Eventos</a>
+    <a class="btn btn-light" href="{% url 'mesas:acervo' loja.slug %}">Jogos</a>
   </div>
   {% if falta_avisar %}<div class="acoes"><a class="btn btn-primary" href="{% url 'mesas:avisar' loja.slug %}">Avisar {{ falta_avisar }} pessoa{{ falta_avisar|pluralize }} de mesa cancelada</a></div>{% endif %}
 
@@ -146,6 +147,19 @@
           {% endif %}
         </c-secao>
 
+        {% if painel.origens %}
+          {% with origens=painel.origens %}
+            <c-secao titulo="Como acharam a mesa" nome="origens" classe="cartao-painel">
+              <c-divisao :partes="origens.partes" />
+              <p class="legenda">
+                <span><span class="chave chave-principal" aria-hidden="true"></span>no site: {{ origens.agenda }}</span>
+                <span><span class="chave chave-contexto" aria-hidden="true"></span>por um link: {{ origens.link }}</span>
+              </p>
+              {% if origens.novas %}<p class="nota mb-0">Pessoas novas que acharam no site: {{ origens.novas_da_agenda }} de {{ origens.novas }}.</p>{% endif %}
+            </c-secao>
+          {% endwith %}
+        {% endif %}
+
         <c-secao titulo="Jogos" nome="jogos" classe="cartao-painel">
           {% if painel.jogos %}
             {% if painel.tipos|length > 1 %}
@@ -253,6 +267,20 @@
             <p class="vazio">Ainda não há mesas realizadas nas últimas {{ painel.semanas_do_costume }} semanas.</p>
           {% endif %}
         </c-secao>
+
+        {% if painel.vazias %}
+          <c-secao titulo="Horas vazias" nome="vazias" classe="cartao-painel"
+                   aparte="{% if painel.semanas_do_costume != painel.periodo.semanas %}últimas {{ painel.semanas_do_costume }} semanas{% endif %}">
+            <c-medida valor="{{ painel.vazias.percentual }}%">do tempo aberto sem mesa nem evento: {{ painel.vazias.vazias|duracao }} de {{ painel.vazias.abertas|duracao }}</c-medida>
+            <c-medidor :percentual="painel.vazias.percentual" />
+            {% if painel.vazias.sempre %}
+              <h3 class="titulo-barras">Vazias toda semana</h3>
+              {% for dias, horario in painel.vazias.sempre %}
+                <div class="linha-ajuste"><span>{{ dias }}</span><strong>{{ horario }}</strong></div>
+              {% endfor %}
+            {% endif %}
+          </c-secao>
+        {% endif %}
       </div>
     </div>
   </div>

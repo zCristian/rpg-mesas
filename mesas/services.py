@@ -29,6 +29,7 @@ from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from enum import StrEnum
+from uuid import uuid4
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -580,7 +581,7 @@ def _da_para_cancelar(mesa, equipe, agora):
 
 
 @transaction.atomic
-def entrar_na_mesa(mesa, usuario, agora=None):
+def entrar_na_mesa(mesa, usuario, agora=None, origem=''):
     """A pessoa entra: confirmada, se couber; senão, na lista de espera.
 
     - Até o início. Quem organiza não se inscreve na própria mesa, e ninguém
@@ -590,6 +591,7 @@ def entrar_na_mesa(mesa, usuario, agora=None):
     - Não cabe: lista de espera, no fim da fila. Depois da trava (30 min
       antes), a espera está congelada: sem lugar, a entrada é recusada.
     - Quem saiu e volta reaproveita a inscrição e vai para o fim da fila.
+    - `origem` (Inscricao.Origem): por onde a pessoa chegou. Sem saber, fica a da vez anterior.
     """
     agora = agora or timezone.now()
     _travar_loja(mesa.loja)
@@ -619,9 +621,10 @@ def entrar_na_mesa(mesa, usuario, agora=None):
         raise OperacaoRecusada(ESPERA_FECHADA, code='espera_fechada')
 
     if inscricao is None:
-        return Inscricao.objects.create(mesa=mesa, usuario=usuario, status=status, entrou_em=agora)
+        return Inscricao.objects.create(mesa=mesa, usuario=usuario, status=status, entrou_em=agora, origem=origem)
     inscricao.status, inscricao.entrou_em, inscricao.checkin_em = status, agora, None
-    inscricao.save(update_fields=['status', 'entrou_em', 'checkin_em'])
+    inscricao.origem = origem or inscricao.origem
+    inscricao.save(update_fields=['status', 'entrou_em', 'checkin_em', 'origem'])
     return inscricao
 
 
@@ -1250,6 +1253,78 @@ def eventos_entre(loja, de, ate):
     """Os eventos da loja que passam por esses dias (inclusive)."""
     comeco, fim = (timezone.make_aware(datetime.combine(d, time.min)) for d in (de, ate + timedelta(days=1)))
     return EventoLoja.objects.filter(loja=loja).no_intervalo(comeco, fim).order_by('inicio')
+
+
+# --- Eventos da loja: torneios e outros, de um dia ou de toda semana (2026-12-27) ---
+
+@dataclass(frozen=True)
+class EventoMarcado:
+    """Uma linha da tela de eventos: um evento de um dia, ou todas as semanas que faltam de um que se repete."""
+
+    evento: EventoLoja    # o próximo
+    ultimo: EventoLoja
+    vezes: int
+
+
+def eventos_marcados(loja, agora=None):
+    """Os eventos que ainda não acabaram, com as semanas do mesmo evento numa linha só."""
+    grupos = {}
+    for evento in EventoLoja.objects.filter(loja=loja, fim__gt=agora or timezone.now()).order_by('inicio', 'pk'):
+        grupos.setdefault(evento.serie or evento.pk, []).append(evento)
+    return [EventoMarcado(eventos[0], eventos[-1], len(eventos)) for eventos in grupos.values()]
+
+
+@transaction.atomic
+def marcar_evento(evento, usuario, semanas=1, agora=None):
+    """Marca um evento num dia, ou no mesmo dia e horário por `semanas` semanas. Devolve (marcados, datas puladas).
+
+    - Na semana em que a loja não abre nesse horário (feriado, férias), ele é
+      pulado. Se é justo na primeira data, recusa e diz por quê.
+    - Se numa das semanas ele não cabe na loja, não marca nenhuma.
+    """
+    agora = agora or timezone.now()
+    loja = _travar_loja(evento.loja)
+    _exigir_equipe(loja, usuario)
+    if evento.inicio <= agora:
+        raise OperacaoRecusada('Esse horário já passou.', code='passou')
+    if motivo := fora_do_horario(loja, evento.inicio, evento.fim):
+        raise OperacaoRecusada(motivo, code='loja_fechada')
+    serie = uuid4() if semanas > 1 else None
+    marcados, puladas = [], []
+    for n in range(semanas):
+        outro = EventoLoja(
+            loja=loja, titulo=evento.titulo, descricao=evento.descricao, lugares=evento.lugares, serie=serie,
+            inicio=evento.inicio + timedelta(weeks=n), fim=evento.fim + timedelta(weeks=n),
+        )
+        if fora_do_horario(loja, outro.inicio, outro.fim):
+            puladas.append(timezone.localdate(outro.inicio))
+            continue
+        outro.full_clean()
+        validar_evento(loja, outro.inicio, outro.fim, outro.lugares, agora=agora)
+        marcados.append(outro)
+    EventoLoja.objects.bulk_create(marcados)
+    return marcados, puladas
+
+
+@transaction.atomic
+def tirar_evento(evento, usuario, todos=False, agora=None):
+    """Tira um evento da agenda; com `todos`, as semanas que faltam dele também. Devolve quantos saíram.
+
+    O que já acabou fica: o painel conta as horas em que a loja estava ocupada.
+    Os lugares voltam para as mesas, e a lista de espera sobe.
+    """
+    agora = agora or timezone.now()
+    loja = _travar_loja(evento.loja)
+    _exigir_equipe(loja, usuario)
+    quais = Q(pk=evento.pk)
+    if todos and evento.serie:
+        quais |= Q(serie=evento.serie)
+    eventos = list(EventoLoja.objects.filter(quais, loja=loja, fim__gt=agora))
+    EventoLoja.objects.filter(pk__in=[e.pk for e in eventos]).delete()
+    for e in eventos:
+        if e.lugares:
+            liberar_lugares(loja, e.inicio, e.fim, agora=agora)
+    return len(eventos)
 
 
 # --- Avisar quem ia jogar numa mesa que a loja cancelou (2026-12-25) ---

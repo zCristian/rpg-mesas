@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load formatos %}
+{% comment %}
+  Os eventos da loja que ainda vão acontecer (views_da_loja.eventos), só para a
+  equipe. O que se repete toda semana é uma linha só.
+{% endcomment %}
+{% block title %}Eventos · {{ loja.nome }} · Vai Rolar{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block faixa %}{% if loja.demonstracao %}<c-aviso-demo />{% endif %}{% endblock %}
+
+{% block content %}
+  <div class="area-da-loja">
+    <a class="voltar" href="{% url 'mesas:painel' loja.slug %}">← Painel da loja</a>
+    <c-cabecalho titulo="Eventos" detalhe="Torneios e encontros da loja" />
+    {% if marcados %}
+      <ul class="lista-painel">
+        {% for item in marcados %}
+          <li class="linha-painel">
+            <span class="linha-evento"><span class="horario">{% if item.vezes > 1 %}{{ item.evento.inicio|nome_do_dia }}, {% else %}{{ item.evento.inicio|dia_curto }} · {% endif %}{{ item.evento.inicio|hora }}–{{ item.evento.fim|hora }}</span>{{ item.evento.titulo }}</span>
+            <span class="nota">{% if item.vezes > 1 %}Toda semana, de {{ item.evento.inicio|dia_e_mes }} a {{ item.ultimo.inicio|dia_e_mes }} · {% endif %}{% if item.evento.lugares %}ocupa {{ item.evento.lugares }} lugar{{ item.evento.lugares|pluralize:"es" }}{% else %}só aparece na agenda{% endif %}</span>
+            {% if item.vezes > 1 %}
+              <c-botao url="{% url 'mesas:tirar_evento' loja.slug item.evento.pk %}" acao="todos" classe="btn btn-sair btn-sair-perigo"
+                       confirmar="Tirar {{ item.evento.titulo }} da agenda?" detalhe="Sai das {{ item.vezes }} semanas que faltam. Para tirar de um dia só, abra o dia em Próximos dias." perigo>Tirar de todas as semanas</c-botao>
+            {% else %}
+              <c-botao url="{% url 'mesas:tirar_evento' loja.slug item.evento.pk %}" acao="todos" classe="btn btn-sair btn-sair-perigo"
+                       confirmar="Tirar {{ item.evento.titulo }} da agenda?" detalhe="Os lugares voltam para as mesas." perigo>Tirar da agenda</c-botao>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="vazio">Nenhum evento marcado.</p>
+    {% endif %}
+    <div class="acoes"><a class="btn btn-primary btn-lg" href="{% url 'mesas:marcar_evento' loja.slug %}">Marcar evento</a></div>
+  </div>
+{% endblock %}

@@ -32,3 +32,12 @@
 .divisao-tabuleiro {
   background: var(--rm-tabuleiro);
 }
+
+/* Como acharam a mesa: no site ou por um link. */
+.divisao-agenda {
+  background: var(--rm-principal);
+}
+
+.divisao-link {
+  background: var(--rm-contexto);
+}

@@ -85,6 +85,11 @@ def data_passada(valor):
     return f'{data:%d/%m}' if data.year == timezone.localdate().year else f'{data:%d/%m/%Y}'
 
 
+def nome_do_dia(valor):
+    """"Quinta"."""
+    return DIAS[_data(valor).weekday()]
+
+
 def dia_curto(valor):
     """"Qui 24/12" (para a prévia do link, onde o espaço é pouco)."""
     data = _data(valor)

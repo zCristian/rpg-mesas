@@ -160,7 +160,7 @@ class MesaAdmin(admin.ModelAdmin):
 
 @admin.register(Inscricao)
 class InscricaoAdmin(admin.ModelAdmin):
-    list_display = ['usuario', 'mesa', 'status', 'entrou_em', 'checkin_em']
+    list_display = ['usuario', 'mesa', 'status', 'entrou_em', 'checkin_em', 'origem']
     list_filter = ['status', 'mesa__loja']
     search_fields = ['usuario__username', 'usuario__first_name', 'mesa__titulo']
     autocomplete_fields = ['mesa', 'usuario']

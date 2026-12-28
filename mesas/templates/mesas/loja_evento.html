@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Marcar evento · {{ loja.nome }} · Vai Rolar{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+  <div class="area-da-loja">
+    <a class="voltar" href="{% url 'mesas:eventos' loja.slug %}">← Eventos</a>
+    <c-cabecalho titulo="Marcar evento" />
+    <form class="formulario" method="post">
+      {% csrf_token %}
+      {% for erro in form.non_field_errors %}<div class="alert alert-danger mb-0" role="alert" tabindex="-1" autofocus>{{ erro }}</div>{% endfor %}
+      <c-campo :campo="form.titulo" />
+      <c-campo :campo="form.dia" />
+      <div class="campos-linha">
+        <c-campo :campo="form.das" />
+        <c-campo :campo="form.as_horas" />
+      </div>
+      <c-campo :campo="form.semanas" />
+      <c-campo :campo="form.lugares" />
+      <c-campo :campo="form.descricao" />
+      <button type="submit" class="btn btn-primary btn-lg w-100">Marcar evento</button>
+    </form>
+  </div>
+{% endblock %}

@@ -266,7 +266,7 @@ class PaginaDaMesaTests(PaginasTestCase):
 
     def test_sem_login_o_botao_leva_ao_login_e_volta_para_a_mesa(self):
         resposta = self.get()
-        url = reverse('account_login') + f'?next=%2Fm%2F{self.mesa.pk}%2F'
+        url = reverse('account_login') + f'?next=%2Fm%2F{self.mesa.pk}%2F%3Fde%3Dlink'
         self.assertContains(resposta, f'<a class="btn btn-primary btn-lg" href="{url}">Entrar na mesa</a>', html=True)
         self.assertNotContains(resposta, 'hx-post')
 

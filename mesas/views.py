@@ -7,9 +7,9 @@ Ao HTMX, uma view devolve só um pedaço da página, pelo nome que ele tem nela:
 "mesas/loja.html#agenda" é o {% partialdef agenda %} do loja.html.
 """
 
-from urllib.parse import urlencode
-
 from datetime import time, timedelta
+from functools import partial
+from urllib.parse import urlencode, urlsplit
 
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
@@ -113,7 +113,7 @@ def mesa(request, pk):
 @require_POST
 def entrar(request, pk):
     """Entra na mesa (ou na lista de espera). Com HTMX, devolve só o miolo da página."""
-    return _participar(request, pk, services.entrar_na_mesa)
+    return _participar(request, pk, partial(services.entrar_na_mesa, origem=_origem(request, pk)))
 
 
 @require_POST
@@ -359,7 +359,7 @@ def _participar(request, pk, operacao):
     mesa = get_object_or_404(Mesa, pk=pk)
     if not request.user.is_authenticated:
         # O botão só aparece para quem entrou no site; aqui chega quem teve a sessão vencida.
-        return _ir_para(request, _url_de_entrar(mesa))
+        return _ir_para(request, _url_de_entrar(mesa, _origem(request, pk)))
     antes = mesa.inscricoes.filter(usuario=request.user).values_list('status', flat=True).first()
     erro = aconteceu = ''
     try:
@@ -408,6 +408,7 @@ def _contexto_da_mesa(request, pk):
     ]
     url = request.build_absolute_uri(mesa.get_absolute_url())
     participacao = services.participacao_na_mesa(mesa, request.user, estado, agora=agora)
+    origem = _origem(request, pk)
     return {
         **(_presenca(mesa, agora) if participacao.ve_chegadas else {}),
         'mesa': mesa,
@@ -429,7 +430,8 @@ def _contexto_da_mesa(request, pk):
         'avisar_quem_organiza': (mesa.cancelada_pela_loja and participacao.papel != 'organizador'
                                  and mesa.loja.e_da_equipe(request.user)),
         'jogadores': jogadores,
-        'url_de_entrar': _url_de_entrar(mesa),
+        'origem': origem,
+        'url_de_entrar': _url_de_entrar(mesa, origem),
         'link_whatsapp': compartilhar.link_whatsapp(compartilhar.texto_da_mesa(mesa, estado, url)),
         # Só para quem tem lugar, até o check-in abrir: depois, a pessoa já está a caminho.
         'link_agenda': (compartilhar.link_da_agenda(mesa, url)
@@ -460,9 +462,35 @@ def _sem_acesso(request, motivo, voltar):
     return render(request, 'mesas/sem_acesso.html', {'motivo': motivo, 'voltar': voltar}, status=403)
 
 
-def _url_de_entrar(mesa):
-    """Tela de entrar no site, voltando para a mesa depois (sem entrar nela sozinho)."""
-    return f"{reverse('account_login')}?{urlencode({'next': mesa.get_absolute_url()})}"
+def _url_de_entrar(mesa, origem=''):
+    """Tela de entrar no site, voltando para a mesa depois (sem entrar nela sozinho).
+
+    Leva a origem junto ("/m/12/?de=agenda"): na volta do Google, já não dá para saber de onde a pessoa veio.
+    """
+    volta = mesa.get_absolute_url() + (f'?de={origem}' if origem else '')
+    return f"{reverse('account_login')}?{urlencode({'next': volta})}"
+
+
+def _origem(request, pk):
+    """Por onde a pessoa chegou à mesa: 'agenda' (achou no site), 'link' ou '' (não dá para saber).
+
+    Vale o último caminho antes de entrar (decisão de 2026-12-25). O navegador
+    conta a página anterior quando ela é do próprio site; quem vem do WhatsApp
+    chega sem nenhuma. Nada fica guardado em cookie: a resposta vai no formulário
+    do botão e no endereço de volta do login.
+    """
+    guardada = request.POST.get('origem') if request.method == 'POST' else request.GET.get('de')
+    if guardada in Inscricao.Origem.values:
+        return guardada
+    if request.method == 'POST':
+        return ''
+    anterior = urlsplit(request.headers.get('Referer', ''))
+    if anterior.netloc != request.get_host():
+        return Inscricao.Origem.LINK.value
+    # Da própria mesa, do login ou do perfil: a pessoa já estava aqui.
+    if anterior.path.startswith((reverse('mesas:mesa', args=[pk]), '/contas/', '/perfil/')):
+        return ''
+    return Inscricao.Origem.AGENDA.value
 
 
 def _ir_para(request, url):

@@ -619,6 +619,10 @@ class Inscricao(models.Model):
         ESPERA = 'espera', 'Lista de espera'
         CANCELADO = 'cancelado', 'Cancelado'
 
+    class Origem(models.TextChoices):
+        AGENDA = 'agenda', 'Achou no site'
+        LINK = 'link', 'Veio por um link'
+
     mesa = models.ForeignKey(Mesa, on_delete=models.CASCADE, related_name='inscricoes')
     usuario = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='inscricoes'
@@ -629,6 +633,10 @@ class Inscricao(models.Model):
         help_text='Ordem na lista de espera. Renovado quando a pessoa sai e entra de novo.',
     )
     checkin_em = models.DateTimeField('check-in em', null=True, blank=True)
+    origem = models.CharField(
+        max_length=10, choices=Origem, blank=True,
+        help_text='O último caminho até a mesa antes de entrar. Vazio: não deu para saber.',
+    )
 
     class Meta:
         verbose_name = 'inscrição'
@@ -690,6 +698,10 @@ class EventoLoja(models.Model):
             'Quantos lugares o evento tira da loja nesse horário. '
             '0 = só aparece na agenda; igual ao total da loja = fecha a loja.'
         ),
+    )
+    serie = models.UUIDField(
+        'série', null=True, blank=True, editable=False, db_index=True,
+        help_text='O mesmo em todas as semanas de um evento que se repete. Cada semana é um evento à parte.',
     )
 
     objects = IntervaloQuerySet.as_manager()

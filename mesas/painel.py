@@ -19,7 +19,8 @@ há contador guardado para ficar desatualizado. As contas (decisões de 2026-12-
   anterior, da média dos horários e das bolinhas dos organizadores.
 
 Uma consulta busca as mesas da janela inteira (o período e o anterior), mais
-uma para as inscrições e duas para quem já tinha vindo antes da janela; as
+uma para as inscrições, duas para quem já tinha vindo antes da janela e três
+para as horas vazias (o horário da loja e os eventos); as
 contas são feitas em Python. O número de consultas não cresce com as mesas.
 
 Fica fora de services.py porque só lê: não muda nada no banco.
@@ -35,7 +36,8 @@ from django.db.models import Prefetch
 from django.utils import timezone
 
 from . import formatos
-from .models import Inscricao, Jogo, Loja, Mesa
+from .horarios import Expediente, dias_juntos
+from .models import EventoLoja, Inscricao, Jogo, Loja, Mesa
 from .services import ATIVAS
 
 SEMANA = timedelta(weeks=1)
@@ -47,6 +49,8 @@ MAIS_FREQUENTES = 5         # quantos clientes mais frequentes o painel mostra
 MESAS_COM_FILA = 5          # quantas mesas com gente de fora a demanda lista
 MESAS_COM_SOBRA = 3         # e quantas com mais vagas sobrando
 SEMANAS_DA_EVOLUCAO = 8
+PEDACO = 30                 # minutos: o painel olha se a loja está vazia de meia em meia hora
+VAZIO_QUE_IMPORTA = 120     # minutos seguidos: menos que isso não cabe uma mesa
 PRAZO_PARA_VOLTAR = 14      # dias depois da 1ª visita: curto, para caber num mês de teste na loja
 
 # Destaques: cada frase só aparece quando vale a pena dizer.
@@ -266,6 +270,40 @@ class PrimeiraVisita:
 
 
 @dataclass(frozen=True)
+class ParteDaBarra:
+    chave: str    # a cor
+    parte: int    # %
+
+
+@dataclass(frozen=True)
+class Origens:
+    """Por onde chegaram à mesa os jogadores que vieram (check-ins). Só entram os que dá para saber."""
+
+    agenda: int
+    link: int
+    novas: int            # dos que estreavam na loja
+    novas_da_agenda: int
+
+    @property
+    def partes(self):
+        agenda = math.floor(100 * self.agenda / (self.agenda + self.link) + 0.5)
+        return [ParteDaBarra(chave, parte) for chave, parte in (('agenda', agenda), ('link', 100 - agenda)) if parte]
+
+
+@dataclass(frozen=True)
+class HorasVazias:
+    """As horas em que a loja estava aberta, sem mesa nem evento no site."""
+
+    abertas: timedelta
+    vazias: timedelta
+    sempre: list   # ('Terça a sexta', '14h–19h'): vazias em todas as semanas
+
+    @property
+    def percentual(self):
+        return math.floor(100 * (self.vazias / self.abertas) + 0.5)
+
+
+@dataclass(frozen=True)
 class Demanda:
     """A procura nas mesas que acabaram no período: as vagas que encheram, a fila e a sobra."""
 
@@ -349,6 +387,8 @@ class PainelDaLoja:
     frequencia: Frequencia
     primeira_visita: PrimeiraVisita | None  # None se ninguém estreou nesses dias
     demanda: Demanda
+    origens: Origens | None        # None se não dá para saber de ninguém
+    vazias: HorasVazias | None     # None sem o horário da loja, ou antes da primeira mesa
     evolucao: list                 # SemanaDaEvolucao das últimas 8 semanas, da mais antiga para a mais recente
     hoje: list                     # MesaDoPainel de hoje que ainda não acabaram (com o QR)
     proximas: int                  # mesas que começam nos próximos 7 dias
@@ -419,6 +459,8 @@ def painel_da_loja(loja, periodo=PERIODO_PADRAO, agora=None):
         frequencia=_frequencia(do_costume, usuarios),
         primeira_visita=_primeira_visita(na_janela, estreias, semanas_do_costume, agora),
         demanda=_demanda(no_periodo),
+        origens=_origens(no_periodo, estreias),
+        vazias=_horas_vazias(loja, na_janela, semanas_do_mapa, agora),
         evolucao=_evolucao(abertas, agora),
         hoje=[item for item in abertas if item.mesa.fim > agora and item.mesa.inicio < amanha],
         proximas=len(proximas),
@@ -728,6 +770,80 @@ def _primeira_visita(acabaram, estreias, semanas, agora):
     prazo = timedelta(days=PRAZO_PARA_VOLTAR)
     voltaram = sum(1 for pessoa, dia in primeiras.items() if any(dia < outro <= dia + prazo for outro in dias[pessoa]))
     return PrimeiraVisita(de, ate, len(primeiras), voltaram)
+
+
+def _origens(acabaram, estreias):
+    """Agenda ou link, uma vez por check-in, e quantas das pessoas novas acharam a mesa no site."""
+    contagem, novas = Counter(), Counter()
+    for item in acabaram:
+        for inscricao in item.mesa.ativas:
+            if inscricao.checkin_em and inscricao.origem:
+                contagem[inscricao.origem] += 1
+                if estreias.get(inscricao.usuario_id) is item:
+                    novas[inscricao.origem] += 1
+    if not contagem:
+        return None
+    agenda, link = Inscricao.Origem.AGENDA, Inscricao.Origem.LINK
+    return Origens(contagem[agenda], contagem[link], novas.total(), novas[agenda])
+
+
+def _horas_vazias(loja, acabaram, semanas, agora):
+    """As horas abertas sem mesa nem evento, nas últimas `semanas` semanas, até ontem (nota 14 do vault).
+
+    - Vale a mesa que aconteceu. Hora com evento da loja não é vazia, nem com o
+      evento que não tira lugares.
+    - Quinta, aberta das 14h às 22h, com uma mesa das 19h às 22h e outra das
+      19h30 às 21h30: 3 horas com mesa e 5 vazias. Duas mesas juntas não contam
+      a hora duas vezes.
+    - "Sempre vazias" são os pedaços de 2 horas ou mais vazios em todas as
+      semanas, a partir da segunda.
+    """
+    if not semanas:
+        return None
+    ate = timezone.localdate(agora)
+    de = ate - semanas * SEMANA
+    expediente = Expediente.da_loja(loja, de, ate)
+    if not expediente.semana:
+        return None
+    comeco, fim = (timezone.make_aware(datetime.combine(dia, time.min)) for dia in (de, ate + timedelta(days=1)))
+    eventos = EventoLoja.objects.filter(loja=loja).no_intervalo(comeco, fim).values_list('inicio', 'fim')
+    ocupado = [(item.mesa.inicio, item.mesa.fim) for item in acabaram if item.realizada] + list(eventos)
+
+    pedaco = timedelta(minutes=PEDACO)
+    abertos, vazios = Counter(), Counter()  # (dia da semana, minutos desde a meia-noite) -> em quantas semanas
+    for n in range(semanas * 7):
+        data = de + timedelta(days=n)
+        meia_noite = timezone.make_aware(datetime.combine(data, time.min))
+        for abre, fecha in expediente.dia(data).aberturas:
+            nesse_dia = [(i, f) for i, f in ocupado if i < fecha and f > abre]
+            while abre < fecha:
+                quando = data.weekday(), int((abre - meia_noite).total_seconds() // 60)
+                abertos[quando] += 1
+                if not any(i < abre + pedaco and f > abre for i, f in nesse_dia):
+                    vazios[quando] += 1
+                abre += pedaco
+    if not abertos:
+        return None
+    sempre = {quando for quando, vezes in vazios.items() if vezes == abertos[quando] >= 2}
+    textos = [_faixas(sorted(minuto for dia, minuto in sempre if dia == n)) for n in range(7)]
+    return HorasVazias(
+        abertas=abertos.total() * pedaco, vazias=vazios.total() * pedaco,
+        sempre=[(dias, texto) for dias, texto in dias_juntos(textos) if texto],
+    )
+
+
+def _faixas(minutos):
+    """Os pedaços seguidos, juntos: [840, 870, ..., 1110] → "14h–19h". Só os de 2 horas ou mais."""
+    faixas = []
+    for minuto in minutos:
+        if faixas and faixas[-1][1] == minuto:
+            faixas[-1][1] = minuto + PEDACO
+        else:
+            faixas.append([minuto, minuto + PEDACO])
+
+    def hora(minuto):
+        return formatos.hora_do_relogio(time(minuto // 60 % 24, minuto % 60))
+    return ' e '.join(f'{hora(de)}–{hora(ate)}' for de, ate in faixas if ate - de >= VAZIO_QUE_IMPORTA)
 
 
 def _demanda(acabaram):

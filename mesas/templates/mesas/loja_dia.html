@@ -37,7 +37,11 @@
 
     {% if dia.eventos %}
       <c-secao titulo="Eventos" nome="eventos">
-        <ul class="lista-cartoes">{% for evento in dia.eventos %}<c-cartao.evento :evento="evento" />{% endfor %}</ul>
+        {% for evento in dia.eventos %}
+          <ul class="lista-cartoes"><c-cartao.evento :evento="evento" /></ul>
+          <c-botao url="{% url 'mesas:tirar_evento' loja.slug evento.pk %}" classe="btn btn-sair btn-sair-perigo w-100"
+                   confirmar="Tirar {{ evento.titulo }} deste dia?" detalhe="{% if evento.serie %}Nas outras semanas ele continua.{% else %}Os lugares voltam para as mesas.{% endif %}" perigo>Tirar deste dia</c-botao>
+        {% endfor %}
       </c-secao>
     {% endif %}
 

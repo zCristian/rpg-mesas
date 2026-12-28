@@ -18,8 +18,8 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from . import compartilhar, demo, formatos, horarios, services
-from .forms_da_loja import DIAS_A_FRENTE, DataDiferenteForm, SemanaForm
-from .models import DataDiferente, Loja, Mesa
+from .forms_da_loja import DIAS_A_FRENTE, DataDiferenteForm, EventoForm, SemanaForm
+from .models import DataDiferente, EventoLoja, Loja, Mesa
 from .views import _ir_para, _sem_acesso, pedido_parcial
 
 MUITOS_DIAS = services.ANTECEDENCIA_MAXIMA.days  # até onde alguém pode ter criado mesa
@@ -186,6 +186,42 @@ def semana(request, loja):
             messages.success(request, 'Semana normal salva.' + _ficaram_fora(fora))
             return redirect(url_dos_ajustes)
     return render(request, 'mesas/loja_semana.html', {'loja': loja, 'form': form})
+
+
+@da_equipe
+def eventos(request, loja):
+    demo.manter_em_dia()
+    return render(request, 'mesas/loja_eventos.html', {'loja': loja, 'marcados': services.eventos_marcados(loja)})
+
+
+@da_equipe
+def marcar_evento(request, loja):
+    form = EventoForm(request.POST or None, loja=loja)
+    if request.method == 'POST' and form.is_valid():
+        try:
+            marcados, puladas = services.marcar_evento(form.evento(), request.user, form.cleaned_data['semanas'])
+        except (services.OperacaoRecusada, services.CapacidadeExcedida) as recusa:
+            form.add_error(None, recusa)
+        else:
+            frase = f'{marcados[0].titulo}: na agenda' + (f', em {len(marcados)} semanas.' if len(marcados) > 1 else '.')
+            if puladas:
+                frase += f' Sem ele em {", ".join(f"{data:%d/%m}" for data in puladas)}: a loja não abre nesse horário.'
+            messages.success(request, frase)
+            return redirect('mesas:eventos', slug=loja.slug)
+    return render(request, 'mesas/loja_evento.html', {'loja': loja, 'form': form})
+
+
+@require_POST
+@da_equipe
+def tirar_evento(request, loja, pk):
+    """Tira um evento da agenda, ou todas as semanas dele (acao=todos). Volta para a tela de onde veio."""
+    evento = get_object_or_404(EventoLoja, pk=pk, loja=loja)
+    todos = request.POST.get('acao') == 'todos'
+    services.tirar_evento(evento, request.user, todos=todos)
+    messages.success(request, f'{evento.titulo}: fora da agenda.')
+    volta = reverse('mesas:eventos', kwargs={'slug': loja.slug}) if todos else _url_do_dia(
+        loja, max(timezone.localdate(evento.inicio), timezone.localdate()))
+    return _ir_para(request, volta)
 
 
 @da_equipe

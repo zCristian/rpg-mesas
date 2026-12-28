@@ -277,3 +277,15 @@ ul.lista-avisar.cartao-painel {
 .lista-avisar .btn {
   flex: none;
 }
+
+/* Eventos: o horário em cima do nome, como nas mesas do painel. */
+.linha-evento {
+  font-weight: 600;
+}
+
+.linha-evento .horario {
+  display: block;
+  color: var(--bs-secondary-color);
+  font-size: 0.875rem;
+  font-weight: 500;
+}

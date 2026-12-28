@@ -14,7 +14,7 @@ from django.utils import timezone
 from config.palavras import sem_palavra_impropria
 
 from .formatos import DIAS, dia_curto, hora_do_relogio
-from .models import DataDiferente
+from .models import DataDiferente, EventoLoja, intervalo_no_dia
 
 DIAS_A_FRENTE = 365
 MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -83,6 +83,52 @@ class DataDiferenteForm(forms.Form):
             das=None if fechada else dados['das'], as_horas=None if fechada else dados['as_horas'],
             motivo=dados.get('motivo', '').strip(),
         )
+
+
+class EventoForm(forms.Form):
+    titulo = forms.CharField(
+        label='Nome', max_length=40, validators=[sem_palavra_impropria],
+        widget=forms.TextInput(attrs={'placeholder': 'Ex.: Torneio de Lorcana'}),
+    )
+    dia = forms.TypedChoiceField(label='Dia', coerce=date.fromisoformat)
+    das = forms.TypedChoiceField(label='Das', coerce=time.fromisoformat, choices=_horas(), initial='19:00')
+    as_horas = forms.TypedChoiceField(label='Às', coerce=time.fromisoformat, choices=_horas(), initial='22:00')
+    semanas = forms.TypedChoiceField(label='Repete', coerce=int, initial=1, choices=[
+        (1, 'Não, só nesse dia'), (4, 'Toda semana, por 4 semanas'), (12, 'Toda semana, por 3 meses'),
+        (26, 'Toda semana, por 6 meses'),
+    ])
+    lugares = forms.IntegerField(
+        label='Quantas pessoas ocupa', min_value=0,
+        help_text='Esses lugares ficam fora das mesas nesse horário. Com 0, o evento só aparece na agenda.',
+    )
+    descricao = forms.CharField(
+        label='Detalhe (aparece na agenda)', max_length=80, required=False, validators=[sem_palavra_impropria],
+        widget=forms.TextInput(attrs={'placeholder': 'Ex.: Inscrições no balcão'}),
+    )
+
+    def __init__(self, *args, loja, agora=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.loja = loja
+        self.fields['dia'].choices = _dias_por_mes(timezone.localdate(agora or timezone.now()))
+
+    def clean_lugares(self):
+        lugares = self.cleaned_data['lugares']
+        if lugares > self.loja.lugares:
+            raise forms.ValidationError(f'A loja tem {self.loja.lugares} lugares.')
+        return lugares
+
+    def clean(self):
+        dados = super().clean()
+        if dados.get('das') and dados.get('das') == dados.get('as_horas'):
+            self.add_error('as_horas', 'Escolha outra hora.')
+        return dados
+
+    def evento(self):
+        """O evento da primeira data, por gravar. Terminar antes de começar é no dia seguinte."""
+        dados = self.cleaned_data
+        inicio, fim = intervalo_no_dia(dados['dia'], dados['das'], dados['as_horas'])
+        return EventoLoja(loja=self.loja, titulo=dados['titulo'], descricao=dados['descricao'], lugares=dados['lugares'],
+                          inicio=inicio, fim=fim)
 
 
 class SemanaForm(forms.Form):

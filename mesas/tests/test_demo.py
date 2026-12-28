@@ -171,7 +171,7 @@ class OQueFicaTests(DemoTestCase):
     def test_o_evento_cadastrado_no_admin_fica(self):
         EventoLoja.objects.create(loja=self.loja, titulo='Pré-lançamento', inicio=em(13, 10), fim=em(13, 12))
         self.visitar(em(11))
-        self.assertCountEqual(self.loja.eventos.values_list('titulo', flat=True),
+        self.assertCountEqual(self.loja.eventos.filter(fim__gt=em(11)).values_list('titulo', flat=True),
                               ['Pré-lançamento', *(evento.titulo for evento in EVENTOS)])
         self.visitar(em(14))
         self.assertFalse(self.loja.eventos.filter(titulo='Pré-lançamento').exists())

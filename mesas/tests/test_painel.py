@@ -19,14 +19,14 @@ Hoje e depois:
 - Hoje, 10/12, 19h–23h: 2 com lugar. Sábado, 12/12: 1 com lugar, 1 na espera.
 """
 
-from datetime import timedelta
+from datetime import time, timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
-from mesas.models import EventoLoja, Inscricao, Jogo, Loja, Mesa
+from mesas.models import DataDiferente, EventoLoja, HorarioDaSemana, Inscricao, Jogo, Loja, Mesa
 from mesas.painel import (
     PERIODO_PADRAO, PERIODOS, Celula, Variacao, _mais_cheios, _mapa_de_calor, _medias, painel_da_loja,
     periodo_por_semanas, variacao,
@@ -496,6 +496,79 @@ class PrimeiraVisitaTests(PainelTestCase):
         primeira = self.painel().primeira_visita
         self.assertEqual((f'{primeira.de:%d/%m}', f'{primeira.ate:%d/%m}', primeira.pessoas), ('29/10', '25/11', 1))
         self.assertEqual(self.voltaram(semanas=12), (0, 2))
+
+
+class OrigensTests(PainelTestCase):
+    """Como as pessoas que vieram nos últimos 7 dias acharam a mesa."""
+
+    def origem(self, mesa, pessoa, origem):
+        Inscricao.objects.filter(mesa=mesa, usuario=pessoa).update(origem=origem)
+
+    def test_sem_saber_de_ninguem_nao_aparece(self):
+        self.assertIsNone(self.painel().origens)
+
+    def test_conta_quem_veio_e_quem_estreou(self):
+        j = self.jogadores
+        self.origem(self.tormenta, j[0], 'agenda')  # já tinha vindo na Antiga
+        self.origem(self.tormenta, j[1], 'agenda')  # estreia
+        self.origem(self.tormenta, j[2], 'link')    # estreia
+        self.origem(self.tormenta, j[3], 'agenda')  # faltou: não conta
+        origens = self.painel().origens             # a Ordem não tem origem: fica fora
+        self.assertEqual((origens.agenda, origens.link, origens.novas_da_agenda, origens.novas), (2, 1, 1, 2))
+        self.assertEqual([(p.chave, p.parte) for p in origens.partes], [('agenda', 67), ('link', 33)])
+
+    def test_so_de_um_lado_a_barra_tem_uma_parte(self):
+        self.origem(self.tormenta, self.jogadores[1], 'link')
+        self.assertEqual([(p.chave, p.parte) for p in self.painel().origens.partes], [('link', 100)])
+
+
+class HorasVaziasTests(PainelTestCase):
+    """A loja abre só na quinta, das 14h às 22h. Hoje é quinta: contam as 4 quintas anteriores (12/11 a 3/12)."""
+
+    def setUp(self):
+        super().setUp()
+        HorarioDaSemana.objects.create(loja=self.loja, dia=3, abre=time(14), fecha=time(22))
+
+    def vazias(self, **extra):
+        vazias = self.painel(**extra).vazias
+        return vazias.vazias.total_seconds() / 3600, vazias.abertas.total_seconds() / 3600
+
+    def test_sem_horario_cadastrado_nao_aparece(self):
+        HorarioDaSemana.objects.all().delete()
+        self.assertIsNone(self.painel().vazias)
+
+    def test_duas_mesas_juntas_nao_contam_a_hora_duas_vezes(self):
+        j = self.jogadores
+        self.mesa('Das 19h', dia(-7, 19), dia(-7, 22), vieram=j[1:2])
+        self.mesa('Das 19h30', dia(-7, 19, 30), dia(-7, 21, 30), vieram=j[2:3])
+        self.assertEqual(self.vazias(), (29, 32))  # nessa quinta, 5 de 8
+
+    def test_mesa_sem_ninguem_deixa_a_hora_vazia(self):
+        self.mesa('Ninguém veio', dia(-7, 19), dia(-7, 22), faltaram=self.jogadores[1:2])
+        self.assertEqual(self.vazias(), (32, 32))
+
+    def test_hora_com_evento_nao_e_vazia_mesmo_sem_tirar_lugares(self):
+        self.criar_evento(dia(-7, 19), dia(-7, 22), lugares=0)
+        self.assertEqual(self.vazias(), (29, 32))
+
+    def test_dia_fechado_nao_conta(self):
+        quinta = (AGORA - timedelta(days=7)).date()
+        DataDiferente.objects.create(loja=self.loja, tipo=DataDiferente.Tipo.FECHADA, de=quinta, ate=quinta)
+        self.assertEqual(self.vazias(), (24, 24))
+
+    def test_vazias_toda_semana_so_de_2_horas_ou_mais(self):
+        # Uma mesa das 15h às 19h numa só das quintas: sobram 14h–15h (curto) e 19h–22h.
+        self.mesa('Tarde', dia(-14, 15), dia(-14, 19), vieram=self.jogadores[1:2])
+        self.assertEqual(self.painel().vazias.sempre, [('Quinta', '19h–22h')])
+
+    def test_dias_seguidos_iguais_ficam_juntos(self):
+        HorarioDaSemana.objects.create(loja=self.loja, dia=4, abre=time(14), fecha=time(22))
+        self.assertEqual(self.painel().vazias.sempre, [('Quinta e sexta', '14h–22h')])
+
+    def test_12_semanas_e_as_consultas(self):
+        with CaptureQueriesContext(connection) as consultas:
+            self.assertEqual(self.vazias(semanas=12)[1], 96)
+        self.assertLessEqual(len(consultas), 7)
 
 
 class PrecisamDeGenteTests(PainelTestCase):

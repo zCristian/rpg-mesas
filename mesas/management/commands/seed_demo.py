@@ -381,6 +381,7 @@ class Command(BaseCommand):
         self.manter = bool(renovar and loja and loja.demo_renovada_em)
 
         self.sorteio = random.Random(2026)  # sempre os mesmos "sorteios"
+        self.caminhos = random.Random(14)   # por onde cada pessoa chegou: à parte, para não mudar o resto
         self.ocupado = {}                   # username -> [(inicio, fim)] (uma pessoa, um lugar)
         self.grupos = {}
         self.visitas = Counter()            # username -> mesas em que fez check-in
@@ -399,6 +400,11 @@ class Command(BaseCommand):
         # não há nenhum: os lugares ficam para as mesas que mudaram de dia.
         if not any(fechada(self.hoje + timedelta(days=n)) for n in range(1, 8)):
             EventoLoja.objects.bulk_create([self.montar_evento(loja, evento) for evento in EVENTOS])
+        # Os das semanas passadas, para o painel não chamar de vazia a noite do torneio.
+        EventoLoja.objects.bulk_create(
+            self.montar_evento(loja, evento, n) for evento in EVENTOS for n in range(1, SEMANAS_DE_HISTORICO + 1)
+            if not fechada(data_da_sessao(self.hoje, evento.dia, n))
+        )
         # Quem organiza tem o horário guardado antes do sorteio dos jogadores: o Rafael,
         # que organiza o Catan das 19h30, não pode cair como jogador na Tormenta das 19h.
         # As mesas das festas vêm por último: mudam para um dia em que a pessoa esteja livre.
@@ -519,9 +525,10 @@ class Command(BaseCommand):
         )
         return usuarios
 
-    def montar_evento(self, loja, e):
-        data = data_da_sessao(self.hoje, e.dia, 0)
-        evento = EventoLoja(loja=loja, titulo=e.titulo, descricao=e.descricao, lugares=e.lugares,
+    def montar_evento(self, loja, e, semanas_atras=0):
+        """O que passou não tira lugares: as mesas das festas mudaram de dia, e a conta da capacidade falharia."""
+        data = data_da_sessao(self.hoje, e.dia, semanas_atras)
+        evento = EventoLoja(loja=loja, titulo=e.titulo, descricao=e.descricao, lugares=0 if semanas_atras else e.lugares,
                             inicio=momento(data, e.inicio), fim=momento(data, e.fim))
         self.conferir(evento, 'loja')
         return evento
@@ -562,10 +569,16 @@ class Command(BaseCommand):
                 mesa=mesa, usuario=self.usuarios[username], entrou_em=entrou_em,
                 status=Inscricao.Status.CONFIRMADO if confirmado else Inscricao.Status.ESPERA,
                 checkin_em=inicio + timedelta(minutes=self.sorteio.randint(-25, 10)) if fez_checkin else None,
+                origem=self.por_onde_veio(s),
             )
             self.conferir(inscricao, 'mesa', 'usuario')
             self.inscricoes.append(inscricao)
         return mesa
+
+    def por_onde_veio(self, s):
+        """O grupo fixo combina pelo link; quem é novo quase sempre acha a mesa no site."""
+        no_site = 0 if s.grupo else 0.8 if s.publico == 'novos' else 0.5
+        return Inscricao.Origem.AGENDA if self.caminhos.random() < no_site else Inscricao.Origem.LINK
 
     # --- Regra "uma pessoa, um lugar por horário" ---
 

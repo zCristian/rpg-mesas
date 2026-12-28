@@ -215,7 +215,7 @@ class FestasDeFimDeAnoTests(TestCase):
         rodar(em=agora)
         loja = Loja.objects.get(slug='dalaran')
         self.assertFalse(any(fechada(dia_do_inicio(mesa)) for mesa in loja.mesas.all()))
-        self.assertFalse(loja.eventos.exists())  # os lugares ficam para as mesas que mudaram de dia
+        self.assertFalse(loja.eventos.filter(fim__gt=agora).exists())  # os lugares ficam para as mesas que mudaram de dia
         na_agenda = [item.mesa for dia in agenda_da_loja(loja, agora=agora) for item in dia.itens]
         self.assertEqual(len(na_agenda), 8)
         self.assertLessEqual(pico_de_ocupacao(loja, agora).lugares, loja.lugares)
