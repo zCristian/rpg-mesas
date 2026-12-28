@@ -403,7 +403,7 @@
 
     <article class="catalogo-item" id="c-indicador">
       <h3><code>&lt;c-indicador&gt;</code></h3>
-      <p class="catalogo-descricao">Um número grande, com a seta e uma nota, dentro de <code>&lt;dl class="indicadores"&gt;</code>. <code>principal</code> ocupa a linha toda; entre as tags, algo entre o valor e a nota.</p>
+      <p class="catalogo-descricao">Um número grande, com a seta e uma nota, dentro de <code>&lt;dl class="indicadores"&gt;</code>. <code>principal</code> ocupa a linha toda; entre as tags, algo entre o valor e a nota. Com <code>indicadores-linha</code> no <code>&lt;dl&gt;</code>, só nomes e números, sem caixa.</p>
       <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
         <c-indicador principal rotulo="Em horas de mesa" valor="{{ u.valor|reais }}" :variacao="v.valor" nota="Estimado." />
         <c-indicador rotulo="Mesas realizadas" :valor="u.realizadas" :variacao="v.realizadas" />
@@ -415,6 +415,11 @@
         <c-indicador rotulo="Mesas realizadas" :valor="21" :variacao="variacoes.1" />
         <c-indicador rotulo="Pessoas" :valor="75" :variacao="variacoes.2" nota="18 pela 1ª vez" />
         <c-indicador rotulo="Presença" valor="86%" nota="43 de 50 com lugar vieram"><c-medidor :percentual="86" /></c-indicador>
+      </dl>
+      <dl class="catalogo-exemplo indicadores indicadores-linha">
+        <c-indicador rotulo="Mesas" :valor="8" />
+        <c-indicador rotulo="Inscritos" :valor="22" />
+        <c-indicador rotulo="Na espera" :valor="2" />
       </dl>
     </article>
 

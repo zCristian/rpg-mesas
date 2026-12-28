@@ -9,12 +9,24 @@
 {% block title %}Painel · {{ loja.nome }} · Vai Rolar{% endblock %}
 {% block head %}<meta name="robots" content="noindex">{% endblock %}
 
+{# Uma mesa de "Precisam de gente": à vista ou dentro de "Mais 2 mesas". #}
+{% partialdef divulgar %}
+  <li class="linha-painel">
+    <a class="linha-painel-mesa" href="{{ item.mesa.get_absolute_url }}">
+      <span><span class="horario">{{ item.mesa.inicio|dia_curto }} · {{ item.mesa.inicio|hora }}</span>{{ item.mesa.titulo_com_jogo }}</span>
+      <c-icone nome="seta" />
+    </a>
+    <span class="nota">{{ item.ocupadas }} de {{ item.mesa.vagas }} vagas ocupadas</span>
+    <a class="btn btn-light btn-sm" href="{{ item.link }}" target="_blank" rel="noopener" aria-label="Divulgar no WhatsApp: {{ item.mesa.titulo_com_jogo }}">Divulgar no WhatsApp</a>
+  </li>
+{% endpartialdef %}
+
 {% block content %}
   <a class="voltar" href="{{ loja.get_absolute_url }}">← Agenda da loja</a>
 
   <c-cabecalho titulo="Painel da loja" detalhe="{{ loja.nome }} · mesas marcadas pelo app" />
   <div class="area-atalhos">
-    <a class="btn btn-light" href="{% url 'mesas:dias' loja.slug %}">Próximos dias</a>
+    <a class="btn btn-light" href="{% url 'mesas:dias' loja.slug %}">Dias e mesas</a>
     <a class="btn btn-light" href="{% url 'mesas:ajustes' loja.slug %}">Ajustes</a>
     <a class="btn btn-light" href="{% url 'mesas:eventos' loja.slug %}">Eventos</a>
     <a class="btn btn-light" href="{% url 'mesas:acervo' loja.slug %}">Jogos</a>
@@ -23,7 +35,7 @@
 
   {% if painel.hoje %}
   <c-secao titulo="Hoje" nome="hoje">
-      <ul class="lista-painel">
+      <ul class="lista-painel lista-de-mesas">
         {% for item in painel.hoje %}
           <li class="linha-painel">
             <a class="linha-painel-mesa" href="{{ item.mesa.get_absolute_url }}">
@@ -39,6 +51,50 @@
   {% else %}
     <p class="nota hoje-vazio">Nenhuma mesa hoje.</p>
   {% endif %}
+
+  {# O que a loja ainda pode preparar: não muda com o período, por isso fica fora do bloco dele. #}
+  <section class="secao proximos" aria-labelledby="titulo-proximos">
+    <div class="proximos-topo">
+      <h2 id="titulo-proximos">Próximos 7 dias</h2>
+      {% if painel.proximas %}
+        <dl class="indicadores indicadores-linha">
+          <c-indicador rotulo="Mesas" :valor="painel.proximas" />
+          <c-indicador rotulo="Inscritos" :valor="painel.inscritos" />
+          <c-indicador rotulo="Na espera" :valor="painel.na_espera" />
+        </dl>
+      {% endif %}
+      <a class="ver-agenda" href="{{ loja.get_absolute_url }}">Ver a agenda</a>
+    </div>
+    {% if not painel.proximas %}<p class="vazio">Nenhuma mesa marcada.</p>{% endif %}
+
+    {% if para_divulgar %}
+      <h3 class="titulo-barras">Precisam de gente</h3>
+      {# As 3 primeiras à vista; o resto abre num toque, para os números não descerem demais. #}
+      <ul class="lista-painel lista-de-mesas">
+        {% for item in para_divulgar|slice:":3" %}{% include "mesas/painel.html#divulgar" %}{% endfor %}
+      </ul>
+      {% if para_divulgar|length > 3 %}
+        <details class="tabela-painel mais-para-divulgar">
+          <summary>{% with resto=para_divulgar|slice:"3:" %}Mais {{ resto|length }} mesa{{ resto|length|pluralize }}{% endwith %}</summary>
+          <ul class="lista-painel lista-de-mesas">
+            {% for item in para_divulgar|slice:"3:" %}{% include "mesas/painel.html#divulgar" %}{% endfor %}
+          </ul>
+        </details>
+      {% endif %}
+    {% endif %}
+
+    {% if painel.ao_mesmo_tempo %}
+      <h3 class="titulo-barras">Mesmo jogo ao mesmo tempo</h3>
+      <ul class="lista-painel lista-de-mesas">
+        {% for aviso in painel.ao_mesmo_tempo %}
+          <li class="linha-painel">
+            <span class="linha-painel-mesa"><span><span class="horario">{{ aviso.quando|dia_curto }} · {{ aviso.quando|hora }}</span>{{ aviso.mesas }} mesas de {{ aviso.jogo.nome }}</span></span>
+            <span class="nota">Confira se há {{ aviso.mesas }} exemplares livres.</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </section>
 
   {% partialdef periodo inline %}
   {% comment %}
@@ -133,36 +189,6 @@
           </tbody>
         </table>
       </details>
-    </c-secao>
-
-    <c-secao titulo="Próximos 7 dias" nome="proximos">
-      <dl class="indicadores indicadores-trio">
-        <c-indicador rotulo="Mesas" :valor="painel.proximas" />
-        <c-indicador rotulo="Inscritos" :valor="painel.inscritos" />
-        <c-indicador rotulo="Na espera" :valor="painel.na_espera" />
-      </dl>
-      {% if para_divulgar %}
-        <h3 class="titulo-barras mt-3">Precisam de gente</h3>
-        <ul class="lista-painel">
-          {% for item in para_divulgar %}
-            <li class="linha-painel">
-              <a class="linha-painel-mesa" href="{{ item.mesa.get_absolute_url }}">
-                <span><span class="horario">{{ item.mesa.inicio|dia_curto }} · {{ item.mesa.inicio|hora }}</span>{{ item.mesa.titulo_com_jogo }}</span>
-                <c-icone nome="seta" />
-              </a>
-              <span class="nota">{{ item.ocupadas }} de {{ item.mesa.vagas }} vagas ocupadas</span>
-              <a class="btn btn-light btn-sm" href="{{ item.link }}" target="_blank" rel="noopener" aria-label="Divulgar {{ item.mesa.titulo_com_jogo }} no WhatsApp">Divulgar no WhatsApp</a>
-            </li>
-          {% endfor %}
-        </ul>
-      {% endif %}
-      {% for aviso in painel.ao_mesmo_tempo %}
-        <p class="aviso-painel">
-          {{ aviso.quando|dia_e_data }}, às {{ aviso.quando|hora }}: {{ aviso.mesas }} mesas de {{ aviso.jogo.nome }} ao mesmo tempo.
-          Confira se há {{ aviso.mesas }} exemplares livres.
-        </p>
-      {% endfor %}
-      <p class="ver-agenda"><a href="{{ loja.get_absolute_url }}">Ver a agenda</a></p>
     </c-secao>
 
     {# Duas pilhas: uma coluna no celular (nesta ordem), lado a lado no computador. #}

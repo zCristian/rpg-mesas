@@ -1,5 +1,5 @@
 /*
- * Página do painel da loja: o período, as duas pilhas de seções, o "hoje" e a evolução.
+ * Página do painel da loja: o "hoje", os próximos 7 dias, o período, a evolução e as duas pilhas de seções.
  */
 
 /* Lido de relance: números grandes, barras e um mapa de calor. Nos gráficos,
@@ -116,15 +116,102 @@ ul.lista-compacta.cartao-painel {
   margin: 0;
 }
 
-.aviso-painel {
-  margin: 0.75rem 0 0;
-  padding: 0.75rem 1rem;
-  border-radius: 0.875rem;
-  background: var(--rm-superficie);
+/* As mesas de Hoje e dos Próximos 7 dias, em linhas baixas: o botão fica ao lado
+   do texto, e só desce quando a letra aumentada não deixa espaço. */
+.lista-de-mesas .linha-painel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+  padding-block: 0.625rem;
 }
 
+.lista-de-mesas .linha-painel-mesa {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+
+.lista-de-mesas .linha-painel .nota {
+  flex: 1 1 7rem;
+}
+
+.lista-de-mesas .linha-painel .btn {
+  margin-bottom: var(--peca-altura); /* a lateral da peça conta na altura da linha */
+}
+
+@media (min-width: 768px) {
+  /* A seta fica junto do nome, que é o link: na outra ponta, encostaria no botão. */
+  .lista-de-mesas .linha-painel-mesa {
+    flex: 1 1 0;
+    justify-content: flex-start;
+  }
+
+  /* O aviso não tem botão: a hora e o jogo cabem numa linha. */
+  .lista-de-mesas span.linha-painel-mesa .horario {
+    display: inline;
+    margin-right: 0.75rem;
+  }
+
+  .lista-de-mesas .linha-painel .nota {
+    flex: none;
+  }
+}
+
+/* Próximos 7 dias: o título, os três números e o link. No computador, uma linha
+   só; no celular, os números descem para a segunda. */
+.proximos-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+}
+
+.proximos-topo h2 {
+  margin: 0;
+}
+
+.proximos-topo .indicadores {
+  order: 1;
+  flex-basis: 100%;
+}
+
+@media (min-width: 768px) {
+  .proximos-topo .indicadores {
+    order: 0;
+    flex: 1;
+  }
+}
+
+.proximos .titulo-barras {
+  margin-top: 0.75rem;
+}
+
+.proximos > .vazio {
+  margin-top: 0.25rem;
+}
+
+/* "Mais 3 mesas" já tem a altura do toque: sem margem a mais em volta. */
+.tabela-painel.mais-para-divulgar {
+  margin-top: 0;
+}
+
+.proximos .mais-para-divulgar + .titulo-barras {
+  margin-top: 0;
+}
+
+/* Área de toque de 44px sem a linha crescer, como nos links do topo. */
 .ver-agenda {
-  margin: 0.75rem 0 0;
+  position: relative;
+  font-size: 0.9rem;
+}
+
+.ver-agenda::after {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 2.75rem;
+  transform: translateY(-50%);
 }
 
 .grupo-barras {

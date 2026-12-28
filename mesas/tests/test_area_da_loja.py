@@ -270,7 +270,7 @@ class PaginasDaLojaTests(PaginaTestCase):
         for tela, volta, texto in [
             (self.url('dias'), painel, 'Painel da loja'),
             (ajustes, painel, 'Painel da loja'),
-            (dia, self.url('dias'), 'Próximos dias'),
+            (dia, self.url('dias'), 'Dias e mesas'),
             (f'{dia}?de=ajustes', ajustes, 'Ajustes'),
             (f'{fechar}?dia=2027-01-15', dia, 'Sexta, 15/01'),
             (fechar, ajustes, 'Ajustes'),

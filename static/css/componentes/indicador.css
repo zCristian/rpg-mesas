@@ -77,12 +77,24 @@
   font-size: 3rem;
 }
 
-.indicadores-trio {
-  grid-template-columns: repeat(3, 1fr);
+/* Em linha: só o nome e o número, sem caixa, para o que é apoio e não o assunto. */
+.indicadores-linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 1.25rem;
+  margin: 0;
 }
 
-.indicadores-trio .indicador-valor {
-  font-size: 1.5rem;
+.indicadores-linha .indicador {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 0.375rem;
+  padding: 0;
+  background: none;
+}
+
+.indicadores-linha .indicador-valor {
+  font-size: 1.25rem;
 }
 
 .indicador-principal .variacao {

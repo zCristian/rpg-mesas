@@ -10,7 +10,7 @@
 {% block content %}
   <div class="area-da-loja">
     <a class="voltar" href="{% url 'mesas:painel' loja.slug %}">← Painel da loja</a>
-    <c-cabecalho titulo="Próximos dias" :detalhe="loja.nome" />
+    <c-cabecalho titulo="Dias e mesas" :detalhe="loja.nome" />
     <ul class="lista-cartoes">
       {% for dia in dias %}
         {% url 'mesas:dia' loja.slug dia.data as url_do_dia %}
