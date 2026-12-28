@@ -17,6 +17,7 @@
   {# Só esta página carrega este CSS, e por isso ele fica fora do _estilos.html. #}
   <link rel="stylesheet" href="{% static 'css/paginas/catalogo.css' %}">
   <script src="{% static 'js/passos.js' %}" defer></script>
+  <script src="{% static 'js/calendario.js' %}" defer></script>
 {% endblock %}
 
 {% block content %}
@@ -135,15 +136,16 @@
 
     <article class="catalogo-item" id="c-campo">
       <h3><code>&lt;c-campo&gt;</code></h3>
-      <p class="catalogo-descricao">Um campo de formulário no Bootstrap, com rótulo, ajuda e erros. <code>rotulo</code> e <code>ajuda</code> trocam os do formulário; <code>sem_rotulo</code> deixa o rótulo só para os leitores de tela. Com <code>passos</code>, o valor fica entre um − e um + (a página carrega o <code>static/js/passos.js</code>). Um campo de <code>RadioSelect</code> vira uma peça por opção.</p>
+      <p class="catalogo-descricao">Um campo de formulário no Bootstrap, com rótulo, ajuda e erros. <code>rotulo</code> e <code>ajuda</code> trocam os do formulário; <code>sem_rotulo</code> deixa o rótulo só para os leitores de tela. Com <code>passos</code>, o valor fica entre um − e um + (a página carrega o <code>static/js/passos.js</code>). Com <code>calendario</code>, uma lista de dias vira um calendário (<code>static/js/calendario.js</code>). Um campo de <code>RadioSelect</code> vira uma peça por opção.</p>
       <pre class="catalogo-uso"><code>{% filter codigo %}{% verbatim %}
         <c-campo :campo="form.titulo" />
         <c-campo :campo="form.email" rotulo="Seu e-mail" ajuda="Só você vê o seu e-mail." />
         <c-campo :campo="form.vagas" passos />
+        <c-campo :campo="form.dia" calendario />
         {% for campo in form %}<c-campo :campo="campo" />{% endfor %}
       {% endverbatim %}{% endfilter %}</code></pre>
       <div class="catalogo-exemplo formulario">
-        {% for campo in formulario %}<c-campo :campo="campo" passos="{% if campo.name == 'duracao' %}sim{% endif %}" />{% endfor %}
+        {% for campo in formulario %}<c-campo :campo="campo" passos="{% if campo.name == 'duracao' %}sim{% endif %}" calendario="{% if campo.name == 'dia' %}sim{% endif %}" />{% endfor %}
       </div>
     </article>
 

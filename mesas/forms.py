@@ -2,7 +2,8 @@
 
 Dia numa lista dos próximos 30 dias, em dia/mês/ano ("Quinta, 24/12/2026"):
 o calendário do navegador segue o idioma do aparelho e mostraria 12/24/2026
-num navegador em inglês. Horário em passos de 30 min: assim ninguém marca
+num navegador em inglês. Na tela, a lista vira o calendário do site
+(static/js/calendario.js, 2026-12-28). Horário em passos de 30 min: assim ninguém marca
 19h07. Duração em horas cheias, de 1h a 8h, porque a loja cobra por hora e meia
 hora a mais pagaria uma inteira (2026-12-23). As
 regras que olham as outras mesas (lugares da loja, conflito de horário, até

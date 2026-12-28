@@ -16,6 +16,7 @@ from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone
 
+from .formatos import data_completa
 from .horarios import Aviso, DiaDaLoja
 from .models import EventoLoja, Inscricao, Jogo, Loja, Mesa
 from .painel import Celula, Destaque, LinhaDoMapa, MapaDeCalor, SemanaDaEvolucao, TipoDoPainel, Variacao
@@ -27,10 +28,16 @@ class FormularioDeExemplo(forms.Form):
 
     titulo = forms.CharField(label='Título', help_text='Aparece no cartão da agenda.')
     jogo = forms.ChoiceField(label='Jogo', choices=[('', 'Escolha o jogo')], required=False)
+    dia = forms.ChoiceField(label='Dia')  # os dias vêm do __init__: de hoje a 30 dias
     nivel = forms.ChoiceField(label='Para quem', choices=Mesa.Nivel.choices, initial='todos', widget=forms.RadioSelect)
     duracao = forms.IntegerField(label='Horas', min_value=1, initial=4)
     vagas = forms.IntegerField(label='Vagas', min_value=1)
     regras = forms.BooleanField(label='Li as regras da loja', required=False)
+
+    def __init__(self, *args, hoje, **kwargs):
+        super().__init__(*args, **kwargs)
+        dias = [hoje + timedelta(days=n) for n in range(31)]
+        self.fields['dia'].choices = [(dia.isoformat(), data_completa(dia)) for dia in dias]
 
 
 def _sem_link(objeto):
@@ -94,7 +101,8 @@ def exemplos(filtro=None, agora=None):
     def linha(dia, *contagem):
         return LinhaDoMapa(dia, [Celula(n, 0 if not n else min(4, 1 + n // 6)) for n in contagem])
 
-    formulario = FormularioDeExemplo(data={'titulo': 'Tormenta20: one-shot', 'nivel': 'iniciante', 'duracao': '4', 'vagas': '0'})
+    formulario = FormularioDeExemplo(hoje=agora.date(), data={
+        'titulo': 'Tormenta20: one-shot', 'dia': noite.date().isoformat(), 'nivel': 'iniciante', 'duracao': '4', 'vagas': '0'})
     formulario.is_valid()  # o erro das vagas aparece embaixo do campo
 
     url = reverse('mesas:componentes')

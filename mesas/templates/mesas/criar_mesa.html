@@ -11,6 +11,8 @@
   <script src="{% static 'js/passos.js' %}" defer></script>
   {% if form.com_acervo %}<script src="{% static 'js/de_quem.js' %}" defer></script>{% endif %}
   {% if abertas %}<script src="{% static 'js/horarios.js' %}" defer></script>{% endif %}
+  {# Depois do horarios.js, que desativa na lista os dias em que a loja não abre. #}
+  <script src="{% static 'js/calendario.js' %}" defer></script>
 {% endblock %}
 {% block content %}
   <section class="conta conta-larga">
@@ -40,7 +42,7 @@
       <c-campo :campo="form.titulo" />
 
       <div class="campos-linha campos-quando">
-        <c-campo :campo="form.dia" />
+        <c-campo :campo="form.dia" calendario />
         <c-campo :campo="form.horario" />
       </div>
 

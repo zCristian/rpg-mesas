@@ -375,6 +375,13 @@ class PaginasDaLojaTests(PaginaTestCase):
         opcoes = resposta.context['abertas'][self.loja.pk]
         self.assertEqual((opcoes['2027-01-12'], opcoes['2027-01-16']), ([], [[600, 1200]]))
 
+    def test_criar_mesa_tem_o_calendario_depois_de_quem_fecha_os_dias(self):
+        resposta = self.client.get(reverse('mesas:criar_mesa') + '?loja=dalaran')
+        self.assertContains(resposta, 'id="id_dia_calendario"', count=1)
+        self.assertContains(resposta, '<select name="dia"', count=1)  # sem JavaScript, vale a lista
+        html = resposta.content.decode()
+        self.assertLess(html.index('js/horarios.js'), html.index('js/calendario.js'))
+
     def test_no_domingo_criar_mesa_sugere_17h(self):
         with mock.patch('django.utils.timezone.now', return_value=em(16, 12)):
             form = self.client.get(reverse('mesas:criar_mesa') + '?loja=dalaran').context['form']

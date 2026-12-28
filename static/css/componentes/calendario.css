@@ -1,0 +1,169 @@
+/*
+ * O calendário de um campo de dia (static/js/calendario.js): abre embaixo do
+ * campo, por cima do que vem depois. Os dias são chapados, porque 30 peças com
+ * espessura seriam ruído; o escolhido fica roxo.
+ *
+ * Template: templates/cotton/campo.html: <c-campo :campo="form.dia" calendario />
+ */
+
+/* O calendário usa a largura da linha inteira, e não só a do campo do dia. */
+.campo:has(> .calendario),
+.campos-linha:has(.calendario) {
+  position: relative;
+}
+
+.campos-linha > .campo:has(> .calendario) {
+  position: static;
+}
+
+.calendario-campo {
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.calendario {
+  position: absolute;
+  z-index: 10;
+  right: 0;
+  left: 0;
+  max-width: 23rem;
+  margin-top: 0.375rem;
+  padding: 0.75rem;
+  border-radius: 1.125rem;
+  background: var(--rm-superficie);
+  box-shadow: 0 0 0 1px var(--rm-borda), 0 0.5rem 1.5rem var(--rm-lado);
+  scroll-margin: 0.75rem;
+}
+
+.calendario-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.625rem;
+}
+
+.calendario-mes {
+  margin: 0;
+  font-weight: 700;
+}
+
+.calendario-mes::first-letter {
+  text-transform: uppercase;
+}
+
+.calendario-topo > .btn {
+  --bs-btn-bg: var(--rm-papel); /* branca, sumiria no fundo branco */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+}
+
+.calendario-topo > [data-mes="-1"] > .icone {
+  transform: scaleX(-1);
+}
+
+.calendario table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.calendario th {
+  padding: 0.25rem 0;
+  color: var(--rm-tinta-suave);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+.calendario td {
+  padding: 1px;
+}
+
+.calendario-dia {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--bs-border-radius);
+  background: none;
+  color: var(--rm-tinta);
+  font-weight: 500;
+}
+
+.calendario-dia:disabled {
+  color: var(--rm-borda-campo);
+  font-weight: 400;
+}
+
+/* A loja não abre: riscado, para não depender só da cor. */
+.calendario-dia[aria-disabled] {
+  color: var(--rm-tinta-suave);
+  font-weight: 400;
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  .calendario-dia:not(:disabled, [aria-disabled]):hover {
+    background: var(--rm-principal-fundo);
+    color: var(--rm-principal-escuro);
+  }
+}
+
+/* Hoje: um ponto embaixo do número. */
+.calendario-dia[aria-current]::after {
+  content: "";
+  position: absolute;
+  bottom: 0.3rem;
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.calendario-dia[aria-pressed="true"],
+.calendario-dia[aria-pressed="true"]:not(:disabled, [aria-disabled]):hover {
+  background: var(--rm-principal);
+  color: var(--rm-sobre-cor);
+  font-weight: 700;
+}
+
+.calendario-nota {
+  margin: 0.5rem 0 0;
+  color: var(--rm-tinta-suave);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .calendario {
+    animation: calendario-abre 0.16s ease-out;
+  }
+
+  .calendario-dia {
+    transition: background-color 0.15s, color 0.15s;
+  }
+}
+
+@keyframes calendario-abre {
+  from {
+    opacity: 0;
+    transform: translateY(-0.375rem);
+  }
+}
+
+@media (forced-colors: active) {
+  .calendario,
+  .calendario-dia[aria-pressed="true"] {
+    border: 1px solid;
+  }
+}

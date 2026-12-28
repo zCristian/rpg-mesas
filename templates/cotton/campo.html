@@ -3,12 +3,13 @@
   Um campo de formulário no Bootstrap, com rótulo, ajuda e erros.
   Recebe: campo; rotulo e ajuda (no lugar dos do formulário); sem_rotulo (o
   rótulo fica só para os leitores de tela); passos (número ou lista curta, com
-  − e + dos lados: a página carrega o static/js/passos.js).
+  − e + dos lados: a página carrega o static/js/passos.js); calendario (uma lista
+  de dias, com valores "2027-01-15", vira um calendário: static/js/calendario.js).
   Um campo de RadioSelect vira uma peça por opção.
   O Django liga o campo à ajuda e aos erros (aria-describedby) por estes ids:
   <id do campo>_helptext e <id do campo>_error.
 {% endcomment %}
-<c-vars campo rotulo ajuda sem_rotulo passos />
+<c-vars campo rotulo ajuda sem_rotulo passos calendario />
 {% if campo.is_hidden %}
   {{ campo }}
 {% elif campo|e_caixa %}
@@ -38,6 +39,20 @@
       </div>
     {% else %}
       {{ campo|controle }}
+    {% endif %}
+    {% if calendario %}
+      <div class="calendario" id="{{ campo.auto_id }}_calendario" role="dialog" aria-label="Escolha o dia" data-calendario hidden>
+        <div class="calendario-topo">
+          <button type="button" class="btn btn-light" data-mes="-1" aria-label="Mês anterior"><c-icone nome="seta" /></button>
+          <p class="calendario-mes" aria-live="polite"></p>
+          <button type="button" class="btn btn-light" data-mes="1" aria-label="Próximo mês"><c-icone nome="seta" /></button>
+        </div>
+        <table>
+          <thead><tr><th scope="col" abbr="Domingo">Dom</th><th scope="col" abbr="Segunda">Seg</th><th scope="col" abbr="Terça">Ter</th><th scope="col" abbr="Quarta">Qua</th><th scope="col" abbr="Quinta">Qui</th><th scope="col" abbr="Sexta">Sex</th><th scope="col" abbr="Sábado">Sáb</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="calendario-nota" hidden>Riscado: a loja não abre.</p>
+      </div>
     {% endif %}
     {% partial textos %}
   </div>
