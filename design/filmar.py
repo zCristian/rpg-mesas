@@ -44,7 +44,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 PASTA = RAIZ / 'design' / 'video'
 SAIDA = PASTA / 'saida'
 QPS = 30
-TELA = {'width': 390, 'height': 720}
+TELA = {'width': 390, 'height': 844}  # a proporção é a do celular do modelo.html
 
 # O dedo: um círculo por cima da página, que não recebe o toque.
 DEDO = """([x, y, tamanho, opacidade]) => {
@@ -230,7 +230,8 @@ def preparar_banco(pasta, roteiro):
 
     def criar(nome):
         primeiro, sobrenome = nome.split(' ', 1)
-        return get_user_model().objects.create(username=f'filme-{primeiro}', first_name=primeiro, last_name=sobrenome)
+        return get_user_model().objects.create(username=f'filme-{primeiro}', first_name=primeiro, last_name=sobrenome,
+                                               celular_respondido=True)
 
     from django.utils import timezone
 
@@ -268,6 +269,7 @@ def abrir_site(registro, momento):
     site = subprocess.Popen(
         [sys.executable, __file__, '--servir', str(porta), momento.isoformat() if momento else ''],
         stdout=registro, stderr=registro,
+        env={**os.environ, 'RAILWAY_PUBLIC_DOMAIN': '127.0.0.1'},  # sem isto, o rodapé diz "teste"
     )
     url = f'http://127.0.0.1:{porta}'
     for _ in range(100):
@@ -298,6 +300,8 @@ def filmar(roteiro, arquivo):
                     locale='pt-BR', timezone_id='America/Sao_Paulo', service_workers='block',
                 )
                 contexto.add_cookies([{'name': cookie, 'value': sessao, 'url': url}])
+                # As perguntas do site (celular e avisos) já respondidas: elas não são a história.
+                contexto.add_init_script("localStorage.setItem('avisos-agora-nao', '1')")
                 pagina = contexto.new_page()
                 pagina.set_default_timeout(10000)
                 camera, tempos = Camera(pagina, arquivo, momento), []
