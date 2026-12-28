@@ -98,6 +98,9 @@ INSTALLED_APPS = [
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
+    # Antes do staticfiles: no runserver, quem serve o CSS e o JavaScript é o whitenoise, que manda
+    # o navegador conferir a cada visita. Sem isso, ele mostra o CSS antigo com a página nova.
+    'whitenoise.runserver_nostatic',
     'django.contrib.staticfiles',
     # Login (django-allauth): Google e código por e-mail, sem senha.
     'allauth',
