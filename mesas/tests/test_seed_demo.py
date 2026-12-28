@@ -23,7 +23,7 @@ from mesas.forms import DURACOES, HORARIOS
 from mesas.management.commands.seed_demo import (
     ABERTA, CELULAR_DE_EXEMPLO, LOJA, PROGRAMACAO, Sessao, datas_da_sessao, fechada,
 )
-from mesas.models import EventoLoja, Inscricao, Loja, Mesa
+from mesas.models import EventoLoja, Inscricao, Jogo, Loja, Mesa
 from mesas.painel import periodo_por_semanas, painel_da_loja
 from mesas.services import agenda_da_loja, pico_de_ocupacao
 
@@ -239,6 +239,30 @@ class FestasDeFimDeAnoTests(TestCase):
                 semana = painel_da_loja(loja, periodo_por_semanas('1'), agora=agora)
                 self.assertTrue(semana.variacoes['horas'].subiu)
                 self.assertIn('pessoas novas nas mesas de Bruno A.', semana.destaques[1].frase)
+
+
+class TextosDosJogosTests(TestCase):
+    """A descrição e as tags dos jogos de exemplo (2026-12-28)."""
+
+    def test_todo_jogo_do_acervo_tem_os_dois_e_valem(self):
+        rodar()
+        jogos = Jogo.objects.filter(nas_lojas__loja__slug='dalaran')
+        self.assertEqual(jogos.count(), 15)
+        for jogo in jogos:
+            with self.subTest(jogo.nome):
+                self.assertTrue(jogo.descricao and jogo.tags)
+                jogo.full_clean()
+        # Cada tag tem o que mostrar no filtro.
+        self.assertEqual({tag for jogo in jogos for tag in jogo.tags}, set(Jogo.Tag.values))
+
+    def test_o_inicio_do_servidor_completa_e_nao_apaga_o_que_foi_escrito(self):
+        rodar()
+        Jogo.objects.update(descricao='', tags=[])
+        Jogo.objects.filter(slug='azul').update(descricao='Escrita no admin.')
+        rodar('--se-vazio')
+        azul, catan = Jogo.objects.get(slug='azul'), Jogo.objects.get(slug='catan')
+        self.assertEqual(azul.descricao, 'Escrita no admin.')
+        self.assertTrue(azul.tags and catan.descricao and catan.tags)
 
 
 class SeedDemoDeNovoTests(TestCase):

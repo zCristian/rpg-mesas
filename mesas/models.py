@@ -278,8 +278,20 @@ class DataDiferente(models.Model):
         return mesa.inicio < das or mesa.fim > as_
 
 
+def conferir_tags(tags):
+    """Só tags da lista, sem repetir, e até Jogo.MAXIMO_DE_TAGS. Função à parte: as migrações a importam."""
+    if not isinstance(tags, list) or len(set(tags)) != len(tags) or not set(tags) <= set(Jogo.Tag.values):
+        raise ValidationError('Escolha as tags da lista.', code='tag_desconhecida')
+    if len(tags) > Jogo.MAXIMO_DE_TAGS:
+        raise ValidationError(f'Escolha até {Jogo.MAXIMO_DE_TAGS}.', code='tags_demais')
+
+
 class Jogo(models.Model):
-    """Catálogo global e curto: só nome e tipo, nunca conteúdo de regras.
+    """Catálogo global e curto: nome, tipo, uma frase e tags, nunca conteúdo de regras.
+
+    A descrição e as tags valem para todas as lojas (2026-12-28): quem escreve é o
+    site, e uma loja só completa o que está em branco (acervo.completar). A frase
+    é nossa, e não a da editora, que tem direito autoral.
 
     Para noites de tabuleiro com troca livre de jogo, use o item genérico
     "Jogos de tabuleiro variados" (`variados`).
@@ -289,6 +301,15 @@ class Jogo(models.Model):
         RPG = 'rpg', 'RPG'
         TABULEIRO = 'tabuleiro', 'Tabuleiro'
 
+    class Tag(models.TextChoices):
+        ESTRATEGIA = 'estrategia', 'Estratégia'
+        CASUAL = 'casual', 'Casual'
+        PARTY = 'party', 'Party game'
+        COOPERATIVO = 'cooperativo', 'Cooperativo'
+        BLEFE = 'blefe', 'Blefe'
+
+    MAXIMO_DE_TAGS = 2
+
     nome = models.CharField(max_length=100, unique=True)
     slug = models.SlugField(unique=True)
     tipo = models.CharField(max_length=10, choices=Tipo)
@@ -297,6 +318,11 @@ class Jogo(models.Model):
         help_text='A mesa escolhe o jogo na hora (ex.: "Jogos de tabuleiro variados"). Como o app não '
                   'sabe que jogo saiu da prateleira, o painel deixa este item fora dos sinais de exemplar.',
     )
+
+    descricao = models.CharField(
+        'descrição', max_length=100, blank=True, default='', db_default='',
+        help_text='Uma frase nossa, de até 100 caracteres. Não copie a da caixa.')
+    tags = models.JSONField(default=list, blank=True, validators=[conferir_tags])
 
     sugerido = models.BooleanField(
         'escrito por um jogador', default=False, db_default=False,
@@ -308,6 +334,10 @@ class Jogo(models.Model):
 
     def __str__(self):
         return self.nome
+
+    @property
+    def nomes_das_tags(self):
+        return [self.Tag(tag).label for tag in self.tags if tag in self.Tag.values]
 
 
 class JogoDaLoja(models.Model):

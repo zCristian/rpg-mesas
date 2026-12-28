@@ -113,6 +113,26 @@ ACERVO = [  # slug, cópias (inventadas), pessoas de e até, minutos, dificuldad
     ('zombie-dice', 1, 2, 99, 20, JogoDaLoja.Dificuldade.LEVE),
 ]
 
+# A descrição (nossa, até 100 caracteres) e as tags de cada um. Valem para todas as lojas.
+T = Jogo.Tag
+TEXTOS = {
+    'catan': ('Colonize uma ilha: junte recursos, troque com os outros e construa primeiro.', [T.ESTRATEGIA]),
+    'terraforming-mars': ('Cada um comanda uma empresa e ajuda a tornar Marte habitável.', [T.ESTRATEGIA]),
+    '7-wonders': ('Escolha uma carta, passe as outras e erga uma maravilha do mundo antigo.', [T.ESTRATEGIA]),
+    'azul': ('Pegue azulejos coloridos e monte o mosaico mais bonito.', [T.CASUAL, T.ESTRATEGIA]),
+    'dixit': ('Dê uma pista sobre a sua carta, nem óbvia nem difícil demais.', [T.PARTY, T.CASUAL]),
+    'ticket-to-ride': ('Junte cartas e ligue cidades com as suas linhas de trem.', [T.CASUAL]),
+    '7-wonders-duel': ('A disputa das maravilhas do mundo antigo, só para dois.', [T.ESTRATEGIA]),
+    'agricola': ('Cuide de uma fazenda: plante, crie animais e alimente a família.', [T.ESTRATEGIA]),
+    'blood-rage': ('Clãs vikings lutam por glória antes do fim do mundo.', [T.ESTRATEGIA]),
+    'camel-up': ('Aposte na corrida de camelos mais maluca do deserto.', [T.PARTY, T.CASUAL]),
+    'carcassonne': ('Encaixe peças e forme cidades, estradas e campos medievais.', [T.CASUAL]),
+    'pandemic': ('Todos juntos contra quatro doenças que se espalham pelo mundo.', [T.COOPERATIVO, T.ESTRATEGIA]),
+    'saboteur': ('Cavem até o ouro, mas alguém no grupo pode ser sabotador.', [T.BLEFE, T.PARTY]),
+    'splendor': ('Junte pedras preciosas e monte a joalheria mais famosa.', [T.CASUAL, T.ESTRATEGIA]),
+    'zombie-dice': ('Você é o zumbi: role os dados, coma cérebros e saiba a hora de parar.', [T.PARTY, T.CASUAL]),
+}
+
 EQUIPE = ('equipe.dalaran', 'Equipe', 'Dalaran')
 ORGANIZADORES = [
     ('bruno.almeida', 'Bruno', 'Almeida'),    # mestre de Tormenta
@@ -493,6 +513,15 @@ class Command(BaseCommand):
             if slug not in jogos or not self.manter:
                 jogos[slug], _ = Jogo.objects.update_or_create(
                     slug=slug, defaults={'nome': nome, 'tipo': tipo, 'variados': variados})
+        # Só o que está em branco: o que foi escrito no site continua.
+        mudaram = []
+        for slug, (descricao, tags) in TEXTOS.items():
+            jogo = jogos[slug]
+            if not (jogo.descricao and jogo.tags):
+                jogo.descricao, jogo.tags = jogo.descricao or descricao, jogo.tags or list(tags)
+                mudaram.append(jogo)
+        if mudaram:
+            Jogo.objects.bulk_update(mudaram, ['descricao', 'tags'])
         return jogos
 
     def cadastrar_acervo(self, loja, jogos):
