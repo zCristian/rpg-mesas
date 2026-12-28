@@ -17,6 +17,7 @@ import math
 import secrets
 from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -132,6 +133,12 @@ class Loja(models.Model):
 
     def __str__(self):
         return self.nome
+
+    @property
+    def link_do_mapa(self):
+        """O Google Maps com a loja como destino. O nome vai junto: ele acha a loja mesmo com "fundos" no endereço."""
+        destino = f'{self.nome}, {self.endereco}, {self.cidade}'
+        return 'https://www.google.com/maps/dir/?' + urlencode({'api': 1, 'destination': destino})
 
     def get_absolute_url(self):
         # Convenção do Django: o admin usa este método no botão "Ver no site".

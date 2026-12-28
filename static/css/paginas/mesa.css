@@ -84,6 +84,15 @@
   }
 }
 
+/* O nome da loja e, na mesma linha, "Como chegar": não empurra o "Entrar na mesa". */
+.ficha-loja {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+}
+
 .ficha dt {
   color: var(--bs-secondary-color);
   font-size: 0.8125rem;

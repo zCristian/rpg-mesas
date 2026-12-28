@@ -87,7 +87,10 @@
       <div class="ficha-onde">
         <dt>Onde</dt>
         <dd>
-          <span class="ficha-valor">{{ mesa.loja.nome }}</span>
+          <span class="ficha-loja">
+            <span class="ficha-valor">{{ mesa.loja.nome }}</span>
+            {% if estado.situacao != "cancelada" and estado.situacao != "encerrada" %}<c-como-chegar :loja="mesa.loja" />{% endif %}
+          </span>
           <span class="nota">{{ mesa.loja.endereco }}, {{ mesa.loja.cidade }}</span>
         </dd>
       </div>

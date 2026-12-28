@@ -9,7 +9,7 @@ import re
 from datetime import timedelta
 from decimal import Decimal
 from unittest import mock, skipUnless
-from urllib.parse import parse_qsl, unquote
+from urllib.parse import parse_qsl, quote_plus, unquote
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -166,6 +166,26 @@ class LayoutBaseTests(PaginasTestCase):
         for arquivo in ('bootstrap@5.3.8/dist/css/bootstrap.min.css', 'htmx.org@2.0.11/dist/htmx.min.js'):
             with self.subTest(arquivo=arquivo):
                 self.assertRegex(resposta.content.decode(), rf'{arquivo}"\s+integrity="sha384-')
+
+
+class ComoChegarTests(PaginasTestCase):
+    """O link para o mapa, na página da loja e na da mesa (2026-12-28)."""
+
+    def test_leva_ao_mapa_com_a_loja_como_destino(self):
+        self.loja.endereco = 'R. Fernando de Noronha, 212 - fundos'
+        self.loja.save()
+        link = f'https://www.google.com/maps/dir/?api=1&amp;destination={quote_plus(self.loja.nome)}%2C+R.+Fernando+de+Noronha%2C+212+-+fundos%2C+{quote_plus(self.loja.cidade)}'
+        for pagina in (self.loja, self.mesa):
+            with self.subTest(pagina):
+                self.assertContains(self.client.get(pagina.get_absolute_url()), f'href="{link}"')
+
+    def test_mesa_cancelada_ou_que_ja_passou_nao_mostra(self):
+        Mesa.objects.filter(pk=self.mesa.pk).update(status=Mesa.Status.CANCELADA)
+        self.assertNotContains(self.client.get(self.mesa.get_absolute_url()), 'Como chegar')
+        mes = timedelta(days=30)
+        Mesa.objects.filter(pk=self.mesa.pk).update(
+            status=Mesa.Status.ABERTA, inicio=self.mesa.inicio - mes, fim=self.mesa.fim - mes)
+        self.assertNotContains(self.client.get(self.mesa.get_absolute_url()), 'Como chegar')
 
 
 class PaginaDaLojaTests(PaginasTestCase):

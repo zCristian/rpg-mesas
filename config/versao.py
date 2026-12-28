@@ -8,7 +8,7 @@ espaço); fora do Railway, o rodapé diz "teste".
 
 import os
 
-VERSAO = '1.14'
+VERSAO = '1.15'
 
 
 def versao_do_site():

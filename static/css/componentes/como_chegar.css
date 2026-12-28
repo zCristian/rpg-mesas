@@ -1,0 +1,32 @@
+/*
+ * O link para o mapa, ao lado do endereço da loja.
+ *
+ * Template: templates/cotton/como_chegar.html: <c-como-chegar :loja="loja" />
+ */
+
+.como-chegar {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.como-chegar > .icone {
+  position: relative;
+  top: 0.125em; /* o pino assenta na linha do texto */
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+
+/* 44px de altura para o dedo. */
+.como-chegar::after {
+  content: "";
+  position: absolute;
+  inset: 50% -8px auto;
+  height: 2.75rem;
+  transform: translateY(-50%);
+}

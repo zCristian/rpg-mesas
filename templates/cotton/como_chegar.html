@@ -1,0 +1,7 @@
+{% comment %}
+  "Como chegar": abre o Google Maps com a loja como destino (Loja.link_do_mapa).
+  É só um link: quem pede a localização da pessoa é o Maps, e não o site.
+  Recebe: loja (models.Loja).
+{% endcomment %}
+<c-vars loja />
+<a class="como-chegar" href="{{ loja.link_do_mapa }}" target="_blank" rel="noopener"><c-icone nome="local" />Como chegar</a>
