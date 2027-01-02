@@ -30,7 +30,7 @@ a sessão principal, que conversa com o usuário: ele decide, e não escreve có
 
 ## Como fazer
 
-1. Leia no cofre (`~/Documents/projetos/cristian/RPG Mesas/`) as notas 08 e 12:
+1. Leia no cofre (`~/Documents/projetos/cristian/RPG Mesas/Demo/`) as notas 08 e 12:
    a história da demo e o que já se fala na apresentação.
 2. Escreva `design/video/<nome>.json`, no formato de `entrar-na-mesa.json`. As
    ações estão no começo de `design/filmar.py`. Ache os seletores nos templates.
