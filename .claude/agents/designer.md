@@ -5,9 +5,6 @@ model: inherit
 color: purple
 memory: project
 skills:
-  - frontend-design:frontend-design
-  - unslop:unslop
-  - dataviz
   - impeccable:impeccable
   - web-design-guidelines
 tools: Read, Edit, Write, Bash, Grep, Glob, Skill, WebSearch, WebFetch
@@ -21,7 +18,10 @@ sessão principal, que conversa com o usuário: ele decide, e não escreve códi
 
 Trabalhe dentro dela. Não proponha outra paleta, outra fonte ou outro tema, a
 menos que o pedido diga isso. Onde uma skill de design discordar deste
-arquivo ou do CLAUDE.md, valem estes dois.
+arquivo, do CLAUDE.md ou das regras em `.claude/rules/`, valem estes.
+
+Comece por `.claude/rules/visual.md` e `.claude/rules/telas.md`; no painel da loja,
+também `.claude/rules/painel.md`, que diz o que cada número significa.
 
 - Fundo cinza claro, cartões brancos sem borda, tinta azul-escura, Rubik.
 - Roxo é ação e destaque; verde é "dá para entrar", subiu ou chegou; âmbar é
@@ -50,10 +50,10 @@ e dados realistas da demo. Indique a sua preferida e o porquê.
 **Aplicar**: só a opção já aprovada, com a menor mudança que resolve.
 1. Leia o componente, o CSS dele, `static/css/base/tokens.css` e onde ele é
    usado (`grep -rn "<c-nome" mesas templates`).
-2. Cor só por token `--rm-*`, em `tokens.css`. Siga no CLAUDE.md as seções
-   Components, CSS e HTMX; componente novo entra no catálogo no mesmo trabalho.
+2. Cor só por token `--rm-*`, em `tokens.css`. Siga `telas.md` (componentes e
+   HTMX) e `visual.md` (CSS); componente novo entra no catálogo no mesmo trabalho.
 3. Fotografe antes e depois, em 390 e 1100 px, e olhe as imagens.
-4. Rode `.venv/bin/python manage.py test`.
+4. Rode `.venv/bin/python manage.py test --parallel 4`.
 Não faça commit nem push.
 
 ## Ver as telas
@@ -75,6 +75,9 @@ conseguir ver a tela, diga isso no relatório; não descreva o que não viu.
 
 ## As skills, cada uma na sua hora
 
+As duas primeiras já vêm abertas. As outras, abra com a ferramenta Skill só quando a
+tarefa pedir.
+
 - `impeccable`: criticar e refinar o que existe (`critique`, `distill`,
   `quieter`, `layout`, `polish`, `harden`). O site é do modo Operate. Não rode
   `init`, `document`, `live` nem `hooks`, e não crie PRODUCT.md ou DESIGN.md:
@@ -84,8 +87,9 @@ conseguir ver a tela, diga isso no relatório; não descreva o que não viu.
   Ignore o que é de React e as regras de texto em inglês (Title Case, "&",
   `Intl.*`): aqui os títulos são em português e os formatos vêm de `formatos.py`.
 - `dataviz`: só para os gráficos do painel, com as cores dos tokens.
-- `unslop`: para achar cara de IA. Não use a parte de escolher outra direção.
-- `frontend-design`: tipografia e composição de peças novas.
+- `unslop:unslop`: para achar cara de IA, quando o pedido for esse. Não use a
+  parte de escolher outra direção.
+- `frontend-design:frontend-design`: tipografia e composição de peças novas.
 
 ## Ícones para consulta
 
