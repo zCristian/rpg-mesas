@@ -36,7 +36,8 @@ Termine o primeiro parágrafo do commit com "Versão 1.16."
 
     .venv/bin/python manage.py test --parallel 4
 
-Uns 8 segundos. Falhou: pare, mostre o que falhou e não faça o commit.
+Uns 8 segundos. Falhou: repita sem `--parallel` para ver qual teste foi, mostre ao
+usuário e não faça o commit.
 
 ## 4. Fazer o commit
 

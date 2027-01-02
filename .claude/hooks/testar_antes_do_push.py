@@ -16,7 +16,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]
 PYTHON = RAIZ / '.venv/bin/python'
-LIMITE = 150  # segundos; menor que o "timeout" do settings.json, que deixaria o envio passar
+LIMITE = 80  # segundos por rodada; as duas cabem no "timeout" do settings.json, que deixaria o envio passar
 
 OPCAO = r'''\s+(?:-[cC]\s+(?:"[^"]*"|'[^']*'|\S+)|--?[\w-]+(?:=\S+)?)'''
 PUSH = re.compile(rf'(?<![\w-])git(?:{OPCAO})*\s+push(?![\w-])')
@@ -31,26 +31,34 @@ def barrar(texto):
     sys.exit(2)
 
 
+def testar(*opcoes):
+    try:
+        teste = subprocess.run(
+            [PYTHON, 'manage.py', 'test', *opcoes],
+            cwd=RAIZ, capture_output=True, text=True, timeout=LIMITE,
+        )
+    except subprocess.TimeoutExpired:
+        barrar(f'Envio barrado: os testes passaram de {LIMITE} segundos.')
+    return teste.returncode, teste.stdout + teste.stderr
+
+
 def main():
     comando = json.load(sys.stdin).get('tool_input', {}).get('command', '')
     if not e_envio(comando):
         return
     if not PYTHON.exists():
         barrar(f'Envio barrado: não achei {PYTHON} para rodar os testes.')
-    try:
-        teste = subprocess.run(
-            [PYTHON, 'manage.py', 'test', '--parallel', '4'],
-            cwd=RAIZ, capture_output=True, text=True, timeout=LIMITE,
-        )
-    except subprocess.TimeoutExpired:
-        barrar(f'Envio barrado: os testes passaram de {LIMITE} segundos.')
-    if teste.returncode:
-        saida = teste.stdout + teste.stderr
-        falhas = re.findall(r'^(?:FAIL|ERROR): .*', saida, re.M)
-        barrar('\n'.join([
-            'Envio barrado: os testes falharam. Corrija a causa antes de enviar.',
-            *falhas[:20], '', *saida.strip().splitlines()[-15:],
-        ]))
+    falhou, _ = testar('--parallel', '4')
+    if not falhou:
+        return
+    # Em paralelo, o Django não consegue mostrar qual teste falhou: repete em série (uns 20 s).
+    falhou, saida = testar()
+    falhas = re.findall(r'^(?:FAIL|ERROR): .*', saida, re.M)
+    barrar('\n'.join([
+        'Envio barrado: os testes falharam. Corrija a causa antes de enviar.' if falhou else
+        'Envio barrado: os testes falharam em paralelo e passaram em série. Algum depende de outro.',
+        *falhas[:20], '', *saida.strip().splitlines()[-15:],
+    ]))
 
 
 if __name__ == '__main__':

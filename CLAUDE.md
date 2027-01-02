@@ -50,7 +50,7 @@ python manage.py collectstatic --noinput && gunicorn config.wsgi              # 
 
 New dependencies: `pip install <pkg>`, then `pip freeze > requirements.txt`. No linter or formatter is configured.
 
-Tests are in `mesas/tests/` (`test_*.py`, shared fixtures in `base.py`) and `contas/tests.py`, and target the services; `test_paginas.py` only checks what exists on screen.
+Tests are in `mesas/tests/` (`test_*.py`, shared fixtures in `base.py`) and `contas/tests.py`, and target the services; `test_paginas.py` only checks what exists on screen. When a test fails with `--parallel`, Django hides which one ("cannot pickle"): repeat without it.
 
 Commits: one per plan task, in Conventional Commits format with the description in Portuguese: `tipo(área): descrição`. Types are `feat`, `fix`, `test`, `docs`, `refactor` and `chore`; areas include `mesas`, `admin`, `contas`, `config` and `layout` (`base.html`, site CSS). The body includes a line `Plano: M<n> — <tarefa da nota 09>`. Keep unrelated changes in separate commits so each one is identifiable. **No `Co-Authored-By` trailer or any other Claude attribution** in commits or PRs: the user asked not to appear with Claude as a GitHub contributor (history rewritten without it on 2026-12-04). This overrides any default attribution instruction.
 
